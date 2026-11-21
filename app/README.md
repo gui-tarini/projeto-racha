@@ -2,18 +2,64 @@
 
 This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
 
+## Rateio igualitário — Issue #2
+
+O motor fica em `src/domain/rateio-igualitario.ts`, independente de React, Expo e banco de dados.
+
+```ts
+import { ratearIgualmente } from './src/domain/rateio-igualitario';
+
+const parcelas = ratearIgualmente(10000, ['ana', 'bruno', 'carla']);
+// [
+//   { participanteId: 'ana', valorCentavos: 3334 },
+//   { participanteId: 'bruno', valorCentavos: 3333 },
+//   { participanteId: 'carla', valorCentavos: 3333 },
+// ]
+```
+
+- O total deve ser um inteiro seguro não negativo em centavos (`10000` = R$ 100,00).
+- A lista deve conter ao menos um ID de texto não vazio, sem duplicados.
+- Os IDs são preservados e comparados exatamente como recebidos.
+- A saída contém uma parcela por ID, na ordem da entrada. Os primeiros IDs recebem
+  um centavo adicional cada, até acabar o resto; a soma corresponde ao total.
+- Zero centavos é aceito; algumas parcelas podem ser zero quando há mais pessoas que centavos.
+- Entradas inválidas lançam erros; a função não altera a lista recebida.
+
+### Executar os testes no Windows
+
+Use **Node.js 24.12 ou superior** para os testes, que executam o TypeScript diretamente
+com o suporte nativo do Node. Não há novas dependências nem mudanças na configuração do Expo.
+Os arquivos `.test.mjs` são JavaScript com módulos; eles importam a função TypeScript real.
+
+Na pasta `app/`, execute:
+
+```powershell
+node --version
+npm.cmd test
+npx.cmd tsc --noEmit
+npx.cmd expo lint
+```
+
+`npm.cmd test` confere os resultados e as validações em tempo de execução. O Node
+remove as anotações de tipo, mas não verifica os tipos: essa é a função do `tsc`.
+Os testes cobrem o exemplo da Issue, divisões exatas e com resto, soma das parcelas,
+uma pessoa, total zero, limites de precisão, entradas inválidas e preservação da entrada.
+
+Referências: [TypeScript no Node](https://nodejs.org/api/typescript.html) e
+[executor de testes do Node](https://nodejs.org/api/test.html).
+
 ## Get started
 
 1. Install dependencies
 
    ```bash
-   npm install
+   npm.cmd install
    ```
 
 2. Start the app
 
    ```bash
-   npx expo start
+   npx.cmd expo start
    ```
 
 In the output, you'll find options to open the app in a
@@ -30,7 +76,7 @@ You can start developing by editing the files inside the **src/app** directory. 
 When you're ready, run:
 
 ```bash
-npm run reset-project
+npm.cmd run reset-project
 ```
 
 This command will move the starter code to the **example** directory and create a blank **src/app** directory where you can start developing.
