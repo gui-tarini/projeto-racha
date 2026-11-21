@@ -48,6 +48,22 @@ uma pessoa, total zero, limites de precisão, entradas inválidas e preservaçã
 Referências: [TypeScript no Node](https://nodejs.org/api/typescript.html) e
 [executor de testes do Node](https://nodejs.org/api/test.html).
 
+### Dependências do lint
+
+`eslint` e `eslint-config-expo` ficam em `devDependencies`, pois são ferramentas
+de desenvolvimento. Elas precisam estar registradas no `package.json` e no
+`package-lock.json` para que novas instalações consigam executar o lint.
+A configuração existente usa `eslint/config`, disponível no ESLint 9.39.5 adotado aqui.
+
+Na pasta `app/`, instale as dependências e execute o lint:
+
+```powershell
+npm.cmd install
+npm.cmd run lint
+```
+
+O comando `npx.cmd expo lint` também pode ser usado.
+
 ## Get started
 
 1. Install dependencies
