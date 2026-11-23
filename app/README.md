@@ -45,6 +45,15 @@ remove as anotações de tipo, mas não verifica os tipos: essa é a função do
 Os testes cobrem o exemplo da Issue, divisões exatas e com resto, soma das parcelas,
 uma pessoa, total zero, limites de precisão, entradas inválidas e preservação da entrada.
 
+### Cenário do bar — Issue #3
+
+O [roteiro da demonstração](../docs/CENARIO_BAR.md) descreve o fluxo planejado,
+os dados necessários e as funcionalidades ainda pendentes no aplicativo.
+`npm.cmd test` também executa `tests/cenario-bar.test.mjs`: duas despesas de
+R$ 100,00 geram consumo acumulado de R$ 75,00 para Ana e Bruno e R$ 25,00 para
+Carla e Diego, usando o motor existente. Há variações de seleção manual e centavos
+residuais. Essa validação é de cálculo; o fluxo visual ainda será implementado.
+
 Referências: [TypeScript no Node](https://nodejs.org/api/typescript.html) e
 [executor de testes do Node](https://nodejs.org/api/test.html).
 
