@@ -3,6 +3,11 @@
 **Versão:** 1.0 — 21/11/2026  
 **Estado:** arquitetura proposta para o MVP, decisões de produto confirmadas onde indicado
 
+**Incremento da Issue #8:** núcleo de grupos, participantes, sessões, despesas e
+saldos implementado em `app/src/domain/`, em memória e independente da UI.
+Contratos e decisões: [Núcleo modular](NUCLEO_MODULAR.md). Persistência e telas de
+produto continuam pendentes; a separação do monólito modular foi preservada.
+
 ## 1. Contexto e decisões
 
 O Racha é um aplicativo mobile para divisão de despesas de grupos, viagens, moradias e sessões temporais, com cálculo de saldos e propostas de acerto.
@@ -115,7 +120,7 @@ Não presumir que o SQLite local compartilha dados entre aparelhos. Definir um c
 No diretório `app/`:
 - `npx.cmd tsc --noEmit` — verificar tipos (Windows PowerShell; executar via `npx.cmd`).
 - `npx.cmd expo lint` — lint; se dependências/configuração faltarem, registrar.
-- Testes automatizados das regras do domínio a configurar junto da Issue #2.
+- `npm.cmd test` — testes do motor, cenário do bar e núcleo modular com o executor nativo do Node.
 
 Cada funcionalidade passa por Issue → branch → implementação e testes → Pull Request → revisão → merge.
 
