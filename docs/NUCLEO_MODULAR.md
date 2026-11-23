@@ -68,7 +68,10 @@ para selecionar um algoritmo que ainda não existe.
    o início nem o último evento já registrado **naquela sessão**. Eventos com o
    mesmo instante são aceitos na ordem das chamadas. Consultas históricas são
    permitidas; antes do início ou depois do encerramento são rejeitadas. Em sessão
-   aberta, consultas não são limitadas pelo relógio atual.
+   aberta, consultas não são limitadas pelo relógio atual. Essa é uma limitação
+   consciente do MVP: uma conta esquecida não pode ser registrada com seu horário
+   original se ele anteceder o último evento da sessão. Suporte a lançamentos
+   retroativos fica para uma evolução futura.
 4. **Presença:** intervalo inclui a entrada e exclui a saída. Entrada duplicada,
    saída de ausente e saída no mesmo instante da entrada são rejeitadas. Retorno
    cria novo intervalo; pode ocorrer no instante da saída anterior. Consultas
@@ -114,8 +117,10 @@ npm.cmd run lint
 ```
 
 Validação local desta entrega: **62 testes passaram**, incluindo os 25 anteriores;
-verificação de tipos e lint concluídos sem erros. O critério de abertura e revisão
-de PR da Issue #8 continua pendente; não foram feitos commit, push ou merge.
+verificação de tipos e lint concluídos sem erros. A implementação foi registrada
+no commit [`aedf56b`](https://github.com/gui-tarini/projeto-racha/commit/aedf56b).
+O andamento da revisão deve ser consultado no GitHub, a partir da
+[Issue #8](https://github.com/gui-tarini/projeto-racha/issues/8).
 
 Os testes das Issues #2 e #3 foram preservados. Os novos arquivos são:
 
