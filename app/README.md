@@ -54,6 +54,17 @@ R$ 100,00 geram consumo acumulado de R$ 75,00 para Ana e Bruno e R$ 25,00 para
 Carla e Diego, usando o motor existente. Há variações de seleção manual e centavos
 residuais. Essa validação é de cálculo; o fluxo visual ainda será implementado.
 
+### Núcleo modular — Issue #8
+
+Grupos, participantes, sessões, presença, despesas, consumo, pagamentos e saldos
+agora têm funções puras em `src/domain/`. As sugestões de acerto são restritas ao
+grupo e não executam pagamentos. Todos os dados vêm das entradas; exemplos ficam
+em testes e documentação. O aplicativo ainda exibe o template.
+
+Consulte [contratos, decisões e execução](../docs/NUCLEO_MODULAR.md).
+`npm.cmd test` também valida cada módulo e o fluxo completo em
+`tests/nucleo-integrado.test.mjs`, preservando as suítes anteriores.
+
 Referências: [TypeScript no Node](https://nodejs.org/api/typescript.html) e
 [executor de testes do Node](https://nodejs.org/api/test.html).
 
