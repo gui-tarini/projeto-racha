@@ -1,138 +1,129 @@
-# Welcome to your Expo app 👋
+# Racha — MVP mobile
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+Aplicativo Expo Router/React Native para dividir despesas em grupos, com sessões,
+presença, pagadores, consumidores, saldos e sugestões de acerto. Os dados ficam no
+SQLite local do aparelho. O domínio financeiro permanece independente da interface
+e da persistência; exemplos do bar existem apenas em testes e documentação.
 
-## Rateio igualitário — Issue #2
+## Iniciar no Windows e abrir no Expo Go do iPhone
 
-O motor fica em `src/domain/rateio-igualitario.ts`, independente de React, Expo e banco de dados.
-
-```ts
-import { ratearIgualmente } from './src/domain/rateio-igualitario';
-
-const parcelas = ratearIgualmente(10000, ['ana', 'bruno', 'carla']);
-// [
-//   { participanteId: 'ana', valorCentavos: 3334 },
-//   { participanteId: 'bruno', valorCentavos: 3333 },
-//   { participanteId: 'carla', valorCentavos: 3333 },
-// ]
-```
-
-- O total deve ser um inteiro seguro não negativo em centavos (`10000` = R$ 100,00).
-- A lista deve conter ao menos um ID de texto não vazio, sem duplicados.
-- Os IDs são preservados e comparados exatamente como recebidos.
-- A saída contém uma parcela por ID, na ordem da entrada. Os primeiros IDs recebem
-  um centavo adicional cada, até acabar o resto; a soma corresponde ao total.
-- Zero centavos é aceito; algumas parcelas podem ser zero quando há mais pessoas que centavos.
-- Entradas inválidas lançam erros; a função não altera a lista recebida.
-
-### Executar os testes no Windows
-
-Use **Node.js 24.12 ou superior** para os testes, que executam o TypeScript diretamente
-com o suporte nativo do Node. Não há novas dependências nem mudanças na configuração do Expo.
-Os arquivos `.test.mjs` são JavaScript com módulos; eles importam a função TypeScript real.
-
-Na pasta `app/`, execute:
+Com Node.js **24.12 ou superior**, execute a partir da raiz do repositório:
 
 ```powershell
-node --version
+cd app
+npm.cmd ci
+npx.cmd expo start
+```
+
+Use uma versão do Expo Go compatível com a SDK 58. Mantenha computador e iPhone
+na mesma rede Wi-Fi e abra o QR code com a câmera do iPhone. O Expo Go abrirá o
+projeto. Mantenha o Metro em execução durante a demonstração. Se a conexão LAN
+for bloqueada, confira o acesso do Node/Metro no firewall do Windows.
+
+O `expo-sqlite ~58.0.18` está incluído no Expo Go e foi instalado pelo comando
+`npx.cmd expo install expo-sqlite`, que seleciona a versão compatível. Não é preciso
+instalar Xcode ou criar backend para este fluxo. A instalação e compatibilidade
+seguem a [documentação oficial da SDK 58](https://docs.expo.dev/versions/v58.0.0/sdk/sqlite/).
+
+## Fluxo disponível
+
+- **Grupos:** criar, listar, selecionar e renomear; cadastrar/renomear participantes.
+- **Sessão:** iniciar, registrar entradas/saídas, visualizar presentes e histórico,
+  encerrar após todas as saídas e consultar sessões encerradas.
+- **Despesa:** informar descrição e valor em reais, escolher pagador e confirmar
+  consumidores sugeridos pela presença, com seleção manual independente.
+- **Histórico:** consultar despesas e parcelas já confirmadas.
+- **Resumo:** valores pagos, consumo, saldo a receber/a pagar e sugestões de acerto
+  do grupo. Sugestões não executam pagamentos nem registram quitações.
+
+Datas e horários são os do aparelho ao executar cada ação. Não há lançamento
+retroativo: o núcleo exige ordem cronológica na sessão. Valores aceitam vírgula
+ou ponto decimal, até duas casas, sem separador de milhares (ex.: `100,50`).
+O texto é convertido diretamente para centavos inteiros, sem `parseFloat`.
+
+## Demonstração curta do bar
+
+1. Crie um grupo e cadastre Ana, Bruno, Carla e Diego.
+2. Inicie uma sessão e registre a entrada somente de Ana e Bruno.
+3. Toque em **Adicionar despesa**. Informe descrição e `100,00`, escolha Ana como
+   pagadora e confirme consumidores Ana e Bruno. Salve.
+4. Registre a entrada de Carla e Diego.
+5. Adicione outra despesa de `100,00`, paga por Bruno, com os quatro consumidores.
+6. Abra **Ver resumo financeiro do grupo**. Consumo esperado: Ana R$ 75,00,
+   Bruno R$ 75,00, Carla R$ 25,00, Diego R$ 25,00. Ana e Bruno têm R$ 25,00 a receber;
+   Carla e Diego têm R$ 25,00 a pagar.
+7. Volte à sessão. A primeira despesa continua com duas parcelas de R$ 50,00;
+   a segunda tem quatro parcelas de R$ 25,00.
+8. Registre a saída dos quatro e encerre a sessão. Ela continua acessível no grupo.
+
+O [roteiro completo](../docs/CENARIO_BAR.md) explica os dados e os resultados.
+Você pode usar outros nomes, valores e quantidades sem alterar o código.
+
+## Verificar a persistência
+
+Aguarde o término de cada salvamento. Feche o Expo Go pelo seletor de aplicativos
+e reabra o mesmo projeto no mesmo iPhone. Confira grupo, participantes, sessão,
+entradas/saídas, despesas, parcelas e resumo. Repita com uma sessão encerrada e
+com um participante renomeado. Os valores financeiros devem ser os mesmos.
+
+O banco não é apagado ao recarregar o JavaScript. Desinstalar o aplicativo/Expo Go
+ou limpar seus dados pode remover os registros. Não há backup ou sincronização.
+Falhas de armazenamento são mostradas; o aplicativo mantém o último estado salvo
+e permite tentar novamente, sem apagar dados automaticamente.
+
+Esquema, migração, integridade e decisões: [Persistência local](../docs/PERSISTENCIA_LOCAL.md).
+
+## Verificações
+
+Na pasta `app/`:
+
+```powershell
 npm.cmd test
 npx.cmd tsc --noEmit
-npx.cmd expo lint
+npm.cmd run lint
+npx.cmd expo install --check
 ```
 
-`npm.cmd test` confere os resultados e as validações em tempo de execução. O Node
-remove as anotações de tipo, mas não verifica os tipos: essa é a função do `tsc`.
-Os testes cobrem o exemplo da Issue, divisões exatas e com resto, soma das parcelas,
-uma pessoa, total zero, limites de precisão, entradas inválidas e preservação da entrada.
+Se o TypeScript apontar apenas rotas antigas após atualizar a branch, inicie
+`npx.cmd expo start` uma vez para o Expo regenerar `.expo/types/router.d.ts`.
+Não edite esses tipos gerados manualmente.
 
-### Cenário do bar — Issue #3
-
-O [roteiro da demonstração](../docs/CENARIO_BAR.md) descreve o fluxo planejado,
-os dados necessários e as funcionalidades ainda pendentes no aplicativo.
-`npm.cmd test` também executa `tests/cenario-bar.test.mjs`: duas despesas de
-R$ 100,00 geram consumo acumulado de R$ 75,00 para Ana e Bruno e R$ 25,00 para
-Carla e Diego, usando o motor existente. Há variações de seleção manual e centavos
-residuais. Essa validação é de cálculo; o fluxo visual ainda será implementado.
-
-### Núcleo modular — Issue #8
-
-Grupos, participantes, sessões, presença, despesas, consumo, pagamentos e saldos
-agora têm funções puras em `src/domain/`. As sugestões de acerto são restritas ao
-grupo e não executam pagamentos. Todos os dados vêm das entradas; exemplos ficam
-em testes e documentação. O aplicativo ainda exibe o template.
-
-Consulte [contratos, decisões e execução](../docs/NUCLEO_MODULAR.md).
-`npm.cmd test` também valida cada módulo e o fluxo completo em
-`tests/nucleo-integrado.test.mjs`, preservando as suítes anteriores.
-
-Referências: [TypeScript no Node](https://nodejs.org/api/typescript.html) e
-[executor de testes do Node](https://nodejs.org/api/test.html).
-
-### Dependências do lint
-
-`eslint` e `eslint-config-expo` ficam em `devDependencies`, pois são ferramentas
-de desenvolvimento. Elas precisam estar registradas no `package.json` e no
-`package-lock.json` para que novas instalações consigam executar o lint.
-A configuração existente usa `eslint/config`, disponível no ESLint 9.39.5 adotado aqui.
-
-Na pasta `app/`, instale as dependências e execute o lint:
+Verificação adicional de empacotamento iOS, sem executar em aparelho:
 
 ```powershell
-npm.cmd install
-npm.cmd run lint
+npx.cmd expo export --platform ios --output-dir .expo/validacao-ios
 ```
 
-O comando `npx.cmd expo lint` também pode ser usado.
+As suítes anteriores foram preservadas. Os testes executam TypeScript com o suporte
+nativo do Node; não instalam Jest nem dependem do bridge nativo Expo SQLite.
+Os testes novos usam SQLite real do `node:sqlite`, inclusive um banco temporário
+fechado/reaberto, e validam o fluxo integrado, centavos, migração, corrupção,
+conflitos e falhas de gravação. `tsc` verifica os tipos separadamente.
 
-## Get started
+Validação local da Sprint 3: **74 testes passaram**, incluindo os 62 anteriores;
+tipos, lint e `expo install --check` passaram. Metro iniciou e o bundle iOS foi
+gerado com sucesso. Isso não inclui execução física no iPhone.
 
-1. Install dependencies
+## Arquitetura e limitações
 
-   ```bash
-   npm.cmd install
-   ```
+- `src/app/`: rotas e formulários mobile.
+- `src/components/`: interface reutilizável.
+- `src/features/`: estado, ações serializadas e conversão/formatação dos valores.
+- `src/domain/`: regras puras existentes, sem React/Expo/SQLite.
+- `src/data/`: repositório SQLite e reconstrução validada do grupo.
 
-2. Start the app
+O [motor igualitário](src/domain/rateio-igualitario.ts) recebe total em centavos e
+IDs ordenados, devolve parcelas e distribui restos deterministicamente. Consulte
+os [contratos do núcleo](../docs/NUCLEO_MODULAR.md) e a
+[arquitetura](../docs/ARQUITETURA.md).
 
-   ```bash
-   npx.cmd expo start
-   ```
+A interface prioriza um aparelho mobile. Web exibe orientação para abrir no Expo Go;
+SQLite web/WASM não está configurado. O resumo abrange todas as sessões do grupo.
+Não há edição/exclusão de despesas, pagamentos reais, dependentes, percentuais,
+compensação entre grupos, autenticação ou sincronização.
 
-In the output, you'll find options to open the app in a
-
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
-
-You can start developing by editing the files inside the **src/app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
-
-## Get a fresh project
-
-When you're ready, run:
-
-```bash
-npm.cmd run reset-project
-```
-
-This command will move the starter code to the **example** directory and create a blank **src/app** directory where you can start developing.
-
-### Other setup steps
-
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
-
-## Learn more
-
-To learn more about developing your project with Expo, look at the following resources:
-
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
-
-## Join the community
-
-Join our community of developers creating universal apps.
-
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+Não foi realizado teste físico no iPhone neste ambiente Windows. Testes de SQLite
+do Node e empacotamento iOS não substituem a verificação manual de teclado,
+navegação, bridge nativo e persistência no Expo Go. O aviso preexistente do Node
+`MODULE_TYPELESS_PACKAGE_JSON` não impede os testes. A vulnerabilidade acompanhada
+na Issue #5 permanece fora do escopo; não use `npm audit fix --force`.

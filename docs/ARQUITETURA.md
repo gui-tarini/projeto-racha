@@ -1,12 +1,15 @@
 # Arquitetura do Racha
 
 **Versão:** 1.0 — 21/11/2026  
-**Estado:** arquitetura proposta para o MVP, decisões de produto confirmadas onde indicado
+**Estado:** núcleo, apresentação mobile e persistência local implementados; validação física no iPhone pendente
 
 **Incremento da Issue #8:** núcleo de grupos, participantes, sessões, despesas e
 saldos implementado em `app/src/domain/`, em memória e independente da UI.
-Contratos e decisões: [Núcleo modular](NUCLEO_MODULAR.md). Persistência e telas de
-produto continuam pendentes; a separação do monólito modular foi preservada.
+Contratos e decisões: [Núcleo modular](NUCLEO_MODULAR.md).
+
+**Incremento da Issue #10:** interface Expo Router integrada ao domínio e ao
+repositório SQLite local. Esquema e decisões: [Persistência local](PERSISTENCIA_LOCAL.md).
+A separação do monólito modular foi preservada.
 
 ## 1. Contexto e decisões
 
@@ -20,10 +23,10 @@ O Racha é um aplicativo mobile para divisão de despesas de grupos, viagens, mo
 - Compensação entre grupos somente com autorização explícita.
 - Aplicativo atual em `app/`, criado com Expo SDK 58, React Native, TypeScript e Expo Router (conferido em `app/package.json`).
 
-**Decisões técnicas propostas**
+**Decisões técnicas do MVP**
 - Monólito modular dentro do aplicativo: sem backend no primeiro MVP.
 - Camadas simples: apresentação, domínio (regras) e dados (persistência).
-- Persistência local com SQLite, **ainda não instalada**. Não introduzir até o fluxo básico precisar salvar dados.
+- Persistência local com `expo-sqlite ~58.0.18`, compatível com a SDK 58 e incluído no Expo Go.
 - Nada de login, sincronização, Pix, IA de comprovantes ou serviços pagos no MVP.
 
 ## 2. Desenho da arquitetura
@@ -39,7 +42,7 @@ O Racha é um aplicativo mobile para divisão de despesas de grupos, viagens, mo
                              |
                       Repositórios de dados
                              |
-                    SQLite local (planejado)
+                    SQLite local (racha.db)
 ```
 
 Princípio central: **telas não calculam regras financeiras nem executam SQL diretamente**. Funções do domínio não dependem de React, Expo ou de banco de dados.
@@ -48,7 +51,7 @@ A ideia é permitir trocar a persistência local por uma camada remota depois se
 
 ## 3. Organização incremental de pastas
 
-Estrutura **alvo**, não criar pastas vazias antecipadamente:
+Estrutura incremental, sem criar pastas vazias antecipadamente:
 
 ```text
 projeto-racha/
@@ -64,11 +67,12 @@ projeto-racha/
         ├── app/                  # somente rotas do Expo Router
         ├── components/           # UI reutilizável (já existe)
         ├── domain/               # regras puras: rateios, saldos
-        ├── features/             # grupos, despesas, sessões (quando necessário)
-        └── database/             # persistência (quando necessária)
+        ├── features/             # estado e integração dos fluxos
+        └── data/                 # repositório SQLite e reconstrução validada
 ```
 
-Não mover arquivos do template sem motivo. Criar `domain/` na primeira implementação de cálculo; criar `database/` quando houver necessidade real de persistência.
+Não mover arquivos do template sem motivo. `domain/` foi criado na Issue #2;
+`data/` foi adotado na Issue #10 para persistência e validação dos registros locais.
 
 ## 4. Modelo conceitual mínimo (a validar ao implementar)
 
@@ -120,7 +124,8 @@ Não presumir que o SQLite local compartilha dados entre aparelhos. Definir um c
 No diretório `app/`:
 - `npx.cmd tsc --noEmit` — verificar tipos (Windows PowerShell; executar via `npx.cmd`).
 - `npx.cmd expo lint` — lint; se dependências/configuração faltarem, registrar.
-- `npm.cmd test` — testes do motor, cenário do bar e núcleo modular com o executor nativo do Node.
+- `npm.cmd test` — domínio, cenário do bar, conversão de valores, integração e persistência com SQLite real do Node.
+- `npx.cmd expo install --check` — compatibilidade das dependências instaladas.
 
 Cada funcionalidade passa por Issue → branch → implementação e testes → Pull Request → revisão → merge.
 

@@ -1,98 +1,27 @@
-import * as Device from 'expo-device';
-import { Platform, StyleSheet } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { router } from 'expo-router';
+import { useState } from 'react';
 
-import { AnimatedIcon } from '@/components/animated-icon';
-import { HintRow } from '@/components/hint-row';
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { WebBadge } from '@/components/web-badge';
-import { BottomTabInset, MaxContentWidth, Spacing } from '@/constants/theme';
+import { Botao, Campo, EstadoDados, Feedback, Pagina, Secao, Texto, Titulo } from '@/components/mobile';
+import { useGrupos } from '@/features/grupos-contexto';
+import { criarId } from '@/features/identificadores';
+import { useAcao } from '@/features/use-acao';
 
-function getDevMenuHint() {
-  if (Platform.OS === 'web') {
-    return <ThemedText type="small">use browser devtools</ThemedText>;
-  }
-  if (Device.isDevice) {
-    return (
-      <ThemedText type="small">
-        shake device or press <ThemedText type="code">m</ThemedText> in terminal
-      </ThemedText>
-    );
-  }
-  const shortcut = Platform.OS === 'android' ? 'cmd+m (or ctrl+m)' : 'cmd+d';
-  return (
-    <ThemedText type="small">
-      press <ThemedText type="code">{shortcut}</ThemedText>
-    </ThemedText>
-  );
+export default function GruposScreen() {
+  const { grupos, carregando, erro, criar } = useGrupos();
+  const [nome, setNome] = useState('');
+  const acao = useAcao();
+  if (carregando || erro) return <EstadoDados />;
+  return <Pagina><Titulo>Divida as despesas do grupo</Titulo><Texto>Registre quem pagou e quem consumiu. Seus grupos ficam salvos neste aparelho.</Texto>
+    <Secao titulo="Novo grupo"><Campo rotulo="Nome do grupo" value={nome} onChangeText={setNome} autoCapitalize="sentences" />
+      <Feedback {...acao} /><Botao titulo="Criar grupo" desabilitado={acao.executando} onPress={() => void acao.executar(async () => {
+        const grupo = await criar({ id: criarId(), nome: nome.trim() });
+        setNome('');
+        router.push({ pathname: '/grupos/[grupoId]', params: { grupoId: grupo.id } });
+      })} />
+    </Secao>
+    <Secao titulo="Seus grupos">{grupos.length === 0 ? <Texto>Nenhum grupo ainda. Crie o primeiro acima.</Texto>
+      : grupos.map((grupo) => <Botao key={grupo.id} titulo={`${grupo.nome} · ${grupo.participantes.length} participantes`} secundario
+        onPress={() => router.push({ pathname: '/grupos/[grupoId]', params: { grupoId: grupo.id } })} />)}
+    </Secao>
+  </Pagina>;
 }
-
-export default function HomeScreen() {
-  return (
-    <ThemedView style={styles.container}>
-      <SafeAreaView style={styles.safeArea}>
-        <ThemedView style={styles.heroSection}>
-          <AnimatedIcon />
-          <ThemedText type="title" style={styles.title}>
-            Welcome to&nbsp;Expo
-          </ThemedText>
-        </ThemedView>
-
-        <ThemedText type="code" style={styles.code}>
-          get started
-        </ThemedText>
-
-        <ThemedView type="backgroundElement" style={styles.stepContainer}>
-          <HintRow
-            title="Try editing"
-            hint={<ThemedText type="code">src/app/index.tsx</ThemedText>}
-          />
-          <HintRow title="Dev tools" hint={getDevMenuHint()} />
-          <HintRow
-            title="Fresh start"
-            hint={<ThemedText type="code">npm run reset-project</ThemedText>}
-          />
-        </ThemedView>
-
-        {Platform.OS === 'web' && <WebBadge />}
-      </SafeAreaView>
-    </ThemedView>
-  );
-}
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    justifyContent: 'center',
-    flexDirection: 'row',
-  },
-  safeArea: {
-    flex: 1,
-    paddingHorizontal: Spacing.four,
-    alignItems: 'center',
-    gap: Spacing.three,
-    paddingBottom: BottomTabInset + Spacing.three,
-    maxWidth: MaxContentWidth,
-  },
-  heroSection: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    flex: 1,
-    paddingHorizontal: Spacing.four,
-    gap: Spacing.four,
-  },
-  title: {
-    textAlign: 'center',
-  },
-  code: {
-    textTransform: 'uppercase',
-  },
-  stepContainer: {
-    gap: Spacing.three,
-    alignSelf: 'stretch',
-    paddingHorizontal: Spacing.three,
-    paddingVertical: Spacing.four,
-    borderRadius: Spacing.four,
-  },
-});

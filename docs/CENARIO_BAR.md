@@ -10,12 +10,14 @@ Preparar a referência para demonstrar uma sessão de bar em um único iPhone:
 duas despesas de R$ 100,00, com chegadas em momentos diferentes, geram consumo
 acumulado de Ana R$ 75,00, Bruno R$ 75,00, Carla R$ 25,00 e Diego R$ 25,00.
 
-Hoje é possível validar os cálculos por testes automatizados. As telas em
-`app/src/app/` ainda são as do template Expo; o roteiro abaixo descreve o fluxo
-visual a desenvolver, sem afirmar que ele já pode ser executado no aplicativo.
+A Issue #10 implementou o fluxo mobile em `app/src/app/` e a persistência SQLite
+local. O roteiro abaixo pode ser reproduzido pela interface; a validação física
+no iPhone ainda não foi realizada neste ambiente Windows. Consulte o
+[README](../app/README.md) para iniciar no Expo Go.
 A Issue #3 entregou documentação e testes. A Issue #8 implementou o núcleo de
 domínio em memória e testes integrados, sem telas, banco ou novas dependências;
-consulte os [contratos e decisões do núcleo](NUCLEO_MODULAR.md).
+consulte os [contratos e decisões do núcleo](NUCLEO_MODULAR.md) e as
+[decisões de persistência](PERSISTENCIA_LOCAL.md).
 
 ## Premissas da demonstração
 
@@ -33,9 +35,11 @@ consulte os [contratos e decisões do núcleo](NUCLEO_MODULAR.md).
 
 ## Sequência de ações e resultado visível esperado
 
-Os horários indicam a ordem dos eventos, todos no mesmo dia da sessão.
+Os horários são ilustrativos e indicam a ordem dos eventos no mesmo dia. No
+aplicativo, cada ação registra a data/hora atual do aparelho, sem digitar os
+horários deste documento.
 
-| Etapa | Ação no fluxo futuro | Resultado esperado na interface |
+| Etapa | Ação no aplicativo | Resultado esperado na interface |
 | --- | --- | --- |
 | 1 | Criar/abrir o grupo “Bar” e cadastrar Ana (`ana`), Bruno (`bruno`), Carla (`carla`) e Diego (`diego`). | Quatro membros cadastrados; isso não registra presença. |
 | 2 | Iniciar “Noite no bar” às 19:00. Registrar entrada de Ana e Bruno. | Sessão aberta; presentes: Ana e Bruno. |
@@ -44,7 +48,7 @@ Os horários indicam a ordem dos eventos, todos no mesmo dia da sessão.
 | 5 | Às 19:40, lançar “Segunda despesa”: R$ 100,00, paga por Bruno, rateio igualitário. Conferir e confirmar os quatro consumidores. | Parcela de R$ 25,00 para cada um. |
 | 6 | Consultar despesas e resumo por participante. | Total lançado R$ 200,00; consumo de R$ 75/75/25/25, conforme tabela abaixo. |
 | 7 | Às 20:00, registrar a saída dos quatro; encerrar a sessão às 20:05 e consultar seu histórico. | Ninguém presente, sessão encerrada; despesas e consumo preservados. Sair não apaga consumo. |
-| 8 | Quando a persistência estiver implementada, fechar e reabrir o aplicativo e consultar a sessão encerrada. | Grupo, sessão, presenças e despesas recuperados com os mesmos valores. |
+| 8 | Após os salvamentos, fechar o Expo Go pelo seletor do iPhone, reabrir o mesmo projeto e consultar a sessão encerrada. | Grupo, sessão, presenças e despesas recuperados com os mesmos valores. |
 
 O encerramento é explícito neste roteiro, após registrar as saídas. Isso não
 define uma regra automática de encerramento ou de saída para sessões futuras.
@@ -128,14 +132,14 @@ sem alterar a entrada. Não conhece grupo, sessão, presença, pagador ou armaze
 
 | Requisito | Estado e trabalho necessário para o aplicativo |
 | --- | --- |
-| RF-01 — grupos e participantes | Domínio implementado; falta interface de cadastro e seleção. |
-| RF-02 — sessões | Início, encerramento e histórico em memória implementados; falta interface. |
-| RF-03 — presença | Intervalos de entrada/saída e consulta implementados; falta interface. |
-| RF-04 — despesas | Modelo, registro e validação implementados; falta interface. |
-| RF-05 — sugestão editável | Sugestão e confirmação independente implementadas; falta interface. |
-| RF-06 — rateio igualitário | Motor integrado ao registro; falta exibir parcelas na interface. |
-| Resumo de consumo / RF-08 | Agregação, pagos, saldos e sugestões implementados; falta interface. |
-| RF-09 / RNF-07 — persistência | Implementar armazenamento e recuperação local. SQLite continua sendo proposta ainda não instalada. |
+| RF-01 — grupos e participantes | Cadastro, seleção e renomeação implementados na interface e no domínio. |
+| RF-02 — sessões | Início, encerramento e consulta do histórico integrados à interface. |
+| RF-03 — presença | Entradas/saídas, presentes e histórico integrados à interface. |
+| RF-04 — despesas | Formulário e registro integrado, com valores convertidos para centavos inteiros. |
+| RF-05 — sugestão editável | Presentes sugeridos; consumidores podem ser marcados/desmarcados antes de confirmar. |
+| RF-06 — rateio igualitário | Motor reutilizado e parcelas confirmadas exibidas no histórico. |
+| Resumo de consumo / RF-08 | Pagos, consumo, saldos e sugestões exibidos por grupo. |
+| RF-09 / RNF-07 — persistência | Repositório SQLite implementado; testes de reabertura no Node passaram. Reabertura física no iPhone ainda precisa ser verificada. |
 
 As próximas implementações devem manter o monólito modular: rotas e telas em
 `app/src/app/`, cálculos e regras puras em `app/src/domain/`, persistência isolada
@@ -183,13 +187,13 @@ inválidos, duplicatas e limites de precisão. A soma de consumo usada nos novos
 testes é apoio local à conferência, sem constituir implementação de saldo.
 Os testes originais da Issue #3 não validam cadastro, gestão de presença, saídas
 ou encerramento. Essas operações agora são cobertas pelos testes dos módulos e
-por `nucleo-integrado.test.mjs`, na Issue #8. Persistência e interação em iPhone
-continuam pendentes e não são validadas pelos testes de domínio.
+por `nucleo-integrado.test.mjs`, na Issue #8. A persistência e o fluxo mobile foram
+implementados na Issue #10, mas a verificação física no iPhone continua pendente.
+Os novos testes de persistência usam SQLite real do Node e não o bridge nativo.
 Os arquivos `.mjs` verificam comportamento em execução; `tsc` verifica os arquivos
 TypeScript conforme a configuração existente.
 
-Para abrir o aplicativo atual, use `npx.cmd expo start`; será exibido o template.
-Quando o fluxo estiver implementado, repetir a sequência acima no iPhone,
+Para abrir o aplicativo atual, use `npx.cmd expo start` e o Expo Go. Repetir a sequência acima no iPhone,
 conferindo parcelas, histórico após saídas e recuperação após reabrir o app.
 
 ## Decisões e próximos passos
@@ -197,8 +201,8 @@ conferindo parcelas, histórico após saídas e recuperação após reabrir o ap
 - A Issue #8 definiu contratos e regras de horários, retornos e encerramento no
   [documento do núcleo](NUCLEO_MODULAR.md). Operações são cronológicas e encerrar
   exige todas as saídas. Edição retroativa fica para outra entrega.
-- Confirmar a estratégia local de persistência e se parcelas serão armazenadas ou
-  recalculadas preservando a seleção e sua ordem.
+- A Issue #10 armazena o grupo completo em SQLite, incluindo parcelas e seleção
+  ordenada. A reconstrução valida os valores armazenados e rejeita divergências.
 - A política atual de acertos segue a ordem de cadastro dos participantes, sem
   prometer o menor número de transferências. Os pagadores deste roteiro são exemplos.
 
