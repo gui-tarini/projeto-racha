@@ -6,6 +6,10 @@ nomes, IDs, valores, datas ou quantidades de demonstração no código de produ�
 O [cenário do bar](CENARIO_BAR.md) é exercitado pelo teste integrado, com dados em
 `app/tests/fixtures/bar.mjs`; outras combinações também são testadas.
 
+A Issue #10 conectou esse núcleo à interface mobile e ao SQLite local, sem
+alterar suas regras. Consulte [persistência e integração](PERSISTENCIA_LOCAL.md)
+e o [README](../app/README.md) para executar o aplicativo.
+
 ## Organização e contratos
 
 Todos os módulos abaixo ficam em `app/src/domain/`:
@@ -32,7 +36,8 @@ As funções recebem a versão atual de `Grupo` e retornam uma nova versão, sem
 alterar a entrada. O chamador deve guardar o retorno. Objetos e coleções criados
 pelo domínio são `readonly` e congelados com `Object.freeze`, incluindo parcelas
 e consumidores. Consultas não alteram o estado. Os dados tipados devem ser
-construídos pelas funções de domínio; não há desserializador de banco/JSON ainda.
+construídos pelas funções de domínio. Na Issue #10, a camada `data/` passou a
+reconstruir e validar o JSON armazenado usando essas funções, fora do domínio.
 
 Uso, com entradas fornecidas pelo chamador:
 
@@ -116,7 +121,7 @@ npx.cmd tsc --noEmit
 npm.cmd run lint
 ```
 
-Validação local desta entrega: **62 testes passaram**, incluindo os 25 anteriores;
+Validação histórica da Issue #8: **62 testes passaram**, incluindo os 25 anteriores;
 verificação de tipos e lint concluídos sem erros. A implementação foi registrada
 no commit [`aedf56b`](https://github.com/gui-tarini/projeto-racha/commit/aedf56b).
 O andamento da revisão deve ser consultado no GitHub, a partir da
@@ -143,6 +148,7 @@ sem emissão de JavaScript pelo `tsc` e sem dependências novas. O aviso preexis
 do Node `MODULE_TYPELESS_PACKAGE_JSON` não impede executar os testes; a configuração
 de módulos do aplicativo não foi modificada para silenciá-lo.
 
-O fluxo ainda não é executável pela interface no iPhone. As próximas entregas
-devem conectar esses módulos à apresentação e, quando necessária, à persistência
-isolada. O núcleo completo pode ser reproduzido pelos testes, sem banco ou servidor.
+A Issue #10 implementou o fluxo na interface e a persistência isolada. Os testes
+de domínio continuam executando sem banco ou servidor; os testes de dados usam
+SQLite do Node, sem depender do bridge nativo. A validação física no Expo Go do
+iPhone continua pendente neste ambiente Windows.

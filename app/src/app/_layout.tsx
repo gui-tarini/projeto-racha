@@ -1,18 +1,18 @@
-import { DarkTheme, DefaultTheme, ThemeProvider } from 'expo-router';
-import * as SplashScreen from 'expo-splash-screen';
-import { useColorScheme } from 'react-native';
+import { Stack } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
 
-import { AnimatedSplashOverlay } from '@/components/animated-icon';
-import AppTabs from '@/components/app-tabs';
+import { cores } from '@/components/mobile';
+import { GruposProvider } from '@/features/grupos-contexto';
 
-SplashScreen.preventAutoHideAsync();
-
-export default function TabLayout() {
-  const colorScheme = useColorScheme();
-  return (
-    <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
-      <AnimatedSplashOverlay />
-      <AppTabs />
-    </ThemeProvider>
-  );
+export default function RootLayout() {
+  return <GruposProvider>
+    <StatusBar style="dark" />
+    <Stack screenOptions={{ headerStyle: { backgroundColor: cores.papel }, headerTintColor: cores.texto, headerBackTitle: 'Voltar', contentStyle: { backgroundColor: cores.fundo } }}>
+      <Stack.Screen name="index" options={{ title: 'Racha' }} />
+      <Stack.Screen name="grupos/[grupoId]/index" options={{ title: 'Grupo' }} />
+      <Stack.Screen name="grupos/[grupoId]/sessoes/[sessaoId]/index" options={{ title: 'Sessão' }} />
+      <Stack.Screen name="grupos/[grupoId]/sessoes/[sessaoId]/despesa" options={{ title: 'Nova despesa' }} />
+      <Stack.Screen name="grupos/[grupoId]/resumo" options={{ title: 'Resumo financeiro' }} />
+    </Stack>
+  </GruposProvider>;
 }
