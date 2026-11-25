@@ -18,8 +18,8 @@ function DetalhesGrupo({ grupo }: { grupo: Grupo }) {
   const cadastro = useAcao();
   const inicio = useAcao();
   return <Pagina><Titulo>{grupo.nome}</Titulo>
+    <Texto>{grupo.participantes.length} participantes · {grupo.sessoes.length} sessões registradas</Texto>
     <Botao titulo="Ver resumo financeiro do grupo" onPress={() => router.push({ pathname: '/grupos/[grupoId]/resumo', params: { grupoId: grupo.id } })} />
-    <Secao titulo="Nome do grupo"><EditarNome nome={grupo.nome} rotulo="Nome do grupo" salvar={(nome) => atualizar(grupo.id, (g) => renomearGrupo(g, nome))} /></Secao>
     <Secao titulo="Adicionar participante"><Campo rotulo="Nome do participante" value={participante} onChangeText={setParticipante} />
       <Feedback {...cadastro} /><Botao titulo="Cadastrar participante" desabilitado={cadastro.executando} onPress={() => void cadastro.executar(async () => {
         await atualizar(grupo.id, (g) => cadastrarParticipante(g, { id: criarId(), nome: participante.trim() }));
@@ -42,6 +42,7 @@ function DetalhesGrupo({ grupo }: { grupo: Grupo }) {
       : [...grupo.sessoes].reverse().map((s) => <Botao key={s.id} secundario titulo={`${s.nome} · ${s.fimEm ? 'Encerrada' : 'Aberta'}\n${formatarInstante(s.inicioEm)}`}
         onPress={() => router.push({ pathname: '/grupos/[grupoId]/sessoes/[sessaoId]', params: { grupoId: grupo.id, sessaoId: s.id } })} />)}
     </Secao>
+    <Secao titulo="Editar nome do grupo"><EditarNome nome={grupo.nome} rotulo="Nome do grupo" salvar={(nome) => atualizar(grupo.id, (g) => renomearGrupo(g, nome))} /></Secao>
   </Pagina>;
 }
 

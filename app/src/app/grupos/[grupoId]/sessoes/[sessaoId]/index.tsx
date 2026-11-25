@@ -1,7 +1,8 @@
 import { router, useLocalSearchParams } from 'expo-router';
 
 import { ListaDespesas } from '@/components/lista-despesas';
-import { Botao, EstadoDados, Feedback, Pagina, Secao, Texto, Titulo } from '@/components/mobile';
+import { Botao, EstadoDados, Feedback, Pagina, Saldo, Secao, Texto, Titulo } from '@/components/mobile';
+import { calcularResumoFinanceiro } from '@/domain/financeiro';
 import type { Grupo, Sessao } from '@/domain/modelos';
 import { consultarPresentes, encerrarSessao, registrarEntrada, registrarSaida } from '@/domain/sessoes';
 import { useGrupos } from '@/features/grupos-contexto';
@@ -11,6 +12,8 @@ import { formatarInstante } from '@/features/valores';
 function DetalhesSessao({ grupo, sessao }: { grupo: Grupo; sessao: Sessao }) {
   const { atualizar } = useGrupos();
   const acao = useAcao();
+  const despesasSessao = grupo.despesas.filter((item) => item.sessaoId === sessao.id);
+  const resumoSessao = calcularResumoFinanceiro({ ...grupo, despesas: despesasSessao });
   let presentes: Set<string>;
   try {
     presentes = new Set(consultarPresentes(grupo, sessao.id, sessao.fimEm ?? new Date().toISOString()).map((p) => p.id));
@@ -18,13 +21,22 @@ function DetalhesSessao({ grupo, sessao }: { grupo: Grupo; sessao: Sessao }) {
     return <Pagina><Titulo>{sessao.nome}</Titulo><Feedback erro={falha instanceof Error ? falha.message : 'Não foi possível consultar a presença.'} />
       <Texto>Confira a data e hora do aparelho antes de continuar.</Texto></Pagina>;
   }
-  return <Pagina acaoPrincipal={!sessao.fimEm ? <Botao titulo="Nova despesa"
+  return <Pagina acaoPrincipal={<>{!sessao.fimEm ? <Botao titulo="Nova despesa"
     desabilitado={grupo.participantes.length === 0} onPress={() => router.push({
       pathname: '/grupos/[grupoId]/sessoes/[sessaoId]/despesa', params: { grupoId: grupo.id, sessaoId: sessao.id },
-    })} /> : undefined}><Titulo>{sessao.nome}</Titulo><Texto>{sessao.fimEm ? 'Sessão encerrada' : 'Sessão aberta'} · {grupo.nome}</Texto>
+    })} /> : null}<Botao titulo="Ver acertos do grupo" secundario={!sessao.fimEm}
+      onPress={() => router.push({ pathname: '/grupos/[grupoId]/resumo', params: { grupoId: grupo.id } })} /></>}>
+    <Titulo>{sessao.nome}</Titulo><Texto>{sessao.fimEm ? 'Sessão encerrada' : 'Sessão aberta'} · {grupo.nome}</Texto>
     <Texto>Início: {formatarInstante(sessao.inicioEm)}{sessao.fimEm ? `\nFim: ${formatarInstante(sessao.fimEm)}` : ''}</Texto>
     <Feedback {...acao} />
-    <Botao titulo="Ver acertos do grupo" secundario onPress={() => router.push({ pathname: '/grupos/[grupoId]/resumo', params: { grupoId: grupo.id } })} />
+    <Secao titulo="Saldos nesta sessão">
+      <Texto>{despesasSessao.length} despesas registradas · {presentes.size} participantes presentes</Texto>
+      {despesasSessao.length === 0 ? <Texto>Registre uma despesa para ver o saldo de cada participante.</Texto>
+        : resumoSessao.map((item) => <Saldo key={item.participanteId}
+          participante={grupo.participantes.find((p) => p.id === item.participanteId)!.nome}
+          centavos={item.saldoCentavos} compacto />)}
+      <Texto>Estes saldos são desta sessão. Os acertos consideram todas as sessões do grupo.</Texto>
+    </Secao>
     <ListaDespesas grupo={grupo} sessaoId={sessao.id} />
     {!sessao.fimEm ? <>
       <Secao titulo={`Presentes: ${presentes.size}`}>

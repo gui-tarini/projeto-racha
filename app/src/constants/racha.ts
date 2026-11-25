@@ -17,6 +17,14 @@ export const space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32 };
 export const radius = { field: 12, button: 14, card: 18 };
 export const touchTarget = 44;
 
+export const layout = {
+  contentMaxWidth: 680,
+  logoWidth: 136,
+  logoMinWidth: 120,
+  logoClearSpace: space.sm,
+  logoAspectRatio: 1224 / 270,
+};
+
 export const typography = {
   title: { fontSize: 30, lineHeight: 34, fontWeight: '700' },
   amount: { fontSize: 32, lineHeight: 38, fontWeight: '700', fontVariant: ['tabular-nums'] as 'tabular-nums'[] },

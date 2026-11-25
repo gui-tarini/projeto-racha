@@ -12,12 +12,13 @@ function ResumoGrupo({ grupo }: { grupo: Grupo }) {
   return <Pagina><Titulo>{grupo.nome}</Titulo><Texto>Veja os saldos e as sugestões de acerto de todas as sessões do grupo.</Texto>
     {resumo.length === 0 ? <Texto>Cadastre participantes e despesas para acompanhar os saldos.</Texto>
       : resumo.map((item) => <Secao key={item.participanteId} titulo={nome(item.participanteId)}>
-        <Saldo centavos={item.saldoCentavos} />
-        <LinhaValor titulo="Pagou" centavos={item.pagoCentavos} />
-        <LinhaValor titulo="Consumiu" centavos={item.consumoCentavos} />
+        <Saldo participante={nome(item.participanteId)} centavos={item.saldoCentavos} />
+        <LinhaValor titulo={`${nome(item.participanteId)} pagou`} centavos={item.pagoCentavos} />
+        <LinhaValor titulo={`${nome(item.participanteId)} consumiu`} centavos={item.consumoCentavos} />
       </Secao>)}
     <Secao titulo="Quem paga a quem">
       <Texto>Sugestões calculadas com base nas despesas deste grupo.</Texto>
+      <Texto>O aplicativo não executa pagamentos nem registra quitações ao mostrar estas sugestões.</Texto>
       {acertos.length === 0 ? <Texto>Ainda não há acertos pendentes.</Texto>
         : acertos.map((item) => <LinhaValor key={`${item.deParticipanteId}->${item.paraParticipanteId}`}
           titulo={`${nome(item.deParticipanteId)} paga a ${nome(item.paraParticipanteId)}`}

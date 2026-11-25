@@ -17,25 +17,36 @@ function FormularioDespesa({ grupo, sessao, sugestaoInicial }: { grupo: Grupo; s
   const [consumidores, setConsumidores] = useState<readonly string[]>(sugestaoInicial);
   const acao = useAcao();
   const [tentouSalvar, setTentouSalvar] = useState(false);
+  const [erroValor, setErroValor] = useState<string | null>(null);
   if (sessao.fimEm) return <Pagina><Texto>Esta sessão já foi encerrada. Consulte as despesas no histórico.</Texto></Pagina>;
   function salvarDespesa() {
     setTentouSalvar(true);
-    if (!pagadorId || consumidores.length === 0) return;
+    setErroValor(null);
+    let valorCentavos: number | undefined;
+    try {
+      valorCentavos = reaisParaCentavos(valor);
+    } catch (falha) {
+      setErroValor(falha instanceof Error ? falha.message : 'Revise o valor da despesa.');
+    }
+    if (!descricao.trim() || !pagadorId || consumidores.length === 0 || valorCentavos === undefined) return;
+    const valorConfirmado = valorCentavos;
     void acao.executar(async () => {
-      const valorCentavos = reaisParaCentavos(valor);
       await atualizar(grupo.id, (g) => registrarDespesa(g, {
-        id: criarId(), sessaoId: sessao.id, descricao: descricao.trim(), valorCentavos,
+        id: criarId(), sessaoId: sessao.id, descricao: descricao.trim(), valorCentavos: valorConfirmado,
         ocorridaEm: new Date().toISOString(), pagadorId, consumidoresIds: consumidores,
       }));
       router.back();
     });
   }
 
-  return <Pagina acaoPrincipal={
+  return <Pagina acaoPrincipal={<>
+    <Feedback {...acao} />
     <Botao titulo={salvando ? 'Salvando…' : 'Salvar despesa'} desabilitado={acao.executando} onPress={salvarDespesa} />
-  }><Titulo>Nova despesa</Titulo><Texto>{sessao.nome} · {grupo.nome}</Texto>
+  </>}><Titulo>Nova despesa</Titulo><Texto>{sessao.nome} · {grupo.nome}</Texto>
     <Campo rotulo="Descrição" value={descricao} onChangeText={setDescricao} />
-    <Campo rotulo="Valor total em reais" value={valor} onChangeText={setValor} keyboardType="decimal-pad" placeholder="0,00" />
+    {tentouSalvar && !descricao.trim() && <Feedback erro="Informe uma descrição para identificar a despesa." />}
+    <Campo rotulo="Valor total em reais" value={valor} onChangeText={(texto) => { setValor(texto); setErroValor(null); }} keyboardType="decimal-pad" placeholder="0,00" />
+    <Feedback erro={erroValor} />
     <Texto>Use vírgula ou ponto para os centavos, sem separador de milhares. A data e hora serão registradas ao confirmar.</Texto>
     <Secao titulo="Quem pagou?">{grupo.participantes.map((p) => <Escolha key={p.id} unica titulo={p.nome} selecionada={pagadorId === p.id} onPress={() => setPagadorId(p.id)} />)}
       {tentouSalvar && !pagadorId && <Feedback erro="Selecione quem pagou." />}
@@ -47,7 +58,6 @@ function FormularioDespesa({ grupo, sessao, sugestaoInicial }: { grupo: Grupo; s
       {tentouSalvar && consumidores.length === 0 && <Feedback erro="Selecione pelo menos um consumidor." />}
       <Texto>Selecionados: {consumidores.length}. Rateio igualitário; a ordem da seleção define os centavos restantes.</Texto>
     </Secao>
-    <Feedback {...acao} />
   </Pagina>;
 }
 
