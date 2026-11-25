@@ -1,16 +1,17 @@
 import type { Grupo } from '@/domain/modelos';
-import { formatarCentavos, formatarInstante } from '@/features/valores';
+import { formatarInstante } from '@/features/valores';
 
-import { Secao, Texto } from './mobile';
+import { LinhaValor, Secao, Texto } from './mobile';
 
 export function ListaDespesas({ grupo, sessaoId }: { grupo: Grupo; sessaoId: string }) {
   const despesas = grupo.despesas.filter((item) => item.sessaoId === sessaoId);
   const nome = (id: string) => grupo.participantes.find((p) => p.id === id)!.nome;
-  return <><Texto>Despesas confirmadas: {despesas.length}</Texto>
-    {despesas.length === 0 ? <Texto>Nenhuma despesa nesta sessão.</Texto> : [...despesas].reverse().map((despesa) => <Secao key={despesa.id} titulo={despesa.descricao}>
-      <Texto>{formatarCentavos(despesa.valorCentavos)} · pago por {nome(despesa.pagadorId)}</Texto>
+  return <><Texto>Despesas · {despesas.length}</Texto>
+    {despesas.length === 0 ? <Texto>Ainda não há despesas nesta sessão.</Texto> : [...despesas].reverse().map((despesa) => <Secao key={despesa.id} titulo={despesa.descricao}>
+      <LinhaValor titulo="Valor total" centavos={despesa.valorCentavos} />
+      <Texto>{nome(despesa.pagadorId)} pagou · {despesa.consumidoresIds.length} {despesa.consumidoresIds.length === 1 ? 'consumidor' : 'consumidores'}</Texto>
       <Texto>{formatarInstante(despesa.ocorridaEm)}</Texto>
-      {despesa.parcelas.map((parcela) => <Texto key={parcela.participanteId}>{nome(parcela.participanteId)}: {formatarCentavos(parcela.valorCentavos)}</Texto>)}
+      {despesa.parcelas.map((parcela) => <LinhaValor key={parcela.participanteId} titulo={nome(parcela.participanteId)} centavos={parcela.valorCentavos} />)}
     </Secao>)}
   </>;
 }

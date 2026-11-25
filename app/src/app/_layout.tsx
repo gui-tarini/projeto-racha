@@ -12,7 +12,7 @@ export default function RootLayout() {
       <Stack.Screen name="grupos/[grupoId]/index" options={{ title: 'Grupo' }} />
       <Stack.Screen name="grupos/[grupoId]/sessoes/[sessaoId]/index" options={{ title: 'Sessão' }} />
       <Stack.Screen name="grupos/[grupoId]/sessoes/[sessaoId]/despesa" options={{ title: 'Nova despesa' }} />
-      <Stack.Screen name="grupos/[grupoId]/resumo" options={{ title: 'Resumo financeiro' }} />
+      <Stack.Screen name="grupos/[grupoId]/resumo" options={{ title: 'Acertos' }} />
     </Stack>
   </GruposProvider>;
 }

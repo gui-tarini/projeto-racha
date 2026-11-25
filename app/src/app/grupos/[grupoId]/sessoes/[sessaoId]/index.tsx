@@ -18,9 +18,14 @@ function DetalhesSessao({ grupo, sessao }: { grupo: Grupo; sessao: Sessao }) {
     return <Pagina><Titulo>{sessao.nome}</Titulo><Feedback erro={falha instanceof Error ? falha.message : 'Não foi possível consultar a presença.'} />
       <Texto>Confira a data e hora do aparelho antes de continuar.</Texto></Pagina>;
   }
-  return <Pagina><Titulo>{sessao.nome}</Titulo><Texto>{sessao.fimEm ? 'Sessão encerrada' : 'Sessão aberta'} · {grupo.nome}</Texto>
+  return <Pagina acaoPrincipal={!sessao.fimEm ? <Botao titulo="Nova despesa"
+    desabilitado={grupo.participantes.length === 0} onPress={() => router.push({
+      pathname: '/grupos/[grupoId]/sessoes/[sessaoId]/despesa', params: { grupoId: grupo.id, sessaoId: sessao.id },
+    })} /> : undefined}><Titulo>{sessao.nome}</Titulo><Texto>{sessao.fimEm ? 'Sessão encerrada' : 'Sessão aberta'} · {grupo.nome}</Texto>
     <Texto>Início: {formatarInstante(sessao.inicioEm)}{sessao.fimEm ? `\nFim: ${formatarInstante(sessao.fimEm)}` : ''}</Texto>
     <Feedback {...acao} />
+    <Botao titulo="Ver acertos do grupo" secundario onPress={() => router.push({ pathname: '/grupos/[grupoId]/resumo', params: { grupoId: grupo.id } })} />
+    <ListaDespesas grupo={grupo} sessaoId={sessao.id} />
     {!sessao.fimEm ? <>
       <Secao titulo={`Presentes: ${presentes.size}`}>
         {grupo.participantes.length === 0 ? <Texto>Volte ao grupo para cadastrar participantes.</Texto>
@@ -30,16 +35,11 @@ function DetalhesSessao({ grupo, sessao }: { grupo: Grupo; sessao: Sessao }) {
               ? registrarSaida(g, sessao.id, p.id, new Date().toISOString())
               : registrarEntrada(g, sessao.id, p.id, new Date().toISOString())), 'Presença salva.')} />)}
       </Secao>
-      <Botao titulo="Adicionar despesa" desabilitado={grupo.participantes.length === 0} onPress={() => router.push({
-        pathname: '/grupos/[grupoId]/sessoes/[sessaoId]/despesa', params: { grupoId: grupo.id, sessaoId: sessao.id },
-      })} />
       <Secao titulo="Encerrar sessão"><Texto>Registre a saída de todos antes de encerrar. O histórico e as despesas serão preservados.</Texto>
-        <Botao titulo="Encerrar sessão" desabilitado={presentes.size > 0 || acao.executando}
+        <Botao titulo="Encerrar sessão" secundario desabilitado={presentes.size > 0 || acao.executando}
           onPress={() => void acao.executar(() => atualizar(grupo.id, (g) => encerrarSessao(g, sessao.id, new Date().toISOString())), 'Sessão encerrada e salva.')} />
       </Secao>
     </> : null}
-    <Botao titulo="Ver resumo financeiro do grupo" secundario onPress={() => router.push({ pathname: '/grupos/[grupoId]/resumo', params: { grupoId: grupo.id } })} />
-    <ListaDespesas grupo={grupo} sessaoId={sessao.id} />
     <Secao titulo="Histórico de presença">{sessao.presencas.length === 0 ? <Texto>Nenhuma entrada registrada.</Texto>
       : sessao.presencas.map((p, indice) => <Texto key={indice}>{grupo.participantes.find((item) => item.id === p.participanteId)!.nome}{'\n'}
         Entrada: {formatarInstante(p.entradaEm)}{'\n'}Saída: {p.saidaEm ? formatarInstante(p.saidaEm) : 'Ainda presente'}</Texto>)}

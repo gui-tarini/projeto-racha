@@ -1,32 +1,64 @@
 import type { ReactNode } from 'react';
-import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type TextInputProps } from 'react-native';
+import { ActivityIndicator, Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type TextInputProps } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useGrupos } from '@/features/grupos-contexto';
 
-export const cores = { fundo: '#f3f5f8', papel: '#ffffff', texto: '#18283b', secundario: '#516174', destaque: '#155e75', linha: '#c7d0db', erro: '#a51d2d', receber: '#11633d' };
+import { color, radius, space, touchTarget, typography } from '@/constants/racha';
+import { formatarCentavos } from '@/features/valores';
 
-export function Pagina({ children }: { children: ReactNode }) {
+export const cores = {
+  fundo: color.background, papel: color.surface, texto: color.ink, secundario: color.muted,
+  destaque: color.action, linha: color.border, erro: color.negative, receber: color.positive,
+};
+
+export function Marca() {
+  return <Image source={require('@/assets/images/racha-logo.png')} accessibilityLabel="Racha"
+    accessible resizeMode="contain" style={estilos.marca} />;
+}
+
+export function LinhaValor({ titulo, centavos }: { titulo: string; centavos: number }) {
+  return <View style={estilos.linhaValor}>
+    <Text style={estilos.rotuloValor}>{titulo}</Text>
+    <Text style={estilos.valor}>{formatarCentavos(centavos)}</Text>
+  </View>;
+}
+
+export function Saldo({ centavos }: { centavos: number }) {
+  const positivo = centavos > 0;
+  const negativo = centavos < 0;
+  const cor = positivo ? cores.receber : negativo ? cores.erro : cores.secundario;
+  const fundo = positivo ? color.positiveBackground : negativo ? color.negativeBackground : color.background;
+  return <View style={[estilos.saldo, { backgroundColor: fundo }]}>
+    <Text style={[estilos.rotulo, { color: cor }]}>
+      {positivo ? 'A receber' : negativo ? 'A pagar' : 'Saldo zerado'}
+    </Text>
+    <Text style={[estilos.valorDestaque, { color: cor }]}>{formatarCentavos(Math.abs(centavos))}</Text>
+  </View>;
+}
+
+export function Pagina({ children, acaoPrincipal }: { children: ReactNode; acaoPrincipal?: ReactNode }) {
   const { salvando } = useGrupos();
   return <SafeAreaView style={estilos.pagina} edges={['bottom', 'left', 'right']}>
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : 'height'} keyboardVerticalOffset={96}>
       <ScrollView keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" contentContainerStyle={estilos.conteudo}>
-        {salvando ? <View style={{ flexDirection: 'row', gap: 8 }}><ActivityIndicator /><Texto>Salvando no aparelho…</Texto></View> : null}
+        {salvando ? <View style={{ flexDirection: 'row', gap: space.sm }}><ActivityIndicator color={cores.destaque} /><Texto>Salvando no aparelho…</Texto></View> : null}
         {children}
+        {acaoPrincipal && <View style={estilos.rodape}>{acaoPrincipal}</View>}
       </ScrollView>
     </KeyboardAvoidingView>
   </SafeAreaView>;
 }
 
-export function Titulo({ children }: { children: ReactNode }) { return <Text style={estilos.titulo}>{children}</Text>; }
+export function Titulo({ children }: { children: ReactNode }) { return <Text accessibilityRole="header" style={estilos.titulo}>{children}</Text>; }
 export function Texto({ children }: { children: ReactNode }) { return <Text style={estilos.texto}>{children}</Text>; }
 export function Secao({ titulo, children }: { titulo: string; children: ReactNode }) {
-  return <View style={estilos.secao}><Text style={estilos.subtitulo}>{titulo}</Text>{children}</View>;
+  return <View style={estilos.secao}><Text accessibilityRole="header" style={estilos.subtitulo}>{titulo}</Text>{children}</View>;
 }
 
 export function Campo({ rotulo, ...props }: TextInputProps & { rotulo: string }) {
   const { salvando } = useGrupos();
-  return <View style={{ gap: 6 }}><Text style={estilos.rotulo}>{rotulo}</Text>
+  return <View style={{ gap: space.sm }}><Text style={estilos.rotulo}>{rotulo}</Text>
     <TextInput {...props} accessibilityLabel={rotulo} editable={!salvando && props.editable !== false}
       placeholderTextColor={cores.secundario} style={[estilos.campo, props.style]} />
   </View>;
@@ -38,7 +70,7 @@ export function Botao({ titulo, onPress, desabilitado = false, secundario = fals
   const { salvando } = useGrupos();
   const bloqueado = salvando || desabilitado;
   return <Pressable accessibilityRole="button" accessibilityState={{ disabled: bloqueado }} disabled={bloqueado}
-    onPress={onPress} style={({ pressed }) => [estilos.botao, secundario && estilos.botaoSecundario, (pressed || bloqueado) && { opacity: 0.5 }]}>
+    onPress={onPress} style={({ pressed }) => [estilos.botao, secundario && estilos.botaoSecundario, pressed && estilos.pressionado, bloqueado && estilos.bloqueado]}>
     <Text style={[estilos.botaoTexto, secundario && { color: cores.destaque }]}>{titulo}</Text>
   </Pressable>;
 }
@@ -47,13 +79,13 @@ export function Escolha({ titulo, selecionada, onPress, unica = false }: { titul
   const { salvando } = useGrupos();
   return <Pressable accessibilityRole={unica ? 'radio' : 'checkbox'} accessibilityState={{ checked: selecionada, disabled: salvando }}
     disabled={salvando} onPress={onPress} style={[estilos.escolha, selecionada && estilos.escolhaAtiva]}>
-    <Text style={estilos.texto}>{selecionada ? '●' : '○'} {titulo}</Text>
+    <Text style={[estilos.texto, selecionada && estilos.textoSelecionado]}>{selecionada ? '✓ ' : ''}{titulo}</Text>
   </Pressable>;
 }
 
 export function Feedback({ erro, mensagem }: { erro?: string | null; mensagem?: string | null }) {
-  return <>{erro ? <Text accessibilityRole="alert" style={[estilos.aviso, { color: cores.erro }]}>{erro}</Text> : null}
-    {mensagem ? <Text accessibilityLiveRegion="polite" style={[estilos.aviso, { color: cores.receber }]}>{mensagem}</Text> : null}</>;
+  return <>{erro ? <Text accessibilityRole="alert" style={[estilos.aviso, { color: cores.erro, backgroundColor: color.negativeBackground }]}>{erro}</Text> : null}
+    {mensagem ? <Text accessibilityLiveRegion="polite" style={[estilos.aviso, { color: cores.receber, backgroundColor: color.positiveBackground }]}>{mensagem}</Text> : null}</>;
 }
 
 export function EstadoDados() {
@@ -63,19 +95,29 @@ export function EstadoDados() {
   </Pagina>;
 }
 
-export const estilos = StyleSheet.create({
+const estilos = StyleSheet.create({
   pagina: { flex: 1, backgroundColor: cores.fundo },
-  conteudo: { padding: 20, gap: 18, paddingBottom: 36, width: '100%', maxWidth: 680, alignSelf: 'center' },
-  titulo: { fontSize: 28, fontWeight: '700', color: cores.texto },
-  subtitulo: { fontSize: 20, fontWeight: '600', color: cores.texto },
-  texto: { fontSize: 16, lineHeight: 24, color: cores.texto },
-  rotulo: { fontSize: 15, fontWeight: '600', color: cores.texto },
-  secao: { padding: 16, backgroundColor: cores.papel, borderRadius: 12, borderWidth: 1, borderColor: cores.linha, gap: 12 },
-  campo: { padding: 12, minHeight: 48, borderWidth: 1, borderColor: cores.linha, borderRadius: 8, fontSize: 17, color: cores.texto, backgroundColor: cores.papel },
-  botao: { minHeight: 48, padding: 12, borderRadius: 8, alignItems: 'center', justifyContent: 'center', backgroundColor: cores.destaque },
+  conteudo: { flexGrow: 1, padding: space.lg, gap: space.lg, width: '100%', maxWidth: 680, alignSelf: 'center' },
+  rodape: { marginTop: 'auto', paddingTop: space.sm },
+  marca: { width: 136, height: 30, margin: space.sm },
+  titulo: { ...typography.title, color: cores.texto },
+  subtitulo: { ...typography.body, fontWeight: '700', color: cores.texto },
+  texto: { ...typography.body, color: cores.secundario },
+  rotulo: { ...typography.label, color: cores.texto },
+  secao: { padding: space.lg, backgroundColor: cores.papel, borderRadius: radius.card, borderWidth: 1, borderColor: cores.linha, gap: space.md },
+  campo: { ...typography.body, padding: space.md, minHeight: touchTarget, borderWidth: 1, borderColor: cores.linha, borderRadius: radius.field, color: cores.texto, backgroundColor: cores.papel },
+  botao: { minHeight: touchTarget, padding: space.md, borderRadius: radius.button, alignItems: 'center', justifyContent: 'center', backgroundColor: cores.destaque },
   botaoSecundario: { backgroundColor: cores.papel, borderWidth: 1, borderColor: cores.destaque },
-  botaoTexto: { color: '#fff', fontSize: 16, fontWeight: '600', textAlign: 'center' },
-  escolha: { padding: 12, minHeight: 48, borderWidth: 1, borderColor: cores.linha, borderRadius: 8 },
-  escolhaAtiva: { backgroundColor: '#e4f1f4', borderColor: cores.destaque },
-  aviso: { fontSize: 16, lineHeight: 23, paddingVertical: 6 },
+  botaoTexto: { ...typography.body, color: cores.papel, fontWeight: '700', textAlign: 'center' },
+  pressionado: { opacity: 0.8 },
+  bloqueado: { opacity: 0.5 },
+  escolha: { padding: space.md, minHeight: touchTarget, justifyContent: 'center', borderWidth: 1, borderColor: cores.linha, borderRadius: radius.field },
+  escolhaAtiva: { backgroundColor: color.selected, borderColor: cores.destaque },
+  textoSelecionado: { color: cores.destaque, fontWeight: '600' },
+  aviso: { ...typography.body, padding: space.sm, borderRadius: radius.field },
+  linhaValor: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', gap: space.sm },
+  rotuloValor: { ...typography.body, color: cores.texto, flexGrow: 1, flexShrink: 1 },
+  valor: { ...typography.body, color: cores.texto, fontWeight: '700', fontVariant: ['tabular-nums'], marginLeft: 'auto', textAlign: 'right' },
+  valorDestaque: { ...typography.amount },
+  saldo: { padding: space.md, borderRadius: radius.field, gap: space.xs },
 });
