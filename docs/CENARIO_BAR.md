@@ -10,10 +10,14 @@ Preparar a referência para demonstrar uma sessão de bar em um único iPhone:
 duas despesas de R$ 100,00, com chegadas em momentos diferentes, geram consumo
 acumulado de Ana R$ 75,00, Bruno R$ 75,00, Carla R$ 25,00 e Diego R$ 25,00.
 
-Hoje é possível validar os cálculos por testes automatizados. As telas em
-`app/src/app/` ainda são as do template Expo; o roteiro abaixo descreve o fluxo
-visual a desenvolver, sem afirmar que ele já pode ser executado no aplicativo.
-Esta Issue entrega documentação e testes, sem telas, banco ou novas dependências.
+A Issue #10 implementou o fluxo mobile em `app/src/app/` e a persistência SQLite
+local. O roteiro abaixo pode ser reproduzido pela interface; a validação física
+no iPhone ainda não foi realizada neste ambiente Windows. Consulte o
+[README](../app/README.md) para iniciar no Expo Go.
+A Issue #3 entregou documentação e testes. A Issue #8 implementou o núcleo de
+domínio em memória e testes integrados, sem telas, banco ou novas dependências;
+consulte os [contratos e decisões do núcleo](NUCLEO_MODULAR.md) e as
+[decisões de persistência](PERSISTENCIA_LOCAL.md).
 
 ## Premissas da demonstração
 
@@ -31,9 +35,11 @@ Esta Issue entrega documentação e testes, sem telas, banco ou novas dependênc
 
 ## Sequência de ações e resultado visível esperado
 
-Os horários indicam a ordem dos eventos, todos no mesmo dia da sessão.
+Os horários são ilustrativos e indicam a ordem dos eventos no mesmo dia. No
+aplicativo, cada ação registra a data/hora atual do aparelho, sem digitar os
+horários deste documento.
 
-| Etapa | Ação no fluxo futuro | Resultado esperado na interface |
+| Etapa | Ação no aplicativo | Resultado esperado na interface |
 | --- | --- | --- |
 | 1 | Criar/abrir o grupo “Bar” e cadastrar Ana (`ana`), Bruno (`bruno`), Carla (`carla`) e Diego (`diego`). | Quatro membros cadastrados; isso não registra presença. |
 | 2 | Iniciar “Noite no bar” às 19:00. Registrar entrada de Ana e Bruno. | Sessão aberta; presentes: Ana e Bruno. |
@@ -42,7 +48,7 @@ Os horários indicam a ordem dos eventos, todos no mesmo dia da sessão.
 | 5 | Às 19:40, lançar “Segunda despesa”: R$ 100,00, paga por Bruno, rateio igualitário. Conferir e confirmar os quatro consumidores. | Parcela de R$ 25,00 para cada um. |
 | 6 | Consultar despesas e resumo por participante. | Total lançado R$ 200,00; consumo de R$ 75/75/25/25, conforme tabela abaixo. |
 | 7 | Às 20:00, registrar a saída dos quatro; encerrar a sessão às 20:05 e consultar seu histórico. | Ninguém presente, sessão encerrada; despesas e consumo preservados. Sair não apaga consumo. |
-| 8 | Quando a persistência estiver implementada, fechar e reabrir o aplicativo e consultar a sessão encerrada. | Grupo, sessão, presenças e despesas recuperados com os mesmos valores. |
+| 8 | Após os salvamentos, fechar o Expo Go pelo seletor do iPhone, reabrir o mesmo projeto e consultar a sessão encerrada. | Grupo, sessão, presenças e despesas recuperados com os mesmos valores. |
 
 O encerramento é explícito neste roteiro, após registrar as saídas. Isso não
 define uma regra automática de encerramento ou de saída para sessões futuras.
@@ -63,25 +69,25 @@ ausência de consumo, não inclusão deles naquele rateio.
 Com os pagadores fictícios escolhidos, o futuro saldo (`pago − consumo`) seria:
 Ana `+2500`, Bruno `+2500`, Carla `−2500` e Diego `−2500` centavos. A soma é zero.
 Uma sugestão possível seria Carla pagar R$ 25,00 a Ana e Diego pagar R$ 25,00 a
-Bruno; existem outras soluções equivalentes. Não há algoritmo de saldo/acerto
-implementado ou validado por estes testes. Exibir uma sugestão não executa pagamento.
+Bruno; existem outras soluções equivalentes. O núcleo da Issue #8 calcula esses
+saldos e sugestões, validados no teste integrado. Exibir uma sugestão não executa pagamento.
 
 ## Dados necessários
 
-Este é um modelo conceitual para orientar as próximas tarefas, não um esquema de
-banco nem novos contratos TypeScript de produção. IDs ligam os registros sem
+O modelo conceitual da Issue #3 agora tem contratos em `app/src/domain/modelos.ts`,
+sem definir um esquema de banco. IDs ligam os registros sem
 depender dos nomes exibidos. Campos de data/hora devem representar instantes
 completos com fuso; os horários abreviados do roteiro são apenas para leitura.
 
 | Conceito | Dados mínimos | Exemplo e finalidade |
 | --- | --- | --- |
-| Grupo | `id`, `nome`, IDs dos membros | `grupo-bar`, “Bar”, `[ana, bruno, carla, diego]`. Delimita os dados deste grupo. |
+| Grupo | `id`, `nome`, coleções de participantes, sessões e despesas | `grupo-bar`, “Bar”, membros com IDs `ana`, `bruno`, `carla`, `diego`. Delimita os dados deste grupo. |
 | Participante | `id`, `nome` | `ana`, “Ana”; equivalente para os demais. Não requer conta/login. |
-| Sessão | `id`, `grupoId`, `nome`, `inicioEm`, `fimEm` opcional | `sessao-bar`, `grupo-bar`, “Noite no bar”, 19:00–20:05. Fim ausente enquanto aberta. |
-| Intervalo de presença | `sessaoId`, `participanteId`, `entradaEm`, `saidaEm` opcional | Ana e Bruno 19:00–20:00; Carla e Diego 19:30–20:00. Saída ausente enquanto presentes. Cada retorno requer outro intervalo, quando esse fluxo for definido. |
-| Despesa | `id`, `grupoId`, `sessaoId`, `descricao`, `valorCentavos`, `ocorridaEm`, `pagadorId`, `tipoRateio`, lista ordenada `consumidoresIds` | Dois registros de `10000`, com pagador e consumidores separados. A seleção é própria da despesa. |
+| Sessão | `id`, `grupoId`, `nome`, `inicioEm`, `fimEm`, `presencas` | `sessao-bar`, `grupo-bar`, “Noite no bar”, 19:00–20:05. Fim `null` enquanto aberta. |
+| Intervalo de presença | `participanteId`, `entradaEm`, `saidaEm`, dentro da sessão correspondente | Ana e Bruno 19:00–20:00; Carla e Diego 19:30–20:00. Saída `null` enquanto presentes. Cada retorno cria outro intervalo. |
+| Despesa | `id`, `grupoId`, `sessaoId`, `descricao`, `valorCentavos`, `ocorridaEm`, `pagadorId`, lista ordenada `consumidoresIds`, `parcelas` | Dois registros de `10000`, com pagador e consumidores separados. A seleção é própria da despesa. Somente rateio igualitário nesta etapa. |
 | Parcela calculada | vínculo com a despesa, `participanteId`, `valorCentavos` | O motor retorna `{ participanteId, valorCentavos }`; quem o chama mantém o vínculo com a despesa. |
-| Resumo derivado | participante, consumo acumulado; futuramente total pago e saldo | Soma das parcelas por ID; não é uma terceira despesa. Armazenar ou recalcular parcelas/resumos será definido ao implementar a persistência. |
+| Resumo derivado | `participanteId`, `consumoCentavos`, `pagoCentavos`, `saldoCentavos` | Soma das parcelas e pagamentos por ID; não é uma terceira despesa. Armazenar ou recalcular parcelas/resumos será definido ao implementar a persistência. |
 
 Dados das duas despesas, expressos em centavos:
 
@@ -95,7 +101,6 @@ Dados das duas despesas, expressos em centavos:
     "valorCentavos": 10000,
     "ocorridaEm": "2026-11-23T19:10:00-03:00",
     "pagadorId": "ana",
-    "tipoRateio": "igualitario",
     "consumidoresIds": ["ana", "bruno"]
   },
   {
@@ -106,7 +111,6 @@ Dados das duas despesas, expressos em centavos:
     "valorCentavos": 10000,
     "ocorridaEm": "2026-11-23T19:40:00-03:00",
     "pagadorId": "bruno",
-    "tipoRateio": "igualitario",
     "consumidoresIds": ["ana", "bruno", "carla", "diego"]
   }
 ]
@@ -128,19 +132,19 @@ sem alterar a entrada. Não conhece grupo, sessão, presença, pagador ou armaze
 
 | Requisito | Estado e trabalho necessário para o aplicativo |
 | --- | --- |
-| RF-01 — grupos e participantes | Implementar cadastro e seleção do grupo e seus membros. |
-| RF-02 — sessões | Implementar início, encerramento e consulta do histórico. |
-| RF-03 — presença | Registrar e consultar intervalos de entrada/saída vinculados à sessão. |
-| RF-04 — despesas | Definir o modelo e implementar lançamento, validação e consulta com pagador e consumidores explícitos. |
-| RF-05 — sugestão editável | Sugerir presentes no instante da despesa e permitir confirmar/alterar consumidores sem modificar despesas anteriores. |
-| RF-06 — rateio igualitário | Motor pronto; falta integrá-lo ao lançamento e exibir parcelas. |
-| Resumo de consumo / RF-08 | Implementar agregação no domínio e exibição dos totais. Para completar RF-08, calcular pagos, saldos e sugestões de acerto separadamente. |
-| RF-09 / RNF-07 — persistência | Implementar armazenamento e recuperação local. SQLite continua sendo proposta ainda não instalada. |
+| RF-01 — grupos e participantes | Cadastro, seleção e renomeação implementados na interface e no domínio. |
+| RF-02 — sessões | Início, encerramento e consulta do histórico integrados à interface. |
+| RF-03 — presença | Entradas/saídas, presentes e histórico integrados à interface. |
+| RF-04 — despesas | Formulário e registro integrado, com valores convertidos para centavos inteiros. |
+| RF-05 — sugestão editável | Presentes sugeridos; consumidores podem ser marcados/desmarcados antes de confirmar. |
+| RF-06 — rateio igualitário | Motor reutilizado e parcelas confirmadas exibidas no histórico. |
+| Resumo de consumo / RF-08 | Pagos, consumo, saldos e sugestões exibidos por grupo. |
+| RF-09 / RNF-07 — persistência | Repositório SQLite implementado; testes de reabertura no Node passaram. Reabertura física no iPhone ainda precisa ser verificada. |
 
 As próximas implementações devem manter o monólito modular: rotas e telas em
 `app/src/app/`, cálculos e regras puras em `app/src/domain/`, persistência isolada
 da UI quando necessária. Não criar camadas vazias antecipadamente. O código
-adicionado nesta Issue fica apenas em testes, sem novo serviço de domínio.
+adicionado na Issue #3 ficou em testes; a Issue #8 implementou os módulos de domínio.
 
 Rateio percentual, dependentes, compensação entre grupos, pagamentos parciais,
 login, backend e sincronização não são necessários para este cenário e não são
@@ -181,24 +185,25 @@ Cobertura desta Issue:
 A suíte anterior continua cobrindo zero participantes, total zero, IDs e valores
 inválidos, duplicatas e limites de precisão. A soma de consumo usada nos novos
 testes é apoio local à conferência, sem constituir implementação de saldo.
-Os testes não validam cadastro, gestão de presença, saídas, encerramento,
-persistência ou interação em iPhone: essas funcionalidades ainda faltam.
+Os testes originais da Issue #3 não validam cadastro, gestão de presença, saídas
+ou encerramento. Essas operações agora são cobertas pelos testes dos módulos e
+por `nucleo-integrado.test.mjs`, na Issue #8. A persistência e o fluxo mobile foram
+implementados na Issue #10, mas a verificação física no iPhone continua pendente.
+Os novos testes de persistência usam SQLite real do Node e não o bridge nativo.
 Os arquivos `.mjs` verificam comportamento em execução; `tsc` verifica os arquivos
 TypeScript conforme a configuração existente.
 
-Para abrir o aplicativo atual, use `npx.cmd expo start`; será exibido o template.
-Quando o fluxo estiver implementado, repetir a sequência acima no iPhone,
+Para abrir o aplicativo atual, use `npx.cmd expo start` e o Expo Go. Repetir a sequência acima no iPhone,
 conferindo parcelas, histórico após saídas e recuperação após reabrir o app.
 
-## Decisões pendentes para as próximas Issues
+## Decisões e próximos passos
 
-- Validar os contratos de grupo, sessão, presença e despesa antes de implementá-los;
-  definir tratamento de horários coincidentes, retornos e despesas retroativas.
-- Definir comportamento ao encerrar uma sessão com pessoas ainda presentes.
-  Este roteiro registra todas as saídas antes do encerramento.
-- Confirmar a estratégia local de persistência e se parcelas serão armazenadas ou
-  recalculadas preservando a seleção e sua ordem.
-- Definir a política de sugestões de acerto entre soluções equivalentes, quando
-  RF-08 for implementado. Os pagadores deste roteiro são apenas exemplos.
+- A Issue #8 definiu contratos e regras de horários, retornos e encerramento no
+  [documento do núcleo](NUCLEO_MODULAR.md). Operações são cronológicas e encerrar
+  exige todas as saídas. Edição retroativa fica para outra entrega.
+- A Issue #10 armazena o grupo completo em SQLite, incluindo parcelas e seleção
+  ordenada. A reconstrução valida os valores armazenados e rejeita divergências.
+- A política atual de acertos segue a ordem de cadastro dos participantes, sem
+  prometer o menor número de transferências. Os pagadores deste roteiro são exemplos.
 
 Esses pontos não impedem validar o consumo obrigatório com o motor atual.

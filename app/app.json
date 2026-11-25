@@ -6,7 +6,10 @@
     "orientation": "portrait",
     "icon": "./assets/images/racha-icon.png",
     "scheme": "app",
-    "userInterfaceStyle": "automatic",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "icon": "./assets/images/racha-icon.png"
+    },
     "android": {
       "adaptiveIcon": {
         "backgroundColor": "#E6F4FE",
@@ -27,7 +30,8 @@
         {
           "backgroundColor": "#3022D8"
         }
-      ]
+      ],
+      "expo-sqlite"
     ],
     "experiments": {
       "typedRoutes": true,
