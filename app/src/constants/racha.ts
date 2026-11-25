@@ -1,0 +1,25 @@
+export const color = {
+  action: '#3022D8',
+  highlight: '#E7FA70',
+  background: '#F6F4EC',
+  ink: '#18153C',
+  surface: '#FFFFFF',
+  muted: '#595571',
+  border: '#D8D4E4',
+  selected: '#EDEAFF',
+  positive: '#176343',
+  positiveBackground: '#E3F6EB',
+  negative: '#941D45',
+  negativeBackground: '#FCE9EF',
+};
+
+export const space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32 };
+export const radius = { field: 12, button: 14, card: 18 };
+export const touchTarget = 44;
+
+export const typography = {
+  title: { fontSize: 30, lineHeight: 34, fontWeight: '700' },
+  amount: { fontSize: 32, lineHeight: 38, fontWeight: '700', fontVariant: ['tabular-nums'] as 'tabular-nums'[] },
+  body: { fontSize: 16, lineHeight: 22, fontWeight: '400' },
+  label: { fontSize: 13, lineHeight: 18, fontWeight: '600' },
+} as const;
