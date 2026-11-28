@@ -6,7 +6,8 @@ import { CabecalhoComanda } from '@/components/cabecalho-comanda';
 import { SuperficieComanda } from '@/components/comanda-superficie';
 import { LinhaPicotada } from '@/components/linha-picotada';
 import { EstadoDados, LinhaValor, Pagina, Saldo, Texto, TituloLista } from '@/components/mobile';
-import { sinaisDePessoa } from '@/components/pessoas';
+import { acompanhantesNasContas } from '@/components/pessoas';
+import { SeloAcompanhante, textoAcompanhantes } from '@/components/selo-acompanhante';
 import { TotalComanda } from '@/components/total-comanda';
 import { ValorDinheiro } from '@/components/valor-dinheiro';
 import { color, space, typography } from '@/constants/racha';
@@ -17,17 +18,20 @@ import { useGrupos } from '@/features/grupos-contexto';
 import { formatarCentavos } from '@/features/valores';
 
 /** Uma sugestão por linha: quem paga, para quem e quanto. */
-function LinhaAcerto({ de, para, centavos, dependente }: { de: string; para: string; centavos: number; dependente: boolean }) {
-  return <View accessible accessibilityLabel={`${de} paga ${formatarCentavos(centavos)} a ${para}`} style={estilos.linha}>
-    <Avatar nome={de} dependente={dependente} />
-    <Text style={estilos.nome}>{de} paga a {para}</Text>
+function LinhaAcerto({ de, para, centavos, acompanhantes }: { de: string; para: string; centavos: number; acompanhantes: number }) {
+  const inclui = acompanhantes > 0 ? `, ${de} ${textoAcompanhantes(acompanhantes)}` : '';
+  return <View accessible accessibilityLabel={`${de} paga ${formatarCentavos(centavos)} a ${para}${inclui}`} style={estilos.linha}>
+    <Avatar nome={de} />
+    <View style={estilos.identificacao}>
+      <Text style={estilos.nome}>{de} paga a {para}</Text>
+      <SeloAcompanhante quantidade={acompanhantes} />
+    </View>
     <ValorDinheiro centavos={centavos} style={estilos.quanto} />
   </View>;
 }
 
 function Acertos({ grupo, acertos }: { grupo: Grupo; acertos: readonly SugestaoTransferencia[] }) {
-  const pessoa = (id: string) => grupo.participantes.find((p) => p.id === id)!;
-  const nome = (id: string) => pessoa(id).nome;
+  const nome = (id: string) => grupo.participantes.find((p) => p.id === id)!.nome;
   const total = acertos.reduce((soma, item) => somarCentavos(soma, item.valorCentavos), 0);
   const recebem = new Set(acertos.map((item) => item.paraParticipanteId)).size;
   return <>
@@ -40,7 +44,7 @@ function Acertos({ grupo, acertos }: { grupo: Grupo; acertos: readonly SugestaoT
           {acertos.map((item, indice) => <View key={`${item.deParticipanteId}->${item.paraParticipanteId}`}>
             {indice > 0 ? <LinhaPicotada /> : null}
             <LinhaAcerto de={nome(item.deParticipanteId)} para={nome(item.paraParticipanteId)} centavos={item.valorCentavos}
-              dependente={sinaisDePessoa(grupo.participantes, pessoa(item.deParticipanteId)).dependente} />
+              acompanhantes={acompanhantesNasContas(grupo.despesas, item.deParticipanteId)} />
           </View>)}
         </SuperficieComanda>}
       <Texto>Só sugestões: nada é pago nem quitado.</Texto>
@@ -51,8 +55,7 @@ function Acertos({ grupo, acertos }: { grupo: Grupo; acertos: readonly SugestaoT
 function ResumoGrupo({ grupo }: { grupo: Grupo }) {
   const resumo = calcularResumoFinanceiro(grupo);
   const acertos = sugerirAcertos(grupo);
-  const pessoa = (id: string) => grupo.participantes.find((p) => p.id === id)!;
-  const nome = (id: string) => pessoa(id).nome;
+  const nome = (id: string) => grupo.participantes.find((p) => p.id === id)!.nome;
   return <Pagina>
     <CabecalhoComanda rotulo="Todas as sessões" titulo="Acertos do grupo"><Texto>{grupo.nome}</Texto></CabecalhoComanda>
     {grupo.despesas.length === 0
@@ -65,7 +68,7 @@ function ResumoGrupo({ grupo }: { grupo: Grupo }) {
           {resumo.map((item, indice) => <View key={item.participanteId} style={estilos.conta}>
             {indice > 0 ? <LinhaPicotada /> : null}
             <Saldo participante={nome(item.participanteId)}
-              {...sinaisDePessoa(grupo.participantes, pessoa(item.participanteId))} centavos={item.saldoCentavos} />
+              acompanhantes={acompanhantesNasContas(grupo.despesas, item.participanteId)} centavos={item.saldoCentavos} />
             <LinhaValor titulo="Pagou" leitura={`${nome(item.participanteId)} pagou`} centavos={item.pagoCentavos} />
             <LinhaValor titulo="Consumiu" leitura={`${nome(item.participanteId)} consumiu`} centavos={item.consumoCentavos} />
           </View>)}
@@ -87,6 +90,7 @@ const estilos = StyleSheet.create({
   conta: { gap: space.xs },
   // Com texto ampliado, o valor desce para a linha de baixo em vez de espremer os nomes.
   linha: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.sm },
-  nome: { ...typography.body, fontWeight: '700', color: color.ink, flexGrow: 1, flexShrink: 1, flexBasis: 140 },
+  identificacao: { flexGrow: 1, flexShrink: 1, flexBasis: 140 },
+  nome: { ...typography.body, fontWeight: '700', color: color.ink },
   quanto: { marginLeft: 'auto' },
 });

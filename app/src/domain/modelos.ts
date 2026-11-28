@@ -1,6 +1,11 @@
 import type { ParcelaRateio } from './rateio-igualitario.ts';
 
-export type Participante = Readonly<{ id: string; nome: string }>;
+export type Participante = Readonly<{
+  id: string;
+  nome: string;
+  /** Acompanhantes que entram junto com a pessoa como cotas extras. Ausente = nenhum. */
+  acompanhantes?: number;
+}>;
 
 export type IntervaloPresenca = Readonly<{
   participanteId: string;
@@ -26,6 +31,11 @@ export type Despesa = Readonly<{
   ocorridaEm: string;
   pagadorId: string;
   consumidoresIds: readonly string[];
+  /**
+   * Cotas de cada consumidor, na ordem de `consumidoresIds` (1 = só a pessoa).
+   * É a foto do momento do lançamento. Ausente = uma cota para cada.
+   */
+  cotas?: readonly number[];
   parcelas: readonly Readonly<ParcelaRateio>[];
 }>;
 

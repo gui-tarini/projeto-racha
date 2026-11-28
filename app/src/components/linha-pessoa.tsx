@@ -7,17 +7,16 @@ import { color, space, typography } from '@/constants/racha';
 import { formatarCentavos } from '@/features/valores';
 
 /** Parte de uma pessoa num recibo: avatar, nome, sinal de acompanhante e valor. */
-export function LinhaPessoa({ nome, centavos, dependente = false, acompanhantes = 0, leitura = nome }: {
+export function LinhaPessoa({ nome, centavos, acompanhantes = 0, leitura = nome }: {
   nome: string;
   centavos: number;
-  dependente?: boolean;
   acompanhantes?: number;
   /** Frase do leitor de tela quando só o nome não basta. */
   leitura?: string;
 }) {
   const sinal = acompanhantes > 0 ? `, ${textoAcompanhantes(acompanhantes)}` : '';
   return <View accessible accessibilityLabel={`${leitura}${sinal}: ${formatarCentavos(centavos)}`} style={estilos.linha}>
-    <Avatar nome={nome} dependente={dependente} />
+    <Avatar nome={nome} />
     <View style={estilos.identificacao}>
       <Text style={estilos.nome}>{nome}</Text>
       <SeloAcompanhante quantidade={acompanhantes} />

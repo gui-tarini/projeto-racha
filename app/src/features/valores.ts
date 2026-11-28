@@ -19,3 +19,10 @@ export function formatarCentavos(centavos: number): string {
 export function formatarInstante(instante: string): string {
   return new Date(instante).toLocaleString('pt-BR');
 }
+
+/** Fonte do campo de valor: diminui em valores longos para os dígitos caberem. */
+export function tamanhoFonteValor(texto: string): number {
+  if (texto.length <= 8) return 44;
+  if (texto.length <= 11) return 34;
+  return 26;
+}

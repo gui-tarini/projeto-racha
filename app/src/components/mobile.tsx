@@ -12,7 +12,7 @@ import { useGrupos } from '@/features/grupos-contexto';
 
 import { comanda } from '@/constants/comanda';
 import { color, layout, radius, space, typography } from '@/constants/racha';
-import { formatarCentavos } from '@/features/valores';
+import { formatarCentavos, tamanhoFonteValor } from '@/features/valores';
 
 export const cores = {
   fundo: color.background, papel: color.surface, texto: color.ink, secundario: color.muted,
@@ -36,8 +36,8 @@ export function LinhaValor({ titulo, centavos, leitura = titulo }: {
   </View>;
 }
 
-export function Saldo({ participante, centavos, dependente = false, acompanhantes = 0 }: {
-  participante: string; centavos: number; dependente?: boolean; acompanhantes?: number;
+export function Saldo({ participante, centavos, acompanhantes = 0 }: {
+  participante: string; centavos: number; acompanhantes?: number;
 }) {
   const positivo = centavos > 0;
   const negativo = centavos < 0;
@@ -46,7 +46,7 @@ export function Saldo({ participante, centavos, dependente = false, acompanhante
   const nome = acompanhantes > 0 ? `${participante}, ${textoAcompanhantes(acompanhantes)}` : participante;
   return <View accessible accessibilityLabel={`${nome}: ${situacao.toLowerCase()}, ${formatarCentavos(Math.abs(centavos))}`}
     style={estilos.saldo}>
-    <Avatar nome={participante} dependente={dependente} />
+    <Avatar nome={participante} />
     <View style={estilos.identificacaoSaldo}>
       <Text style={estilos.nomeSaldo}>{participante}</Text>
       <SeloAcompanhante quantidade={acompanhantes} />
@@ -88,10 +88,11 @@ export function Campo({ rotulo, prefixo, manterEditavel = false, onFocus, onBlur
   const entrada = <TextInput {...props} accessibilityLabel={rotulo} editable={(manterEditavel || !salvando) && props.editable !== false}
     onFocus={(evento) => { setFocado(true); onFocus?.(evento); }} onBlur={(evento) => { setFocado(false); onBlur?.(evento); }}
     placeholderTextColor={cores.secundario}
-    style={[prefixo ? estilos.entradaValor : [estilos.campo, focado && estilos.campoFocado], props.style]} />;
+    maxFontSizeMultiplier={prefixo ? 1.3 : props.maxFontSizeMultiplier}
+    style={[prefixo ? [estilos.entradaValor, { fontSize: tamanhoFonteValor(props.value ?? '') }] : [estilos.campo, focado && estilos.campoFocado], props.style]} />;
   return <View style={{ gap: space.sm }}><Text style={estilos.rotulo}>{rotulo}</Text>
     {prefixo ? <View style={[estilos.caixaValor, focado && estilos.campoFocado]}>
-      <Text style={estilos.prefixo}>{prefixo}</Text>{entrada}
+      <Text maxFontSizeMultiplier={1.3} style={estilos.prefixo}>{prefixo}</Text>{entrada}
     </View> : entrada}
   </View>;
 }
@@ -135,8 +136,8 @@ const estilos = StyleSheet.create({
   campoFocado: { borderColor: color.action },
   caixaValor: { flexDirection: 'row', alignItems: 'center', gap: space.sm, borderBottomWidth: 2, borderColor: color.outline },
   prefixo: { ...typography.section, color: cores.texto },
-  // Sem `lineHeight`: no iOS, um valor fixo desalinha o texto dentro do campo.
-  entradaValor: { flex: 1, minHeight: comanda.alvoMinimo, paddingVertical: space.xs, fontSize: typography.hero.fontSize, fontWeight: typography.hero.fontWeight, fontVariant: typography.hero.fontVariant, color: cores.texto },
+  // Sem `lineHeight` e com altura folgada: os dígitos não cortam em cima nem embaixo.
+  entradaValor: { flex: 1, minWidth: 0, minHeight: 80, paddingVertical: space.sm, fontWeight: typography.hero.fontWeight, fontVariant: typography.hero.fontVariant, color: cores.texto },
   botao: { minHeight: comanda.alvoMinimo, minWidth: comanda.alvoMinimo, padding: space.md, borderRadius: radius.button, alignItems: 'center', justifyContent: 'center', backgroundColor: cores.destaque },
   botaoSecundario: { backgroundColor: cores.papel, borderWidth: 1, borderColor: cores.destaque },
   botaoTexto: { ...typography.body, color: cores.papel, fontWeight: '700', textAlign: 'center' },

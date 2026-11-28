@@ -1,49 +1,37 @@
 /**
- * Regras de apresentação sobre nomes de pessoas. Sem React, para testar no Node.
- *
- * O domínio ainda não guarda dependente nem responsável. O "+1" da tela vem só
- * do nome "Acompanhante de Fulano": a pessoa continua com saldo próprio e
- * ninguém assume o custo de ninguém. Renomear desfaz o sinal.
+ * Regras de apresentação sobre pessoas. Sem React, para testar no Node.
  */
-type Pessoa = Readonly<{ id: string; nome: string }>;
+type Pessoa = Readonly<{ id: string; nome: string; acompanhantes?: number }>;
+type Conta = Readonly<{ consumidoresIds: readonly string[]; cotas?: readonly number[] }>;
 
-const FORMATO_ACOMPANHANTE = /^acompanhante(?: \d+)? de (.+)$/i;
+/** Versões antigas cadastravam o acompanhante como pessoa; esses nomes não viram atalho. */
+const ACOMPANHANTE_AVULSO = /^acompanhante(?: \d+)? de .+$/i;
 
 function chave(nome: string): string {
   return nome.trim().toLocaleLowerCase('pt-BR');
 }
 
-function titularNoNome(nome: string): string | null {
-  const partes = FORMATO_ACOMPANHANTE.exec(nome.trim());
-  return partes ? chave(partes[1]) : null;
-}
-
-/** Próximo nome livre: "Acompanhante de Ana", "Acompanhante 2 de Ana"… */
-export function nomeAcompanhante(titular: string, pessoas: readonly Pessoa[]): string {
-  const usados = new Set(pessoas.map((p) => chave(p.nome)));
-  let nome = `Acompanhante de ${titular.trim()}`;
-  for (let numero = 2; usados.has(chave(nome)); numero++) nome = `Acompanhante ${numero} de ${titular.trim()}`;
-  return nome;
+/** "3 pessoas · +2 acomp.": acompanhantes aparecem à parte, sem virar pessoa na lista. */
+export function resumoPessoas(pessoas: readonly Pessoa[]): string {
+  const extras = pessoas.reduce((total, p) => total + (p.acompanhantes ?? 0), 0);
+  const base = `${pessoas.length} ${pessoas.length === 1 ? 'pessoa' : 'pessoas'}`;
+  return extras > 0 ? `${base} · +${extras} acomp.` : base;
 }
 
 /**
- * O que sinalizar ao lado de uma pessoa. Só liga os nomes quando existe um único
- * titular possível; com dois homônimos, não adivinha.
+ * Quantos acompanhantes entraram nas contas desta pessoa (o maior número entre as
+ * despesas). Vem do que foi lançado, não do cadastro atual.
  */
-export function sinaisDePessoa(pessoas: readonly Pessoa[], pessoa: Pessoa): { dependente: boolean; acompanhantes: number } {
-  const unico = (nome: string) => pessoas.filter((p) => chave(p.nome) === nome).length === 1;
-  const titular = titularNoNome(pessoa.nome);
-  if (titular !== null) return { dependente: unico(titular), acompanhantes: 0 };
-  const proprio = chave(pessoa.nome);
-  return {
-    dependente: false,
-    acompanhantes: unico(proprio) ? pessoas.filter((p) => titularNoNome(p.nome) === proprio).length : 0,
-  };
+export function acompanhantesNasContas(contas: readonly Conta[], participanteId: string): number {
+  return contas.reduce((maior, conta) => {
+    const indice = conta.consumidoresIds.indexOf(participanteId);
+    return indice < 0 ? maior : Math.max(maior, (conta.cotas?.[indice] ?? 1) - 1);
+  }, 0);
 }
 
 /**
  * Nomes já usados em outros rolês e ainda fora deste: os mais repetidos primeiro
- * e, no empate, os do rolê mais novo. Acompanhantes não viram atalho.
+ * e, no empate, os do rolê mais novo.
  */
 export function nomesFrequentes(
   grupos: readonly Readonly<{ id: string; participantes: readonly Pessoa[] }>[],
@@ -56,7 +44,7 @@ export function nomesFrequentes(
     if (grupo.id === grupoId) continue;
     const doGrupo = new Map(grupo.participantes.map((p) => [chave(p.nome), p.nome.trim()]));
     for (const [id, nome] of doGrupo) {
-      if (atuais.has(id) || titularNoNome(nome) !== null) continue;
+      if (atuais.has(id) || ACOMPANHANTE_AVULSO.test(nome)) continue;
       const anterior = vistos.get(id);
       if (anterior) anterior.rolês++;
       else vistos.set(id, { nome, rolês: 1 });

@@ -8,7 +8,7 @@ import { ComandaExpansivel } from '@/components/comanda-expansivel';
 import { EditarNome } from '@/components/editar-nome';
 import { LinhaPicotada } from '@/components/linha-picotada';
 import { Botao, Campo, EstadoDados, Feedback, Pagina, Texto, TituloLista } from '@/components/mobile';
-import { sinaisDePessoa } from '@/components/pessoas';
+import { resumoPessoas } from '@/components/pessoas';
 import { Turma } from '@/components/turma';
 import { space } from '@/constants/racha';
 import { renomearGrupo, renomearParticipante } from '@/domain/grupos';
@@ -62,7 +62,7 @@ function DetalhesGrupo({ grupo }: { grupo: Grupo }) {
   return <Pagina acaoPrincipal={<Botao titulo="Ver acertos do grupo" secundario
     onPress={() => router.push({ pathname: '/grupos/[grupoId]/resumo', params: { grupoId: grupo.id } })} />}>
     <CabecalhoComanda editorial rotulo="Rolê" titulo={grupo.nome}>
-      <Texto>Pessoas: {grupo.participantes.length} · Sessões: {grupo.sessoes.length}</Texto>
+      <Texto>{resumoPessoas(grupo.participantes)} · Sessões: {grupo.sessoes.length}</Texto>
     </CabecalhoComanda>
     {abertas.map((s) => <CartaoSessao key={s.id} sessao={s} />)}
     {/* No começo, primeiro a turma; depois, primeiro o que está acontecendo. */}
@@ -72,8 +72,6 @@ function DetalhesGrupo({ grupo }: { grupo: Grupo }) {
       <View>{encerradas.map((s) => <CartaoSessao key={s.id} sessao={s} />)}</View>
     </> : null}
     <ComandaExpansivel discreta titulo="Editar nomes">
-      {grupo.participantes.some((p) => sinaisDePessoa(grupo.participantes, p).dependente)
-        ? <Texto>O sinal +1 vem do nome “Acompanhante de …”. Renomear pode desfazer.</Texto> : null}
       <EditarNome nome={grupo.nome} rotulo="Nome do grupo" salvar={(nome) => atualizar(grupo.id, (g) => renomearGrupo(g, nome))} />
       {grupo.participantes.map((p) => <View key={p.id} style={estilos.edicao}>
         <LinhaPicotada />

@@ -29,7 +29,10 @@ seguem a [documentação oficial da SDK 58](https://docs.expo.dev/versions/v58.0
 
 - **Grupos:** criar, listar, selecionar e renomear; cadastrar/renomear participantes.
 - **Sessão:** iniciar, registrar entradas/saídas, visualizar presentes e histórico,
-  encerrar após todas as saídas e consultar sessões encerradas.
+  encerrar quando quiser (saídas em aberto recebem o horário do encerramento) e
+  consultar sessões encerradas.
+- **Acompanhantes:** +1 na própria linha da pessoa; contam como cotas extras na
+  parte dela e podem ser ajustados só em uma despesa.
 - **Despesa:** informar descrição e valor em reais, escolher pagador e confirmar
   consumidores sugeridos pela presença, com seleção manual independente.
 - **Histórico:** consultar despesas e parcelas já confirmadas.
@@ -54,7 +57,7 @@ O texto é convertido diretamente para centavos inteiros, sem `parseFloat`.
    Carla e Diego têm R$ 25,00 a pagar.
 7. Volte à sessão. A primeira despesa continua com duas parcelas de R$ 50,00;
    a segunda tem quatro parcelas de R$ 25,00.
-8. Registre a saída dos quatro e encerre a sessão. Ela continua acessível no grupo.
+8. Encerre a sessão, com ou sem saídas marcadas. Ela continua acessível no grupo.
 
 O [roteiro completo](../docs/CENARIO_BAR.md) explica os dados e os resultados.
 Você pode usar outros nomes, valores e quantidades sem alterar o código.

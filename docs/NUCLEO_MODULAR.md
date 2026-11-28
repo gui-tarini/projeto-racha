@@ -82,7 +82,8 @@ para selecionar um algoritmo que ainda não existe.
    cria novo intervalo; pode ocorrer no instante da saída anterior. Consultas
    retornam membros em ordem de cadastro. Sessões têm históricos independentes;
    não há limite de uma sessão aberta por grupo.
-5. **Encerramento:** exige todas as saídas explícitas e bloqueia novos registros
+5. **Encerramento** (revisto em 28/11/2026): não exige saídas; os intervalos
+   abertos terminam no instante do encerramento. Bloqueia novos registros
    na sessão encerrada. Uma sessão vazia pode terminar no instante de início.
    Consulta e cálculo financeiro continuam disponíveis após encerrar.
 6. **Consumo:** sugestão por presença é separada da confirmação. O consumidor
@@ -110,6 +111,13 @@ Essas decisões resolvem os pontos necessários da Issue #8. Edição retroativa
 quitação registrada, moeda de exibição e política diferente de acertos exigem
 novas tarefas. Não há compensação entre grupos, dependentes, rateio percentual,
 SQLite, backend, autenticação ou telas completas.
+
+## Cotas de acompanhantes (28/11/2026)
+
+`definirAcompanhantes` ajusta o número ligado à pessoa. `registrarDespesa` usa
+`1 + acompanhantes` como cota de cada consumidor, ou as `cotas` informadas, e
+calcula com `ratearPorCotas`. `ratearIgualmente` não mudou. Testes em
+`cotas.test.mjs`. Regra completa na [arquitetura](ARQUITETURA.md).
 
 ## Testes e execução no Windows
 

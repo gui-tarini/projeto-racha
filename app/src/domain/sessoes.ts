@@ -86,10 +86,13 @@ export function encerrarSessao(grupo: Grupo, sessaoId: string, fimEm: string): G
   const sessao = obterSessao(grupo, sessaoId);
   const instante = normalizarInstante(fimEm);
   validarOperacaoNaSessao(grupo, sessao, instante);
-  if (sessao.presencas.some((item) => item.saidaEm === null)) {
-    throw new Error('Registre todas as saídas antes de encerrar a sessão.');
-  }
-  return substituirSessao(grupo, Object.freeze({ ...sessao, fimEm: instante }));
+  // Quem não marcou saída sai junto com o encerramento; nada bloqueia o fechamento.
+  const presencas = sessao.presencas.map((item) => (
+    item.saidaEm === null ? Object.freeze({ ...item, saidaEm: instante }) : item
+  ));
+  return substituirSessao(grupo, Object.freeze({
+    ...sessao, fimEm: instante, presencas: Object.freeze(presencas),
+  }));
 }
 
 export function consultarPresentes(

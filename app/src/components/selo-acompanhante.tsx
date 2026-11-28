@@ -7,8 +7,8 @@ export function textoAcompanhantes(quantidade: number): string {
 }
 
 /**
- * Sinal discreto "+1 acomp." ao lado do titular. É informativo: cada acompanhante
- * continua com a própria parte. Quem usa o componente leva o texto para a label.
+ * Sinal discreto "+1 acomp." ao lado do titular: a parte dele já inclui essas
+ * cotas. Quem usa o componente leva o texto para a label.
  */
 export function SeloAcompanhante({ quantidade }: { quantidade: number }) {
   return quantidade > 0 ? <Text style={estilos.selo}>+{quantidade} acomp.</Text> : null;

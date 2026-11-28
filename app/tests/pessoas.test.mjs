@@ -1,31 +1,25 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { nomeAcompanhante, nomesFrequentes, sinaisDePessoa } from '../src/components/pessoas.ts';
+import { acompanhantesNasContas, nomesFrequentes, resumoPessoas } from '../src/components/pessoas.ts';
 
 const pessoas = (...nomes) => nomes.map((nome, indice) => ({ id: `p${indice}`, nome }));
-const sinais = (lista) => lista.map((p) => sinaisDePessoa(lista, p));
 
-test('nome de acompanhante não repete um já cadastrado', () => {
-  assert.equal(nomeAcompanhante(' Ana ', pessoas('Ana')), 'Acompanhante de Ana');
-  assert.equal(nomeAcompanhante('Ana', pessoas('Ana', 'acompanhante de ana')), 'Acompanhante 2 de Ana');
-  assert.equal(nomeAcompanhante('Ana', pessoas('Ana', 'Acompanhante de Ana', 'Acompanhante 2 de Ana')), 'Acompanhante 3 de Ana');
+test('acompanhantes são somados à parte, sem virar pessoas', () => {
+  assert.equal(resumoPessoas([]), '0 pessoas');
+  assert.equal(resumoPessoas(pessoas('Ana')), '1 pessoa');
+  assert.equal(resumoPessoas([{ id: 'a', nome: 'Ana', acompanhantes: 2 }, { id: 'b', nome: 'Bia' }]), '2 pessoas · +2 acomp.');
 });
 
-test('sinais ligam titular e acompanhantes pelo nome', () => {
-  assert.deepEqual(sinais(pessoas('Ana', 'Acompanhante de Ana', 'Acompanhante 2 de Ana', 'Bia')), [
-    { dependente: false, acompanhantes: 2 },
-    { dependente: true, acompanhantes: 0 },
-    { dependente: true, acompanhantes: 0 },
-    { dependente: false, acompanhantes: 0 },
-  ]);
-});
-
-test('sem titular, ou com titulares homônimos, nenhum vínculo é sugerido', () => {
-  for (const lista of [pessoas('Aninha', 'Acompanhante de Ana'), pessoas('Ana', 'ana', 'Acompanhante de Ana')]) {
-    assert.ok(sinais(lista).every((s) => !s.dependente && s.acompanhantes === 0));
-  }
-  assert.deepEqual(sinais([]), []);
+test('o sinal no acerto vem das cotas lançadas', () => {
+  const contas = [
+    { consumidoresIds: ['a', 'b'], cotas: [2, 1] },
+    { consumidoresIds: ['b', 'a'], cotas: [1, 3] },
+    { consumidoresIds: ['a'] },
+  ];
+  assert.equal(acompanhantesNasContas(contas, 'a'), 2);
+  assert.equal(acompanhantesNasContas(contas, 'b'), 0);
+  assert.equal(acompanhantesNasContas(contas, 'ausente'), 0);
 });
 
 test('atalhos vêm de outros rolês, por frequência e depois pelo mais novo', () => {

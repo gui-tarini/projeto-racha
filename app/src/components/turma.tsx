@@ -2,28 +2,26 @@ import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { AtalhoPessoa } from '@/components/atalho-pessoa';
-import { Avatar } from '@/components/avatar';
+import { LinhaPessoaControle } from '@/components/linha-pessoa-controle';
 import { Botao, Campo, Feedback, Texto, TituloLista } from '@/components/mobile';
-import { nomeAcompanhante, nomesFrequentes, sinaisDePessoa } from '@/components/pessoas';
-import { SeloAcompanhante, textoAcompanhantes } from '@/components/selo-acompanhante';
+import { nomesFrequentes } from '@/components/pessoas';
 import { color, space, typography } from '@/constants/racha';
-import { cadastrarParticipante } from '@/domain/grupos';
+import { cadastrarParticipante, definirAcompanhantes } from '@/domain/grupos';
 import type { Grupo } from '@/domain/modelos';
 import { useGrupos } from '@/features/grupos-contexto';
 import { criarId } from '@/features/identificadores';
 import { useAcao } from '@/features/use-acao';
 
-/** Só leitura: sem contorno, para não parecer um botão. */
+/** Quem vem acompanhado ajusta o +1 na própria linha. */
 function ListaPessoas({ grupo }: { grupo: Grupo }) {
-  return <View style={estilos.turma}>{grupo.participantes.map((p) => {
-    const { dependente, acompanhantes } = sinaisDePessoa(grupo.participantes, p);
-    return <View key={p.id} accessible style={estilos.pessoa}
-      accessibilityLabel={acompanhantes > 0 ? `${p.nome}, ${textoAcompanhantes(acompanhantes)}` : p.nome}>
-      <Avatar nome={p.nome} dependente={dependente} />
-      <Text style={estilos.nome}>{p.nome}</Text>
-      <SeloAcompanhante quantidade={acompanhantes} />
-    </View>;
-  })}</View>;
+  const { atualizar, salvando } = useGrupos();
+  const acao = useAcao();
+  return <View>
+    {grupo.participantes.map((p) => <LinhaPessoaControle key={p.id} nome={p.nome} acompanhantes={p.acompanhantes ?? 0}
+      desabilitado={salvando || acao.executando}
+      onAcompanhantes={(n) => void acao.executar(() => atualizar(grupo.id, (g) => definirAcompanhantes(g, p.id, n)))} />)}
+    <Feedback {...acao} />
+  </View>;
 }
 
 /**
@@ -33,12 +31,9 @@ function ListaPessoas({ grupo }: { grupo: Grupo }) {
 function Adicionar({ grupo, focar }: { grupo: Grupo; focar: boolean }) {
   const { grupos, atualizar, salvando } = useGrupos();
   const [nome, setNome] = useState('');
-  const [levandoAcompanhante, setLevandoAcompanhante] = useState(false);
   const cadastro = useAcao();
   const ocupado = salvando || cadastro.executando;
   const frequentes = nomesFrequentes(grupos, grupo.id);
-  // Acompanhante não leva acompanhante.
-  const titulares = grupo.participantes.filter((p) => !sinaisDePessoa(grupo.participantes, p).dependente);
 
   function adicionar(novo: string, depois?: () => void) {
     void cadastro.executar(async () => {
@@ -64,14 +59,6 @@ function Adicionar({ grupo, focar }: { grupo: Grupo; focar: boolean }) {
       onSubmitEditing={adicionarDigitado} manterEditavel />
     <Feedback {...cadastro} />
     <Botao titulo="Adicionar" manterTeclado desabilitado={cadastro.executando || !nome.trim()} onPress={adicionarDigitado} />
-    {titulares.length === 0 ? null : levandoAcompanhante ? <>
-      <Text style={estilos.rotulo}>Acompanhante de quem?</Text>
-      <View style={estilos.atalhos}>{titulares.map((p) => <AtalhoPessoa key={p.id} titulo={`1 de ${p.nome}`}
-        leitura={`Adicionar acompanhante de ${p.nome}`} desabilitado={ocupado}
-        onPress={() => adicionar(nomeAcompanhante(p.nome, grupo.participantes), () => setLevandoAcompanhante(false))} />)}</View>
-      <Texto>Conta como outra pessoa, com saldo próprio.</Texto>
-    </> : <Botao titulo="+1 acompanhante" secundario manterTeclado desabilitado={cadastro.executando}
-      onPress={() => setLevandoAcompanhante(true)} />}
   </View>;
 }
 
@@ -82,7 +69,8 @@ export function Turma({ grupo }: { grupo: Grupo }) {
   const [painel, setPainel] = useState<'fechado' | 'inicial' | 'pedido'>(vazia ? 'inicial' : 'fechado');
   return <>
     <TituloLista>Quem está no rolê{vazia ? '' : `: ${grupo.participantes.length}`}</TituloLista>
-    {vazia ? <Texto>Adicione quem vai rachar. Presença se marca na sessão.</Texto> : null}
+    {vazia ? <Texto>Adicione quem vai rachar. Presença se marca na sessão.</Texto>
+      : <Texto>Veio acompanhado? Toque em +1: a parte extra entra na conta da própria pessoa.</Texto>}
     {/* O painel vem antes da lista: assim o campo não desce a cada nome e some atrás do teclado. */}
     {painel !== 'fechado' ? <Adicionar grupo={grupo} focar={painel === 'pedido'} /> : null}
     {vazia ? null : <ListaPessoas grupo={grupo} />}
@@ -93,9 +81,6 @@ export function Turma({ grupo }: { grupo: Grupo }) {
 
 const estilos = StyleSheet.create({
   bloco: { gap: space.md },
-  turma: { flexDirection: 'row', flexWrap: 'wrap', columnGap: space.lg, rowGap: space.sm },
   atalhos: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
-  pessoa: { flexDirection: 'row', alignItems: 'center', gap: space.sm, maxWidth: '100%' },
-  nome: { ...typography.body, fontWeight: '600', color: color.ink, flexShrink: 1 },
   rotulo: { ...typography.label, color: color.ink },
 });

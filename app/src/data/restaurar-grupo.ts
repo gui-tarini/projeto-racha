@@ -22,6 +22,11 @@ function lista(valor: unknown): unknown[] {
   return valor;
 }
 
+function numero(valor: unknown): number {
+  if (typeof valor !== 'number') throw new Error('Número inválido no armazenamento.');
+  return valor;
+}
+
 function instante(valor: unknown): string {
   return normalizarInstante(texto(valor));
 }
@@ -36,6 +41,7 @@ function lerDespesa(valor: unknown, grupoId: string): Despesa {
     descricao: texto(dado.descricao), valorCentavos: dado.valorCentavos,
     ocorridaEm: instante(dado.ocorridaEm), pagadorId: texto(dado.pagadorId),
     consumidoresIds: lista(dado.consumidoresIds).map(texto),
+    ...(dado.cotas === undefined ? {} : { cotas: lista(dado.cotas).map(numero) }),
     parcelas: lista(dado.parcelas).map((valorParcela) => {
       const parcela = objeto(valorParcela);
       if (typeof parcela.valorCentavos !== 'number') throw new Error('Parcela local inválida.');
@@ -59,11 +65,17 @@ function restaurarSessao(grupo: Grupo, valor: unknown, despesas: readonly Despes
     eventos.push({ em: entradaEm, prioridade: 1, aplicar: (g) => registrarEntrada(g, id, participanteId, entradaEm) });
     if (presenca.saidaEm !== null) {
       const saidaEm = instante(presenca.saidaEm);
-      eventos.push({ em: saidaEm, prioridade: 0, aplicar: (g) => registrarSaida(g, id, participanteId, saidaEm) });
+      // Entrada no próprio instante do encerramento: quem fecha o intervalo é o encerramento.
+      const fechadaPeloFim = saidaEm === entradaEm && dado.fimEm !== null && saidaEm === instante(dado.fimEm);
+      if (!fechadaPeloFim) {
+        eventos.push({ em: saidaEm, prioridade: 0, aplicar: (g) => registrarSaida(g, id, participanteId, saidaEm) });
+      }
     }
   }
   for (const despesa of despesas.filter((item) => item.sessaoId === id)) {
-    eventos.push({ em: despesa.ocorridaEm, prioridade: 2, aplicar: (g) => registrarDespesa(g, despesa) });
+    // Sem cotas gravadas é uma cota por pessoa, mesmo que hoje ela tenha acompanhante.
+    const cotas = despesa.cotas ?? despesa.consumidoresIds.map(() => 1);
+    eventos.push({ em: despesa.ocorridaEm, prioridade: 2, aplicar: (g) => registrarDespesa(g, { ...despesa, cotas }) });
   }
   // No mesmo instante, sair precede retornar. Parcelas são sempre as confirmadas.
   eventos.sort((a, b) => a.em.localeCompare(b.em) || a.prioridade - b.prioridade);
@@ -78,7 +90,10 @@ export function restaurarGrupo(valor: unknown): Grupo {
   let grupo = criarGrupo({ id: texto(dado.id), nome: texto(dado.nome) });
   for (const valorParticipante of lista(dado.participantes)) {
     const participante = objeto(valorParticipante);
-    grupo = cadastrarParticipante(grupo, { id: texto(participante.id), nome: texto(participante.nome) });
+    grupo = cadastrarParticipante(grupo, {
+      id: texto(participante.id), nome: texto(participante.nome),
+      ...(participante.acompanhantes === undefined ? {} : { acompanhantes: numero(participante.acompanhantes) }),
+    });
   }
   const despesas = lista(dado.despesas).map((item) => lerDespesa(item, grupo.id));
   for (const sessao of lista(dado.sessoes)) grupo = restaurarSessao(grupo, sessao, despesas);

@@ -50,8 +50,8 @@ horários deste documento.
 | 7 | Às 20:00, registrar a saída dos quatro; encerrar a sessão às 20:05 e consultar seu histórico. | Ninguém presente, sessão encerrada; despesas e consumo preservados. Sair não apaga consumo. |
 | 8 | Após os salvamentos, fechar o Expo Go pelo seletor do iPhone, reabrir o mesmo projeto e consultar a sessão encerrada. | Grupo, sessão, presenças e despesas recuperados com os mesmos valores. |
 
-O encerramento é explícito neste roteiro, após registrar as saídas. Isso não
-define uma regra automática de encerramento ou de saída para sessões futuras.
+Neste roteiro as saídas são registradas antes de encerrar. Desde 28/11/2026 isso é
+opcional: ao encerrar, quem não marcou saída sai no horário do encerramento.
 
 ### Conferência obrigatória
 
@@ -199,8 +199,8 @@ conferindo parcelas, histórico após saídas e recuperação após reabrir o ap
 ## Decisões e próximos passos
 
 - A Issue #8 definiu contratos e regras de horários, retornos e encerramento no
-  [documento do núcleo](NUCLEO_MODULAR.md). Operações são cronológicas e encerrar
-  exige todas as saídas. Edição retroativa fica para outra entrega.
+  [documento do núcleo](NUCLEO_MODULAR.md). Operações são cronológicas; encerrar
+  não exige saídas (revisto em 28/11/2026). Edição retroativa fica para outra entrega.
 - A Issue #10 armazena o grupo completo em SQLite, incluindo parcelas e seleção
   ordenada. A reconstrução valida os valores armazenados e rejeita divergências.
 - A política atual de acertos segue a ordem de cadastro dos participantes, sem

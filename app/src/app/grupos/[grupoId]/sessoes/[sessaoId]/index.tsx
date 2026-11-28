@@ -1,16 +1,17 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { StyleSheet, useWindowDimensions, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { CabecalhoComanda } from '@/components/cabecalho-comanda';
-import { ChipPessoa } from '@/components/chip-pessoa';
 import { ComandaExpansivel } from '@/components/comanda-expansivel';
 import { SuperficieComanda } from '@/components/comanda-superficie';
+import { LinhaPessoaControle } from '@/components/linha-pessoa-controle';
 import { ListaDespesas } from '@/components/lista-despesas';
 import { Botao, EstadoDados, Feedback, Pagina, Saldo, Texto, Titulo, TituloLista } from '@/components/mobile';
-import { sinaisDePessoa } from '@/components/pessoas';
+import { acompanhantesNasContas, resumoPessoas } from '@/components/pessoas';
 import { TotalComanda } from '@/components/total-comanda';
 import { space } from '@/constants/racha';
 import { calcularResumoFinanceiro } from '@/domain/financeiro';
+import { definirAcompanhantes } from '@/domain/grupos';
 import type { Grupo, Sessao } from '@/domain/modelos';
 import { consultarPresentes, encerrarSessao, registrarEntrada, registrarSaida } from '@/domain/sessoes';
 import { somarCentavos } from '@/domain/validacoes';
@@ -22,27 +23,22 @@ function contar(quantidade: number, singular: string, plural: string) {
   return `${quantidade} ${quantidade === 1 ? singular : plural}`;
 }
 
-/** Lista de chamada: o toque na pessoa registra entrada ou saída. */
+/** Lista de chamada: o toque na pessoa registra entrada ou saída; o +1 vai junto. */
 function Presenca({ grupo, sessao, presentes }: { grupo: Grupo; sessao: Sessao; presentes: ReadonlySet<string> }) {
   const { atualizar, salvando } = useGrupos();
   const acao = useAcao();
-  // Duas colunas para marcar rápido; com texto ampliado, uma pessoa por linha.
-  const ampliado = useWindowDimensions().fontScale > 1.3;
   function alternar(participanteId: string) {
     const registrar = presentes.has(participanteId) ? registrarSaida : registrarEntrada;
     void acao.executar(() => atualizar(grupo.id, (g) => registrar(g, sessao.id, participanteId, new Date().toISOString())), 'Presença salva.');
   }
+  const agora = grupo.participantes.filter((p) => presentes.has(p.id));
   return <View style={estilos.bloco}>
-    <TituloLista>Quem tá agora: {presentes.size} de {grupo.participantes.length}</TituloLista>
+    <TituloLista>Quem tá agora: {resumoPessoas(agora)}</TituloLista>
     {grupo.participantes.length === 0 ? <Texto>Volte ao grupo para cadastrar a galera.</Texto>
-      : <>
-        <Texto>Toque para marcar chegada ou saída.</Texto>
-        <View style={estilos.grade}>{grupo.participantes.map((p) => <View key={p.id} style={ampliado ? estilos.linhaInteira : estilos.coluna}>
-          <ChipPessoa grade nome={p.nome} {...sinaisDePessoa(grupo.participantes, p)} presente={presentes.has(p.id)}
-            acao={presentes.has(p.id) ? 'Registrar saída' : 'Registrar entrada'}
-            desabilitado={salvando || acao.executando} onPress={() => alternar(p.id)} />
-        </View>)}</View>
-      </>}
+      : <View>{grupo.participantes.map((p) => <LinhaPessoaControle key={p.id} nome={p.nome}
+        marcado={presentes.has(p.id)} estado={presentes.has(p.id) ? 'Presente' : 'Fora'}
+        acompanhantes={p.acompanhantes ?? 0} desabilitado={salvando || acao.executando} onAlternar={() => alternar(p.id)}
+        onAcompanhantes={(n) => void acao.executar(() => atualizar(grupo.id, (g) => definirAcompanhantes(g, p.id, n)))} />)}</View>}
     <Feedback {...acao} />
   </View>;
 }
@@ -50,12 +46,12 @@ function Presenca({ grupo, sessao, presentes }: { grupo: Grupo; sessao: Sessao; 
 function Encerramento({ grupo, sessao, presentes }: { grupo: Grupo; sessao: Sessao; presentes: ReadonlySet<string> }) {
   const { atualizar } = useGrupos();
   const acao = useAcao();
-  const faltaSair = grupo.participantes.filter((p) => presentes.has(p.id)).map((p) => p.nome);
+  const aindaAqui = grupo.participantes.filter((p) => presentes.has(p.id)).map((p) => p.nome);
   return <View style={estilos.bloco}>
     <TituloLista>Fim do rolê?</TituloLista>
-    <Texto>{faltaSair.length > 0 ? `Falta marcar saída: ${faltaSair.join(', ')}.` : 'O histórico e as despesas ficam salvos.'}</Texto>
+    <Texto>{aindaAqui.length > 0 ? `A saída de ${aindaAqui.join(', ')} fica no horário do encerramento. ` : ''}Despesas e histórico ficam salvos.</Texto>
     <Feedback {...acao} />
-    <Botao titulo="Encerrar sessão" secundario desabilitado={presentes.size > 0 || acao.executando}
+    <Botao titulo="Encerrar sessão" secundario desabilitado={acao.executando}
       onPress={() => void acao.executar(() => atualizar(grupo.id, (g) => encerrarSessao(g, sessao.id, new Date().toISOString())), 'Sessão encerrada e salva.')} />
   </View>;
 }
@@ -65,8 +61,7 @@ function DetalhesSessao({ grupo, sessao }: { grupo: Grupo; sessao: Sessao }) {
   const despesas = grupo.despesas.filter((item) => item.sessaoId === sessao.id);
   const resumo = calcularResumoFinanceiro({ ...grupo, despesas });
   const total = despesas.reduce((soma, item) => somarCentavos(soma, item.valorCentavos), 0);
-  const pessoa = (id: string) => grupo.participantes.find((p) => p.id === id)!;
-  const nome = (id: string) => pessoa(id).nome;
+  const nome = (id: string) => grupo.participantes.find((p) => p.id === id)!.nome;
   let presentes: Set<string>;
   try {
     presentes = new Set(consultarPresentes(grupo, sessao.id, sessao.fimEm ?? new Date().toISOString()).map((p) => p.id));
@@ -91,7 +86,7 @@ function DetalhesSessao({ grupo, sessao }: { grupo: Grupo; sessao: Sessao }) {
       <TituloLista>Saldos nesta sessão</TituloLista>
       <SuperficieComanda>
         {resumo.map((item) => <Saldo key={item.participanteId}
-          participante={nome(item.participanteId)} {...sinaisDePessoa(grupo.participantes, pessoa(item.participanteId))} centavos={item.saldoCentavos} />)}
+          participante={nome(item.participanteId)} acompanhantes={acompanhantesNasContas(despesas, item.participanteId)} centavos={item.saldoCentavos} />)}
       </SuperficieComanda>
       <Texto>Só desta sessão. Os acertos somam todas as sessões do grupo.</Texto>
     </View> : null}
@@ -115,8 +110,4 @@ export default function SessaoScreen() {
 
 const estilos = StyleSheet.create({
   bloco: { gap: space.sm },
-  grade: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
-  // Base de 45% + crescimento: cabem duas por linha; a última ímpar ocupa a linha toda.
-  coluna: { flexBasis: '45%', flexGrow: 1 },
-  linhaInteira: { width: '100%' },
 });

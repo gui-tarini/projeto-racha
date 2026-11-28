@@ -84,11 +84,17 @@ Não mover arquivos do template sem motivo. `domain/` foi criado na Issue #2;
 - **Parcela**: valor atribuído a cada participante daquela despesa.
 - **Saldo**: pagamentos efetuados menos parcelas atribuídas, considerando quitações registradas quando esse recurso existir.
 
-**Acompanhante na interface (sem dependência financeira):** o atalho "+1 acompanhante"
-cadastra um participante comum chamado "Acompanhante de Fulano", com parcela e saldo
-próprios. O sinal "+1 acomp." é reconhecido apenas pelo nome
-(`app/src/components/pessoas.ts`); renomear desfaz o sinal e homônimos não são ligados.
-Não implementa o RF-10.
+**Acompanhante (cotas da própria pessoa, decisão de 28/11/2026):** `Participante`
+tem `acompanhantes` (0 a 20, omitido quando zero). Cada um é uma cota extra na parte
+da pessoa; não entra na lista de presença, não paga e não tem saldo próprio. A
+despesa guarda a foto das `cotas` usadas, então mudar o cadastro não altera contas
+já lançadas, e uma exceção vale só naquela despesa. O residual segue a ordem dos
+consumidores, no máximo um centavo por cota.
+
+Motivo: o cadastro "Acompanhante de Fulano" criava uma pessoa solta, com presença e
+saldo próprios. Registros antigos nesse formato **não são migrados** (isso mudaria
+saldos já calculados). Dados gravados com cotas não abrem em versões anteriores do
+app. Não é o RF-10 completo: não há dependente nomeado com detalhes próprios.
 
 Um dependente futuro será associado a um responsável pelo custo. A regra exata de representação de ambos no saldo será detalhada antes da implementação.
 
