@@ -1,6 +1,7 @@
 import { StyleSheet, Text, View } from 'react-native';
 
 import { LinhaPicotada } from '@/components/linha-picotada';
+import { ValorDinheiro } from '@/components/valor-dinheiro';
 import { tipografiaComanda } from '@/constants/fontes';
 import { color, radius, space, typography } from '@/constants/racha';
 import { formatarCentavos } from '@/features/valores';
@@ -19,7 +20,7 @@ export function TotalComanda({ rotulo, centavos, detalhe, tom }: {
   return <View accessible accessibilityLabel={`${rotulo}: ${formatarCentavos(centavos)}. ${detalhe}`}
     style={[estilos.caixa, acertar ? estilos.acertar : estilos.gasto]}>
     <Text style={[estilos.rotulo, acertar && estilos.rotuloClaro]}>{rotulo}</Text>
-    <Text style={[estilos.valor, acertar && estilos.claro]}>{formatarCentavos(centavos)}</Text>
+    <ValorDinheiro centavos={centavos} tamanho="hero" cor={acertar ? color.surface : color.ink} />
     <LinhaPicotada cor={acertar ? color.lilac : color.ink} />
     <Text style={[estilos.detalhe, acertar && estilos.claro]}>{detalhe}</Text>
   </View>;
@@ -31,7 +32,6 @@ const estilos = StyleSheet.create({
   acertar: { backgroundColor: color.action },
   rotulo: { ...tipografiaComanda.rotuloMono, color: color.ink, textTransform: 'uppercase' },
   rotuloClaro: { color: color.highlight },
-  valor: { ...typography.hero, color: color.ink },
   detalhe: { ...typography.body, color: color.ink },
   claro: { color: color.surface },
 });

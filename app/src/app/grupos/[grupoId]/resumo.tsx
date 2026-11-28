@@ -7,6 +7,7 @@ import { SuperficieComanda } from '@/components/comanda-superficie';
 import { LinhaPicotada } from '@/components/linha-picotada';
 import { EstadoDados, LinhaValor, Pagina, Saldo, Texto, TituloLista } from '@/components/mobile';
 import { TotalComanda } from '@/components/total-comanda';
+import { ValorDinheiro } from '@/components/valor-dinheiro';
 import { color, space, typography } from '@/constants/racha';
 import { calcularResumoFinanceiro, sugerirAcertos } from '@/domain/financeiro';
 import type { Grupo, SugestaoTransferencia } from '@/domain/modelos';
@@ -19,7 +20,7 @@ function LinhaAcerto({ de, para, centavos }: { de: string; para: string; centavo
   return <View accessible accessibilityLabel={`${de} paga ${formatarCentavos(centavos)} a ${para}`} style={estilos.linha}>
     <Avatar nome={de} />
     <Text style={estilos.nome}>{de} paga a {para}</Text>
-    <Text style={estilos.quanto}>{formatarCentavos(centavos)}</Text>
+    <ValorDinheiro centavos={centavos} style={estilos.quanto} />
   </View>;
 }
 
@@ -55,16 +56,14 @@ function ResumoGrupo({ grupo }: { grupo: Grupo }) {
     {resumo.length === 0 ? <Texto>Cadastre a galera para acompanhar os saldos.</Texto>
       : <View style={estilos.bloco}>
         <TituloLista>A conta de cada pessoa</TituloLista>
-        {resumo.map((item) => <SuperficieComanda key={item.participanteId}>
-          <View style={estilos.linha}>
-            <Avatar nome={nome(item.participanteId)} />
-            <Text accessibilityRole="header" style={estilos.nome}>{nome(item.participanteId)}</Text>
-          </View>
-          <LinhaValor titulo={`${nome(item.participanteId)} pagou`} centavos={item.pagoCentavos} />
-          <LinhaValor titulo={`${nome(item.participanteId)} consumiu`} centavos={item.consumoCentavos} />
-          <LinhaPicotada />
-          <Saldo participante={nome(item.participanteId)} centavos={item.saldoCentavos} compacto />
-        </SuperficieComanda>)}
+        <SuperficieComanda>
+          {resumo.map((item, indice) => <View key={item.participanteId} style={estilos.conta}>
+            {indice > 0 ? <LinhaPicotada /> : null}
+            <Saldo participante={nome(item.participanteId)} centavos={item.saldoCentavos} />
+            <LinhaValor titulo="Pagou" leitura={`${nome(item.participanteId)} pagou`} centavos={item.pagoCentavos} />
+            <LinhaValor titulo="Consumiu" leitura={`${nome(item.participanteId)} consumiu`} centavos={item.consumoCentavos} />
+          </View>)}
+        </SuperficieComanda>
       </View>}
   </Pagina>;
 }
@@ -79,8 +78,9 @@ export default function ResumoScreen() {
 
 const estilos = StyleSheet.create({
   bloco: { gap: space.md },
+  conta: { gap: space.xs },
   // Com texto ampliado, o valor desce para a linha de baixo em vez de espremer os nomes.
   linha: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.sm },
-  nome: { ...typography.body, fontWeight: '700', color: color.ink, flexGrow: 1, flexShrink: 1 },
-  quanto: { ...typography.body, fontWeight: '700', fontVariant: ['tabular-nums'], color: color.ink, marginLeft: 'auto' },
+  nome: { ...typography.body, fontWeight: '700', color: color.ink, flexGrow: 1, flexShrink: 1, flexBasis: 140 },
+  quanto: { marginLeft: 'auto' },
 });

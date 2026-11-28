@@ -1,5 +1,5 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { CabecalhoComanda } from '@/components/cabecalho-comanda';
 import { ChipPessoa } from '@/components/chip-pessoa';
@@ -25,18 +25,22 @@ function contar(quantidade: number, singular: string, plural: string) {
 function Presenca({ grupo, sessao, presentes }: { grupo: Grupo; sessao: Sessao; presentes: ReadonlySet<string> }) {
   const { atualizar, salvando } = useGrupos();
   const acao = useAcao();
+  // Duas colunas para marcar rápido; com texto ampliado, uma pessoa por linha.
+  const ampliado = useWindowDimensions().fontScale > 1.3;
   function alternar(participanteId: string) {
     const registrar = presentes.has(participanteId) ? registrarSaida : registrarEntrada;
     void acao.executar(() => atualizar(grupo.id, (g) => registrar(g, sessao.id, participanteId, new Date().toISOString())), 'Presença salva.');
   }
   return <View style={estilos.bloco}>
-    <TituloLista>Quem tá agora: {presentes.size}</TituloLista>
+    <TituloLista>Quem tá agora: {presentes.size} de {grupo.participantes.length}</TituloLista>
     {grupo.participantes.length === 0 ? <Texto>Volte ao grupo para cadastrar a galera.</Texto>
       : <>
         <Texto>Chegou ou foi embora? Toque no nome.</Texto>
-        {grupo.participantes.map((p) => <ChipPessoa key={p.id} nome={p.nome} presente={presentes.has(p.id)}
-          acao={presentes.has(p.id) ? 'Registrar saída' : 'Registrar entrada'}
-          desabilitado={salvando || acao.executando} onPress={() => alternar(p.id)} />)}
+        <View style={estilos.grade}>{grupo.participantes.map((p) => <View key={p.id} style={ampliado ? estilos.linhaInteira : estilos.coluna}>
+          <ChipPessoa grade nome={p.nome} presente={presentes.has(p.id)}
+            acao={presentes.has(p.id) ? 'Registrar saída' : 'Registrar entrada'}
+            desabilitado={salvando || acao.executando} onPress={() => alternar(p.id)} />
+        </View>)}</View>
       </>}
     <Feedback {...acao} />
   </View>;
@@ -85,12 +89,12 @@ function DetalhesSessao({ grupo, sessao }: { grupo: Grupo; sessao: Sessao }) {
     {despesas.length > 0 ? <View style={estilos.bloco}>
       <TituloLista>Saldos nesta sessão</TituloLista>
       <SuperficieComanda>
-        {resumo.map((item) => <Saldo key={item.participanteId} compacto
+        {resumo.map((item) => <Saldo key={item.participanteId}
           participante={nome(item.participanteId)} centavos={item.saldoCentavos} />)}
       </SuperficieComanda>
       <Texto>Só desta sessão. Os acertos somam todas as sessões do grupo.</Texto>
     </View> : null}
-    <ComandaExpansivel rotulo="Entradas e saídas" titulo="Histórico">
+    <ComandaExpansivel discreta titulo="Histórico de entradas e saídas">
       {sessao.presencas.length === 0 ? <Texto>Nenhuma entrada registrada.</Texto>
         : sessao.presencas.map((p, indice) => <Texto key={indice}>{nome(p.participanteId)}{'\n'}
           Entrada: {formatarInstante(p.entradaEm)}{'\n'}Saída: {p.saidaEm ? formatarInstante(p.saidaEm) : 'Ainda presente'}</Texto>)}
@@ -110,4 +114,8 @@ export default function SessaoScreen() {
 
 const estilos = StyleSheet.create({
   bloco: { gap: space.sm },
+  grade: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
+  // Base de 45% + crescimento: cabem duas por linha; a última ímpar ocupa a linha toda.
+  coluna: { flexBasis: '45%', flexGrow: 1 },
+  linhaInteira: { width: '100%' },
 });

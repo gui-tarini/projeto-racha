@@ -20,9 +20,9 @@ export const color = {
   peach: '#FFD7C2',
 };
 
-export const space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32 };
+export const space = { xs: 4, sm: 8, md: 12, lg: 16, margin: 20, xl: 24, xxl: 32 };
 export const radius = { field: 12, button: 14, card: 18, receipt: 8 };
-export const touchTarget = 44;
+export const touchTarget = 48;
 
 export const layout = {
   contentMaxWidth: 680,
@@ -35,8 +35,12 @@ export const layout = {
 export const typography = {
   /** Valor principal da tela (manual v2.0, p. 5). */
   hero: { fontSize: 46, lineHeight: 50, fontWeight: '800', fontVariant: ['tabular-nums'] as 'tabular-nums'[] },
-  title: { fontSize: 30, lineHeight: 34, fontWeight: '700' },
+  title: { fontSize: 38, lineHeight: 42, fontWeight: '800' },
+  section: { fontSize: 22, lineHeight: 27, fontWeight: '700' },
+  /** Valor em uma linha de lista ou recibo. */
+  row: { fontSize: 17, lineHeight: 22, fontWeight: '700', fontVariant: ['tabular-nums'] as 'tabular-nums'[] },
   amount: { fontSize: 32, lineHeight: 38, fontWeight: '700', fontVariant: ['tabular-nums'] as 'tabular-nums'[] },
   body: { fontSize: 16, lineHeight: 22, fontWeight: '400' },
-  label: { fontSize: 13, lineHeight: 18, fontWeight: '600' },
+  label: { fontSize: 14, lineHeight: 19, fontWeight: '600' },
+  meta: { fontSize: 13, lineHeight: 18, fontWeight: '400' },
 } as const;

@@ -7,7 +7,7 @@ import { ChipPessoa } from '@/components/chip-pessoa';
 import { SuperficieComanda } from '@/components/comanda-superficie';
 import { LinhaPicotada } from '@/components/linha-picotada';
 import { Botao, Campo, EstadoDados, Feedback, LinhaValor, Pagina, Texto, TituloLista } from '@/components/mobile';
-import { space, typography } from '@/constants/racha';
+import { space } from '@/constants/racha';
 import { registrarDespesa, sugerirConsumidores } from '@/domain/despesas';
 import type { Grupo, Sessao } from '@/domain/modelos';
 import { ratearIgualmente } from '@/domain/rateio-igualitario';
@@ -80,8 +80,8 @@ function FormularioDespesa({ grupo, sessao, sugestaoInicial }: { grupo: Grupo; s
       {tentouSalvar && !descricao.trim() && <Feedback erro="Informe uma descrição para identificar a despesa." />}
     </View>
     <View style={estilos.bloco}>
-      <Campo rotulo="Valor total em reais" value={valor} onChangeText={(texto) => { setValor(texto); setErroValor(null); }}
-        keyboardType="decimal-pad" placeholder="0,00" style={estilos.valor} />
+      <Campo rotulo="Valor total em reais" prefixo="R$" value={valor} onChangeText={(texto) => { setValor(texto); setErroValor(null); }}
+        keyboardType="decimal-pad" placeholder="0,00" />
       <Feedback erro={erroValor} />
       <Texto>Centavos com vírgula ou ponto, sem separador de milhar.</Texto>
     </View>
@@ -127,8 +127,6 @@ export default function DespesaScreen() {
 
 const estilos = StyleSheet.create({
   bloco: { gap: space.sm },
-  // `lineHeight` livre: no iOS, um valor fixo desalinha o texto dentro do campo.
-  valor: { fontSize: typography.amount.fontSize, lineHeight: undefined, fontWeight: typography.amount.fontWeight, fontVariant: typography.amount.fontVariant },
   pagadores: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
   pagador: { maxWidth: '100%' },
 });

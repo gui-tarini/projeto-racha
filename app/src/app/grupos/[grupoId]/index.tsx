@@ -1,15 +1,15 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
+import { Avatar } from '@/components/avatar';
+import { CabecalhoComanda } from '@/components/cabecalho-comanda';
 import { CartaoRole } from '@/components/cartao-role';
-import { ChipPessoa } from '@/components/chip-pessoa';
 import { ComandaExpansivel } from '@/components/comanda-expansivel';
-import { SuperficieComanda } from '@/components/comanda-superficie';
 import { EditarNome } from '@/components/editar-nome';
 import { LinhaPicotada } from '@/components/linha-picotada';
-import { Botao, Campo, EstadoDados, Feedback, Pagina, Texto, Titulo, TituloLista } from '@/components/mobile';
-import { space } from '@/constants/racha';
+import { Botao, Campo, EstadoDados, Feedback, Pagina, Texto, TituloLista } from '@/components/mobile';
+import { color, space, typography } from '@/constants/racha';
 import { cadastrarParticipante, renomearGrupo, renomearParticipante } from '@/domain/grupos';
 import type { Grupo, Sessao } from '@/domain/modelos';
 import { iniciarSessao } from '@/domain/sessoes';
@@ -34,7 +34,7 @@ function NovaSessao({ grupo }: { grupo: Grupo }) {
   const primeira = grupo.sessoes.length === 0 && grupo.participantes.length > 0;
   const temAberta = grupo.sessoes.some((s) => s.fimEm === null);
   if (!primeira && !pedido) return <Botao titulo="Nova sessão" secundario={temAberta} onPress={() => setPedido(true)} />;
-  return <SuperficieComanda>
+  return <View style={estilos.bloco}>
     <Campo rotulo="Nome da sessão" placeholder="Ex.: Churras de sábado" value={nome} onChangeText={setNome} />
     <Texto>O início será registrado com a data e hora atuais do aparelho.</Texto>
     <Feedback {...inicio} />
@@ -46,7 +46,7 @@ function NovaSessao({ grupo }: { grupo: Grupo }) {
       router.push({ pathname: '/grupos/[grupoId]/sessoes/[sessaoId]', params: { grupoId: grupo.id, sessaoId: id } });
     })} />
     {primeira ? null : <Botao titulo="Cancelar" secundario desabilitado={inicio.executando} onPress={() => setPedido(false)} />}
-  </SuperficieComanda>;
+  </View>;
 }
 
 /** Pessoas do grupo. O formulário continua aberto para cadastrar várias em seguida. */
@@ -59,9 +59,12 @@ function Turma({ grupo }: { grupo: Grupo }) {
   return <>
     <TituloLista>Quem está no rolê</TituloLista>
     {vazia ? <Texto>Cadastre os participantes antes de lançar despesas. Cadastrar não registra presença.</Texto>
-      : <View style={estilos.chips}>{grupo.participantes.map((p) =>
-        <View key={p.id} style={estilos.chip}><ChipPessoa nome={p.nome} /></View>)}</View>}
-    {vazia || pedido ? <SuperficieComanda>
+      // Só leitura: sem contorno, para não parecer um botão.
+      : <View style={estilos.turma}>{grupo.participantes.map((p) => <View key={p.id} style={estilos.pessoa}>
+        <Avatar nome={p.nome} />
+        <Text style={estilos.nomePessoa}>{p.nome}</Text>
+      </View>)}</View>}
+    {vazia || pedido ? <View style={estilos.bloco}>
       <Campo rotulo="Nome do participante" value={nome} onChangeText={setNome} />
       <Feedback {...cadastro} />
       <Botao titulo="Cadastrar participante" desabilitado={cadastro.executando} onPress={() => void cadastro.executar(async () => {
@@ -70,7 +73,7 @@ function Turma({ grupo }: { grupo: Grupo }) {
         setPedido(true);
       }, 'Participante cadastrado.')} />
       {vazia ? null : <Botao titulo="Concluir cadastro" secundario desabilitado={cadastro.executando} onPress={() => setPedido(false)} />}
-    </SuperficieComanda> : <Botao titulo="Adicionar pessoa" secundario onPress={() => setPedido(true)} />}
+    </View> : <Botao titulo="Adicionar pessoa" secundario onPress={() => setPedido(true)} />}
     {/* Espaço reservado: o domínio ainda não atribui a parte de uma pessoa a outra. */}
     <Texto>Vai com acompanhante? Por enquanto, cada pessoa cadastrada tem o próprio saldo.</Texto>
   </>;
@@ -87,19 +90,17 @@ function DetalhesGrupo({ grupo }: { grupo: Grupo }) {
 
   return <Pagina acaoPrincipal={<Botao titulo="Ver acertos do grupo" secundario
     onPress={() => router.push({ pathname: '/grupos/[grupoId]/resumo', params: { grupoId: grupo.id } })} />}>
-    <View style={estilos.cabecalho}>
-      <Titulo>{grupo.nome}</Titulo>
+    <CabecalhoComanda editorial rotulo="Rolê" titulo={grupo.nome}>
       <Texto>Pessoas: {grupo.participantes.length} · Sessões: {grupo.sessoes.length}</Texto>
-      <LinhaPicotada />
-    </View>
+    </CabecalhoComanda>
     {abertas.map((s) => <CartaoSessao key={s.id} sessao={s} />)}
     {/* No começo, primeiro a turma; depois, primeiro o que está acontecendo. */}
     {comecando ? [turma, sessoes] : [sessoes, turma]}
     {encerradas.length > 0 ? <>
       <TituloLista>Histórico</TituloLista>
-      {encerradas.map((s) => <CartaoSessao key={s.id} sessao={s} />)}
+      <View>{encerradas.map((s) => <CartaoSessao key={s.id} sessao={s} />)}</View>
     </> : null}
-    <ComandaExpansivel rotulo="Ajustes" titulo="Editar nomes">
+    <ComandaExpansivel discreta titulo="Editar nomes">
       <EditarNome nome={grupo.nome} rotulo="Nome do grupo" salvar={(nome) => atualizar(grupo.id, (g) => renomearGrupo(g, nome))} />
       {grupo.participantes.map((p) => <View key={p.id} style={estilos.edicao}>
         <LinhaPicotada />
@@ -119,8 +120,9 @@ export default function GrupoScreen() {
 }
 
 const estilos = StyleSheet.create({
-  cabecalho: { gap: space.xs },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
-  chip: { maxWidth: '100%' },
+  bloco: { gap: space.md },
+  turma: { flexDirection: 'row', flexWrap: 'wrap', columnGap: space.lg, rowGap: space.sm },
+  pessoa: { flexDirection: 'row', alignItems: 'center', gap: space.sm, maxWidth: '100%' },
+  nomePessoa: { ...typography.body, fontWeight: '600', color: color.ink, flexShrink: 1 },
   edicao: { gap: space.sm },
 });

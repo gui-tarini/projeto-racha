@@ -23,7 +23,7 @@ export function CabecalhoComanda({ rotulo, titulo, editorial = false, children }
 
 const estilos = StyleSheet.create({
   cabecalho: { gap: space.xs },
-  rotulo: { ...tipografiaComanda.rotuloMono, color: color.action, textTransform: 'uppercase' },
+  rotulo: { ...typography.label, color: color.action },
   titulo: { ...typography.title, color: color.ink },
   nome: { ...tipografiaComanda.nomeEditorial, color: color.ink },
 });

@@ -1,9 +1,10 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
+import { View } from 'react-native';
 
 import { CartaoRole } from '@/components/cartao-role';
-import { SuperficieComanda } from '@/components/comanda-superficie';
 import { Botao, Campo, EstadoDados, Feedback, Marca, Pagina, Texto, Titulo, TituloLista } from '@/components/mobile';
+import { space } from '@/constants/racha';
 import type { Grupo } from '@/domain/modelos';
 import { useGrupos } from '@/features/grupos-contexto';
 import { criarId } from '@/features/identificadores';
@@ -34,7 +35,7 @@ export default function GruposScreen() {
   const outros = recentes.filter((g) => !abertos.includes(g));
   const semGrupos = grupos.length === 0;
 
-  const formulario = <SuperficieComanda>
+  const formulario = <View style={{ gap: space.md }}>
     <Campo rotulo="Nome do grupo" placeholder="Ex.: Praia de janeiro" value={nome} onChangeText={setNome} autoCapitalize="sentences" />
     <Feedback {...acao} />
     <Botao titulo="Criar grupo" desabilitado={acao.executando} onPress={() => void acao.executar(async () => {
@@ -44,18 +45,18 @@ export default function GruposScreen() {
       router.push({ pathname: '/grupos/[grupoId]', params: { grupoId: grupo.id } });
     })} />
     {semGrupos ? null : <Botao titulo="Cancelar" secundario desabilitado={acao.executando} onPress={() => setPedido(false)} />}
-  </SuperficieComanda>;
+  </View>;
 
   return <Pagina>
     <Marca />
     <Titulo>Qual é o rolê?</Titulo>
-    <Texto>Bar, churrasco, praia ou viagem: anote quem pagou e quem consumiu. Tudo fica salvo neste aparelho.</Texto>
+    <Texto>Anote quem pagou e quem consumiu. Tudo fica salvo neste aparelho.</Texto>
     {abertos.map((grupo) => <CartaoGrupo key={grupo.id} grupo={grupo} />)}
     {semGrupos ? <Texto>Sua primeira comanda está em branco. Dê um nome ao grupo para começar.</Texto> : null}
     {semGrupos || pedido ? formulario : <Botao titulo="Novo rolê" onPress={() => setPedido(true)} />}
     {outros.length > 0 ? <>
       <TituloLista>{abertos.length > 0 ? 'Outros rolês' : 'Seus rolês'}</TituloLista>
-      {outros.map((grupo) => <CartaoGrupo key={grupo.id} grupo={grupo} />)}
+      <View>{outros.map((grupo) => <CartaoGrupo key={grupo.id} grupo={grupo} />)}</View>
     </> : null}
   </Pagina>;
 }

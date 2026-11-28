@@ -12,7 +12,7 @@ import { color, radius, space, typography } from '@/constants/racha';
  * `dependente` é só um sinal visual discreto (anel tracejado + "Acompanhante");
  * a atribuição do custo a um responsável ainda não existe no domínio.
  */
-export function ChipPessoa({ nome, dependente = false, selecionavel = false, unica = false, selecionado = false, presente, acao, desabilitado = false, onPress }: {
+export function ChipPessoa({ nome, dependente = false, selecionavel = false, unica = false, selecionado = false, presente, acao, grade = false, desabilitado = false, onPress }: {
   nome: string;
   dependente?: boolean;
   /** Chip de seleção (checkbox), como em "Quem consumiu?". */
@@ -24,6 +24,8 @@ export function ChipPessoa({ nome, dependente = false, selecionavel = false, uni
   presente?: boolean;
   /** O que o toque faz (ex.: "Registrar saída"). Aparece abaixo do nome. */
   acao?: string;
+  /** Chamada rápida em grade: presença abaixo do nome; `acao` vai só para o leitor de tela. */
+  grade?: boolean;
   /** Bloqueia o toque, por exemplo enquanto grava. */
   desabilitado?: boolean;
   onPress?: () => void;
@@ -31,21 +33,21 @@ export function ChipPessoa({ nome, dependente = false, selecionavel = false, uni
   const marcado = selecionavel && selecionado;
   const presenca = presente === undefined ? null : presente ? 'Presente' : 'Ausente';
   // Com checkbox à direita, a presença desce para baixo do nome.
-  const detalhe = [dependente ? 'Acompanhante' : null, selecionavel ? presenca : null].filter(Boolean).join(' · ');
+  const detalhe = [dependente ? 'Acompanhante' : null, selecionavel ? presenca : null, grade && presenca ? `${presente ? '●' : '○'} ${presenca}` : null].filter(Boolean).join(' · ');
   const descricao = [nome, dependente ? 'acompanhante' : null, presenca?.toLowerCase(), acao?.toLowerCase()].filter(Boolean).join(', ');
 
-  const conteudo = <View style={[estilos.chip, marcado && estilos.chipSelecionado, desabilitado && estilos.desabilitado]}>
+  const conteudo = <View style={[estilos.chip, marcado && estilos.chipSelecionado, grade && estilos.chipGrade, grade && presente && estilos.seloPresente, desabilitado && estilos.desabilitado]}>
     <Avatar nome={nome} dependente={dependente} />
     <View style={estilos.identificacao}>
       <Text style={estilos.nome}>{nome}</Text>
-      {detalhe ? <Text style={estilos.detalhe}>{detalhe}</Text> : null}
-      {acao ? <Text style={estilos.acao}>{acao}</Text> : null}
+      {detalhe ? <Text style={[estilos.detalhe, grade && presente && estilos.textoPresente]}>{detalhe}</Text> : null}
+      {acao && !grade ? <Text style={estilos.acao}>{acao}</Text> : null}
     </View>
     {selecionavel
       ? <View style={[estilos.marca, unica && estilos.marcaUnica, marcado && estilos.marcaSelecionada]}>
         {marcado ? <Text style={estilos.marcaTexto}>✓</Text> : null}
       </View>
-      : presenca
+      : presenca && !grade
         ? <View style={[estilos.selo, presente && estilos.seloPresente]}>
           <Text style={[estilos.detalhe, presente && estilos.textoPresente]}>{presente ? '● ' : '○ '}{presenca}</Text>
         </View>
@@ -71,6 +73,7 @@ const estilos = StyleSheet.create({
     borderRadius: radius.button, backgroundColor: color.surface, borderWidth: 1, borderColor: color.outline,
   },
   chipSelecionado: { backgroundColor: color.selected, borderColor: color.action },
+  chipGrade: { minHeight: 56 },
   identificacao: { flexGrow: 1, flexShrink: 1 },
   nome: { ...typography.body, fontWeight: '600', color: color.ink },
   detalhe: { ...typography.label, fontWeight: '400', color: color.muted },

@@ -14,6 +14,8 @@ const familia = Platform.select({
 export const tipografiaComanda = {
   /** Nome editorial em itálico: o nome da sessão ou da despesa no recibo. */
   nomeEditorial: { fontSize: 34, lineHeight: 39, fontWeight: '400', fontStyle: 'italic', fontFamily: familia.serifItalico },
-  /** Rótulo curto de escopo, em fonte monoespaçada (usar com `textTransform: 'uppercase'`). */
+  /** Nome editorial menor, para linhas de lista e recibos. */
+  nomeLista: { fontSize: 24, lineHeight: 29, fontWeight: '400', fontStyle: 'italic', fontFamily: familia.serifItalico },
+  /** Fólio monoespaçado em caixa alta: só no rótulo do total da tela. */
   rotuloMono: { fontSize: 12, lineHeight: 16, fontWeight: '700', fontFamily: familia.mono, letterSpacing: 0.5 },
 } as const;

@@ -21,7 +21,7 @@ test('logo preserva proporção, largura mínima e proteção previstas no manua
   assert.ok(layout.logoWidth >= layout.logoMinWidth);
   // A altura total do logo é um limite superior conservador para a altura da notinha.
   assert.ok(layout.logoClearSpace >= (layout.logoWidth / layout.logoAspectRatio) / 4);
-  assert.ok(touchTarget >= 44);
+  assert.ok(touchTarget >= 48);
 });
 
 test('ícones do app usam o PNG oficial quadrado de 1024 px, inclusive no Android', () => {
@@ -50,6 +50,8 @@ for (const [frente, fundo] of [
   ['ink', 'lilac'], ['ink', 'peach'], ['ink', 'selected'], ['muted', 'selected'],
   // Rótulo lima no cartão violeta de sessão aberta.
   ['highlight', 'action'],
+  // Saldos e rótulos direto sobre o papel e o creme, sem caixa colorida.
+  ['positive', 'surface'], ['negative', 'surface'], ['action', 'background'],
 ]) {
   test(`texto ${frente} sobre ${fundo} tem contraste de pelo menos 4,5:1`, () => {
     const razao = contraste(frente, fundo);
