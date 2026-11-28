@@ -26,3 +26,19 @@ export function tamanhoFonteValor(texto: string): number {
   if (texto.length <= 11) return 34;
   return 26;
 }
+
+/**
+ * Fonte do valor em destaque (total do rolê, teclado), escolhida pelo tamanho
+ * do texto já formatado: o valor cabe inteiro antes de qualquer ajuste fino.
+ */
+export function tamanhoValorDestaque(texto: string): number {
+  if (texto.length <= 9) return 46;
+  if (texto.length <= 12) return 40;
+  if (texto.length <= 15) return 32;
+  return 28;
+}
+
+/** "R$ 1.234,56" com espaço que não quebra: o valor nunca se divide entre linhas. */
+export function valorInteiro(centavos: number): string {
+  return formatarCentavos(centavos).replace(' ', ' ');
+}

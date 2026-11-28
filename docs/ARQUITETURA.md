@@ -1,7 +1,7 @@
 # Arquitetura do Racha
 
 **Versão:** 1.0 — 21/11/2026  
-**Estado:** núcleo, apresentação mobile e persistência local implementados; validação física no iPhone pendente
+**Estado:** núcleo, apresentação mobile (reconstruída do zero em 28/11/2026) e persistência local implementados; validação física no iPhone pendente
 
 **Incremento da Issue #8:** núcleo de grupos, participantes, sessões, despesas e
 saldos implementado em `app/src/domain/`, em memória e independente da UI.
@@ -74,26 +74,54 @@ projeto-racha/
 Não mover arquivos do template sem motivo. `domain/` foi criado na Issue #2;
 `data/` foi adotado na Issue #10 para persistência e validação dos registros locais.
 
-### Telas e navegação (decisão de 28/11/2026)
+### Telas e navegação — versão "do zero" (`feat/high-fidelity-zero`, 28/11/2026)
 
-Pilha única do Expo Router, sem abas nem dependências novas:
+Pilha única do Expo Router, sem abas e sem dependências novas. Os caminhos das
+rotas foram mantidos (links e rotas tipadas continuam válidos); o que mudou foi o
+fluxo e a interface de cada tela.
 
 ```text
-index                                          # só rolês abertos e atalhos
-novo-role                                      # escolhe a turma e começa
-turmas                                         # lista de turmas
-historico                                      # encerrados, com busca (?grupoId= filtra)
-grupos/[grupoId]                               # pessoas e últimos 3 rolês da turma
-grupos/[grupoId]/resumo                        # acertos da turma
-grupos/[grupoId]/sessoes/[sessaoId]            # o rolê
-grupos/[grupoId]/sessoes/[sessaoId]/despesa    # nova despesa
+index                                          # o agora: comandas abertas, último rolê, 2 atalhos
+novo-role                     (folha/modal)    # nome, galera e quem chegou (+1) numa tela só
+turmas                                         # "Galeras"
+historico                                      # fechados por mês, busca (?grupoId= filtra)
+grupos/[grupoId]                               # galera: pessoas, +1, renomear, rolês
+grupos/[grupoId]/resumo                        # quem paga quem da galera + compartilhar
+grupos/[grupoId]/sessoes/[sessaoId]            # a comanda do rolê
+grupos/[grupoId]/sessoes/[sessaoId]/despesa (folha/modal)  # lançar gasto com teclado próprio
 ```
 
-Nos textos da interface, **rolê** é a `Sessao` e **turma** é o `Grupo`. O domínio,
-os nomes no código e os dados gravados não mudaram. A listagem e a busca ficam em
-`app/src/features/roles.ts`, sem React, com testes. A busca considera o nome do
-rolê, o da turma e quem esteve, pagou ou consumiu naquele rolê. Sem nome digitado,
-o rolê recebe "Rolê de DD/MM".
+Vocabulário da interface: **rolê** = `Sessao`, **galera** = `Grupo`, **gasto** =
+`Despesa`. Domínio, nomes no código e dados gravados não mudaram.
+
+Camadas da apresentação:
+
+- `src/ui/` — biblioteca visual nova (tema, texto, dinheiro, ações, entradas,
+  pessoa, recibo, tela). Não conhece SQLite nem regras financeiras.
+- `src/features/` — leitura pronta para a tela, sem React e com testes:
+  `comanda.ts` (conta do rolê e da galera, texto para compartilhar),
+  `teclado-valor.ts` (valor digitado direto em centavos inteiros),
+  `pessoas.ts` (nomes, +1, galera automática), `roles.ts` (listas, busca, meses).
+- `src/domain/` e `src/data/` — **intocados**: mesmas regras, mesmo esquema SQLite.
+
+Decisões de produto desta versão:
+
+1. Galera nasce ao começar um rolê com gente nova (nome automático, editável
+   depois). Não existe mais o passo obrigatório "criar turma → cadastrar pessoas".
+2. Quem já chegou é marcado no próprio "começar rolê"; na comanda, tocar na
+   pessoa marca saída/volta e quem é da galera mas não veio aparece como "+ Nome".
+3. Acompanhante é o −/+ ao lado da pessoa (cota extra). Na galera e na comanda
+   ele muda o cadastro (próximos gastos); no lançamento vale só para aquele gasto.
+4. Valor do gasto no teclado próprio, estilo maquininha: cada dígito entra em
+   centavos, sem vírgula e sem float. Limite de 11 dígitos (R$ 999.999.999,99).
+5. Fechar a conta pede uma confirmação no rodapé e nunca é bloqueado: quem
+   não marcou saída sai junto, no horário do fechamento (regra do domínio).
+6. Acerto ("quem paga quem") vem antes dos saldos e pode ser enviado pelo
+   compartilhamento do sistema. O texto deixa claro que o app não paga nada.
+
+Componentes antigos de `src/components/`, `src/hooks/`, `constants/theme.ts`,
+`constants/fontes.ts`, `global.css` e `css.d.ts` não são mais usados pela nova
+interface e podem ser removidos com `git rm` (ver README do app).
 
 ## 4. Modelo conceitual mínimo (a validar ao implementar)
 

@@ -1,96 +1,61 @@
 import { useLocalSearchParams } from 'expo-router';
-import { StyleSheet, Text, View } from 'react-native';
+import { Share } from 'react-native';
 
-import { Avatar } from '@/components/avatar';
-import { CabecalhoComanda } from '@/components/cabecalho-comanda';
-import { SuperficieComanda } from '@/components/comanda-superficie';
-import { LinhaPicotada } from '@/components/linha-picotada';
-import { EstadoDados, LinhaValor, Pagina, Saldo, Texto, TituloLista } from '@/components/mobile';
-import { acompanhantesNasContas } from '@/components/pessoas';
-import { SeloAcompanhante, textoAcompanhantes } from '@/components/selo-acompanhante';
-import { TotalComanda } from '@/components/total-comanda';
-import { ValorDinheiro } from '@/components/valor-dinheiro';
-import { color, space, typography } from '@/constants/racha';
-import { calcularResumoFinanceiro, sugerirAcertos } from '@/domain/financeiro';
-import type { Grupo, SugestaoTransferencia } from '@/domain/modelos';
-import { somarCentavos } from '@/domain/validacoes';
+import type { Grupo } from '@/domain/modelos';
+import { contaDaGalera, textoParaCompartilhar } from '@/features/comanda';
 import { useGrupos } from '@/features/grupos-contexto';
-import { formatarCentavos } from '@/features/valores';
+import { Aviso, Botao } from '@/ui/acao';
+import { DinheiroDestaque } from '@/ui/dinheiro';
+import { Divisoria } from '@/ui/entrada';
+import { LinhaAcerto, Picotado, Recibo, Saldo } from '@/ui/recibo';
+import { Bloco, EstadoDados, NaoEncontrado, Tela } from '@/ui/tela';
+import { Apoio, Editorial, Folio, Meta, Secao } from '@/ui/texto';
+import { space } from '@/ui/tema';
 
-/** Uma sugestão por linha: quem paga, para quem e quanto. */
-function LinhaAcerto({ de, para, centavos, acompanhantes }: { de: string; para: string; centavos: number; acompanhantes: number }) {
-  const inclui = acompanhantes > 0 ? `, ${de} ${textoAcompanhantes(acompanhantes)}` : '';
-  return <View accessible accessibilityLabel={`${de} paga ${formatarCentavos(centavos)} a ${para}${inclui}`} style={estilos.linha}>
-    <Avatar nome={de} />
-    <View style={estilos.identificacao}>
-      <Text style={estilos.nome}>{de} paga a {para}</Text>
-      <SeloAcompanhante quantidade={acompanhantes} />
-    </View>
-    <ValorDinheiro centavos={centavos} style={estilos.quanto} />
-  </View>;
+/**
+ * O acerto da galera: primeiro "quem paga quem", que é o que todo mundo quer
+ * saber; os saldos explicam a conta logo abaixo. Nada é pago pelo app.
+ */
+function Acertos({ grupo }: { grupo: Grupo }) {
+  const conta = contaDaGalera(grupo);
+  const rolesComGasto = new Set(conta.despesas.map((d) => d.sessaoId)).size;
+  const abertos = grupo.sessoes.filter((s) => s.fimEm === null).length;
+
+  return <Tela rodape={conta.despesas.length > 0 ? <Botao titulo="Mandar no grupo"
+    onPress={() => void Share.share({ message: textoParaCompartilhar(grupo.nome, conta) })} /> : undefined}>
+    <Bloco gap={space.xs}>
+      <Folio>QUEM PAGA QUEM</Folio>
+      <Editorial>{grupo.nome}</Editorial>
+    </Bloco>
+
+    <Recibo>
+      <Meta>Gasto total da galera</Meta>
+      <DinheiroDestaque centavos={conta.totalCentavos} />
+      <Picotado />
+      <Meta>{`${rolesComGasto} ${rolesComGasto === 1 ? 'rolê com gasto' : 'rolês com gasto'} · ${conta.despesas.length} ${conta.despesas.length === 1 ? 'gasto' : 'gastos'}`}</Meta>
+    </Recibo>
+
+    {abertos > 0 ? <Aviso mensagem={`Tem ${abertos === 1 ? 'um rolê aberto' : `${abertos} rolês abertos`}: o acerto ainda pode mudar.`} /> : null}
+
+    {conta.despesas.length === 0 ? <Apoio>Sem gastos ainda. Quando alguém lançar, a conta aparece aqui.</Apoio> : <>
+      <Bloco gap={space.xs}>
+        <Secao>Transferências</Secao>
+        {conta.acertos.length === 0 ? <Apoio>Tudo certo: ninguém deve ninguém.</Apoio>
+          : conta.acertos.map((a, i) => <LinhaAcerto key={i} acerto={a} />)}
+        <Meta>O Racha só calcula. Marcar como pago e Pix ficam com vocês.</Meta>
+      </Bloco>
+      <Bloco gap={space.xs}>
+        <Secao>Saldo de cada um</Secao>
+        {conta.saldos.map((linha, i) => <Bloco key={linha.participanteId} gap={0}>{i > 0 ? <Divisoria /> : null}<Saldo linha={linha} /></Bloco>)}
+      </Bloco>
+    </>}
+  </Tela>;
 }
 
-function Acertos({ grupo, acertos }: { grupo: Grupo; acertos: readonly SugestaoTransferencia[] }) {
-  const nome = (id: string) => grupo.participantes.find((p) => p.id === id)!.nome;
-  const total = acertos.reduce((soma, item) => somarCentavos(soma, item.valorCentavos), 0);
-  const recebem = new Set(acertos.map((item) => item.paraParticipanteId)).size;
-  return <>
-    <TotalComanda tom="acertar" rotulo="Total a acertar" centavos={total}
-      detalhe={`${acertos.length} ${acertos.length === 1 ? 'sugestão' : 'sugestões'} · ${recebem} ${recebem === 1 ? 'pessoa recebe' : 'pessoas recebem'}`} />
-    <View style={estilos.bloco}>
-      <TituloLista>Quem paga a quem</TituloLista>
-      {acertos.length === 0 ? <Texto>Nada a acertar com os lançamentos de agora.</Texto>
-        : <SuperficieComanda>
-          {acertos.map((item, indice) => <View key={`${item.deParticipanteId}->${item.paraParticipanteId}`}>
-            {indice > 0 ? <LinhaPicotada /> : null}
-            <LinhaAcerto de={nome(item.deParticipanteId)} para={nome(item.paraParticipanteId)} centavos={item.valorCentavos}
-              acompanhantes={acompanhantesNasContas(grupo.despesas, item.deParticipanteId)} />
-          </View>)}
-        </SuperficieComanda>}
-      <Texto>Só sugestões: nada é pago nem quitado.</Texto>
-    </View>
-  </>;
-}
-
-function ResumoGrupo({ grupo }: { grupo: Grupo }) {
-  const resumo = calcularResumoFinanceiro(grupo);
-  const acertos = sugerirAcertos(grupo);
-  const nome = (id: string) => grupo.participantes.find((p) => p.id === id)!.nome;
-  return <Pagina>
-    <CabecalhoComanda rotulo="Todos os rolês" titulo="Acertos da turma"><Texto>{grupo.nome}</Texto></CabecalhoComanda>
-    {grupo.despesas.length === 0
-      ? <Texto>Ainda sem despesas. Lance a primeira em um rolê para ver quem acerta com quem.</Texto>
-      : <Acertos grupo={grupo} acertos={acertos} />}
-    {resumo.length === 0 ? <Texto>Cadastre a galera para acompanhar os saldos.</Texto>
-      : <View style={estilos.bloco}>
-        <TituloLista>A conta de cada pessoa</TituloLista>
-        <SuperficieComanda>
-          {resumo.map((item, indice) => <View key={item.participanteId} style={estilos.conta}>
-            {indice > 0 ? <LinhaPicotada /> : null}
-            <Saldo participante={nome(item.participanteId)}
-              acompanhantes={acompanhantesNasContas(grupo.despesas, item.participanteId)} centavos={item.saldoCentavos} />
-            <LinhaValor titulo="Pagou" leitura={`${nome(item.participanteId)} pagou`} centavos={item.pagoCentavos} />
-            <LinhaValor titulo="Consumiu" leitura={`${nome(item.participanteId)} consumiu`} centavos={item.consumoCentavos} />
-          </View>)}
-        </SuperficieComanda>
-      </View>}
-  </Pagina>;
-}
-
-export default function ResumoScreen() {
+export default function AcertosScreen() {
   const { grupoId } = useLocalSearchParams<{ grupoId: string }>();
   const { grupos, carregando, erro } = useGrupos();
   if (carregando || erro) return <EstadoDados />;
   const grupo = grupos.find((g) => g.id === grupoId);
-  return grupo ? <ResumoGrupo grupo={grupo} /> : <Pagina><Texto>Turma não encontrada.</Texto></Pagina>;
+  return grupo ? <Acertos grupo={grupo} /> : <NaoEncontrado oque="Esta galera" />;
 }
-
-const estilos = StyleSheet.create({
-  bloco: { gap: space.md },
-  conta: { gap: space.xs },
-  // Com texto ampliado, o valor desce para a linha de baixo em vez de espremer os nomes.
-  linha: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.sm },
-  identificacao: { flexGrow: 1, flexShrink: 1, flexBasis: 140 },
-  nome: { ...typography.body, fontWeight: '700', color: color.ink },
-  quanto: { marginLeft: 'auto' },
-});

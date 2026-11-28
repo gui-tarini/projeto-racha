@@ -1,115 +1,189 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { StyleSheet, View } from 'react-native';
+import { useState } from 'react';
+import { Share, StyleSheet, View } from 'react-native';
 
-import { CabecalhoComanda } from '@/components/cabecalho-comanda';
-import { ComandaExpansivel } from '@/components/comanda-expansivel';
-import { SuperficieComanda } from '@/components/comanda-superficie';
-import { LinhaPessoaControle } from '@/components/linha-pessoa-controle';
-import { ListaDespesas } from '@/components/lista-despesas';
-import { Botao, EstadoDados, Feedback, Pagina, Saldo, Texto, Titulo, TituloLista } from '@/components/mobile';
-import { acompanhantesNasContas, resumoPessoas } from '@/components/pessoas';
-import { TotalComanda } from '@/components/total-comanda';
-import { space } from '@/constants/racha';
-import { calcularResumoFinanceiro } from '@/domain/financeiro';
-import { definirAcompanhantes } from '@/domain/grupos';
+import { cadastrarParticipante, definirAcompanhantes } from '@/domain/grupos';
 import type { Grupo, Sessao } from '@/domain/modelos';
-import { consultarPresentes, encerrarSessao, registrarEntrada, registrarSaida } from '@/domain/sessoes';
-import { somarCentavos } from '@/domain/validacoes';
+import { encerrarSessao, registrarEntrada, registrarSaida } from '@/domain/sessoes';
+import { contaDoRole, presentesAgora, textoParaCompartilhar, type Conta } from '@/features/comanda';
 import { useGrupos } from '@/features/grupos-contexto';
+import { criarId } from '@/features/identificadores';
+import { limparNome, nomeRepetido, resumoPessoas } from '@/features/pessoas';
+import { formatarData, formatarHora } from '@/features/roles';
 import { useAcao } from '@/features/use-acao';
-import { formatarInstante } from '@/features/valores';
+import { Aviso, Botao, Link } from '@/ui/acao';
+import { DinheiroDestaque } from '@/ui/dinheiro';
+import { Campo, Divisoria } from '@/ui/entrada';
+import { ChipNome, Contador, LinhaPessoa } from '@/ui/pessoa';
+import { LinhaAcerto, LinhaValor, Picotado, Recibo, Saldo } from '@/ui/recibo';
+import { Bloco, EstadoDados, NaoEncontrado, Tela } from '@/ui/tela';
+import { Apoio, Editorial, Folio, Meta, Secao } from '@/ui/texto';
+import { space } from '@/ui/tema';
 
-function contar(quantidade: number, singular: string, plural: string) {
-  return `${quantidade} ${quantidade === 1 ? singular : plural}`;
+function plural(n: number, um: string, varios: string) {
+  return `${n} ${n === 1 ? um : varios}`;
 }
 
-/** Lista de chamada: o toque na pessoa registra entrada ou saída; o +1 vai junto. */
-function Presenca({ grupo, sessao, presentes }: { grupo: Grupo; sessao: Sessao; presentes: ReadonlySet<string> }) {
+/**
+ * Quem está na mesa. Tocar na pessoa marca chegada/saída; o −/+ ajusta o
+ * acompanhante dela (vale para os próximos gastos). Quem é da galera mas
+ * não está aqui aparece como atalho de um toque.
+ */
+function NaMesa({ grupo, sessao, presentes }: { grupo: Grupo; sessao: Sessao; presentes: ReadonlySet<string> }) {
   const { atualizar, salvando } = useGrupos();
   const acao = useAcao();
-  function alternar(participanteId: string) {
-    const registrar = presentes.has(participanteId) ? registrarSaida : registrarEntrada;
-    void acao.executar(() => atualizar(grupo.id, (g) => registrar(g, sessao.id, participanteId, new Date().toISOString())), 'Presença salva.');
-  }
-  const agora = grupo.participantes.filter((p) => presentes.has(p.id));
-  return <View style={estilos.bloco}>
-    <TituloLista>Quem tá agora: {resumoPessoas(agora)}</TituloLista>
-    {grupo.participantes.length === 0 ? <Texto>Adicione a galera para marcar quem chegou.</Texto>
-      : <View>{grupo.participantes.map((p) => <LinhaPessoaControle key={p.id} nome={p.nome}
-        marcado={presentes.has(p.id)} estado={presentes.has(p.id) ? 'Presente' : 'Fora'}
-        acompanhantes={p.acompanhantes ?? 0} desabilitado={salvando || acao.executando} onAlternar={() => alternar(p.id)}
-        onAcompanhantes={(n) => void acao.executar(() => atualizar(grupo.id, (g) => definirAcompanhantes(g, p.id, n)))} />)}</View>}
-    <Feedback {...acao} />
-    <Botao titulo={grupo.participantes.length === 0 ? 'Adicionar pessoas' : 'Gerenciar a turma'} secundario
-      onPress={() => router.push({ pathname: '/grupos/[grupoId]', params: { grupoId: grupo.id } })} />
-  </View>;
-}
+  const [novo, setNovo] = useState('');
+  const [erroNome, setErroNome] = useState<string | null>(null);
+  const agora = () => new Date().toISOString();
+  const naMesa = grupo.participantes.filter((p) => presentes.has(p.id));
+  const fora = grupo.participantes.filter((p) => !presentes.has(p.id));
+  const ocupado = salvando || acao.executando;
 
-function Encerramento({ grupo, sessao, presentes }: { grupo: Grupo; sessao: Sessao; presentes: ReadonlySet<string> }) {
-  const { atualizar } = useGrupos();
-  const acao = useAcao();
-  const aindaAqui = grupo.participantes.filter((p) => presentes.has(p.id)).map((p) => p.nome);
-  return <View style={estilos.bloco}>
-    <TituloLista>Fim do rolê?</TituloLista>
-    <Texto>{aindaAqui.length > 0 ? `A saída de ${aindaAqui.join(', ')} fica no horário do encerramento. ` : ''}Despesas e histórico ficam salvos.</Texto>
-    <Feedback {...acao} />
-    <Botao titulo="Encerrar rolê" secundario desabilitado={acao.executando}
-      onPress={() => void acao.executar(() => atualizar(grupo.id, (g) => encerrarSessao(g, sessao.id, new Date().toISOString())), 'Rolê encerrado e salvo.')} />
-  </View>;
-}
-
-function DetalhesSessao({ grupo, sessao }: { grupo: Grupo; sessao: Sessao }) {
-  const aberta = sessao.fimEm === null;
-  const despesas = grupo.despesas.filter((item) => item.sessaoId === sessao.id);
-  const resumo = calcularResumoFinanceiro({ ...grupo, despesas });
-  const total = despesas.reduce((soma, item) => somarCentavos(soma, item.valorCentavos), 0);
-  const nome = (id: string) => grupo.participantes.find((p) => p.id === id)!.nome;
-  let presentes: Set<string>;
-  try {
-    presentes = new Set(consultarPresentes(grupo, sessao.id, sessao.fimEm ?? new Date().toISOString()).map((p) => p.id));
-  } catch (falha) {
-    return <Pagina><Titulo>{sessao.nome}</Titulo><Feedback erro={falha instanceof Error ? falha.message : 'Não foi possível consultar a presença.'} />
-      <Texto>Confira a data e hora do aparelho antes de continuar.</Texto></Pagina>;
+  function alternar(id: string) {
+    const registrar = presentes.has(id) ? registrarSaida : registrarEntrada;
+    void acao.executar(() => atualizar(grupo.id, (g) => registrar(g, sessao.id, id, agora())));
   }
-  return <Pagina acaoPrincipal={<>
-    {aberta ? <Botao titulo="Nova despesa" desabilitado={grupo.participantes.length === 0} onPress={() => router.push({
-      pathname: '/grupos/[grupoId]/sessoes/[sessaoId]/despesa', params: { grupoId: grupo.id, sessaoId: sessao.id },
-    })} /> : null}
-    <Botao titulo="Ver acertos da turma" secundario={aberta}
-      onPress={() => router.push({ pathname: '/grupos/[grupoId]/resumo', params: { grupoId: grupo.id } })} />
-  </>}>
-    <CabecalhoComanda editorial titulo={sessao.nome} rotulo={`${aberta ? 'Rolê aberto' : 'Rolê encerrado'} · ${grupo.nome}`}>
-      <Texto>Início: {formatarInstante(sessao.inicioEm)}{sessao.fimEm ? `\nFim: ${formatarInstante(sessao.fimEm)}` : ''}</Texto>
-    </CabecalhoComanda>
-    <TotalComanda tom="gasto" rotulo="Total do rolê" centavos={total} detalhe={contar(despesas.length, 'despesa', 'despesas')} />
-    {aberta ? <Presenca grupo={grupo} sessao={sessao} presentes={presentes} /> : null}
-    <ListaDespesas grupo={grupo} sessaoId={sessao.id} />
-    {despesas.length > 0 ? <View style={estilos.bloco}>
-      <TituloLista>Saldos neste rolê</TituloLista>
-      <SuperficieComanda>
-        {resumo.map((item) => <Saldo key={item.participanteId}
-          participante={nome(item.participanteId)} acompanhantes={acompanhantesNasContas(despesas, item.participanteId)} centavos={item.saldoCentavos} />)}
-      </SuperficieComanda>
-      <Texto>Só deste rolê. Os acertos somam todos os rolês da turma.</Texto>
+
+  function chamar() {
+    const nome = limparNome(novo);
+    if (!nome) return;
+    if (nomeRepetido(grupo.participantes.map((p) => p.nome), nome)) {
+      setErroNome(`${nome} já é da galera: toque no nome abaixo.`);
+      return;
+    }
+    const id = criarId();
+    void acao.executar(async () => {
+      await atualizar(grupo.id, (g) => registrarEntrada(cadastrarParticipante(g, { id, nome }), sessao.id, id, agora()));
+      setNovo('');
+    });
+  }
+
+  return <Bloco gap={space.xs}>
+    <Secao>Na mesa</Secao>
+    <Meta>{naMesa.length === 0 ? 'Ninguém marcado agora.' : resumoPessoas(naMesa)}</Meta>
+    {naMesa.map((p) => <LinhaPessoa key={p.id} nome={p.nome} acompanhantes={p.acompanhantes ?? 0} marcado
+      estado="Tá na mesa · toque se saiu" desabilitado={ocupado} onAlternar={() => alternar(p.id)}
+      direita={<Contador nome={p.nome} valor={p.acompanhantes ?? 0} desabilitado={ocupado}
+        onChange={(n) => void acao.executar(() => atualizar(grupo.id, (g) => definirAcompanhantes(g, p.id, n)))} />} />)}
+    {fora.length > 0 ? <View style={estilos.fora}>
+      <Meta>Chegou alguém?</Meta>
+      <View style={estilos.chips}>
+        {fora.map((p) => <ChipNome key={p.id} adicionar nome={p.nome}
+          desabilitado={ocupado} onPress={() => alternar(p.id)} />)}
+      </View>
     </View> : null}
-    <ComandaExpansivel discreta titulo="Histórico de entradas e saídas">
-      {sessao.presencas.length === 0 ? <Texto>Nenhuma entrada registrada.</Texto>
-        : sessao.presencas.map((p, indice) => <Texto key={indice}>{nome(p.participanteId)}{'\n'}
-          Entrada: {formatarInstante(p.entradaEm)}{'\n'}Saída: {p.saidaEm ? formatarInstante(p.saidaEm) : 'Ainda presente'}</Texto>)}
-    </ComandaExpansivel>
-    {aberta ? <Encerramento grupo={grupo} sessao={sessao} presentes={presentes} /> : null}
-  </Pagina>;
+    <View style={estilos.chamar}>
+      <Campo rotulo="Chamar gente nova" placeholder="Nome" value={novo} erro={erroNome} maxLength={40} autoCapitalize="words"
+        returnKeyType="done" onChangeText={(t) => { setNovo(t); setErroNome(null); }} onSubmitEditing={chamar} />
+      {novo.trim() ? <Botao titulo={`Pôr ${limparNome(novo)} na mesa`} variante="secundario" compacto carregando={acao.executando} onPress={chamar} /> : null}
+    </View>
+    <Aviso erro={acao.erro} />
+  </Bloco>;
 }
 
-export default function SessaoScreen() {
+function Gastos({ grupo, conta }: { grupo: Grupo; conta: Conta }) {
+  const nome = (id: string) => grupo.participantes.find((p) => p.id === id)?.nome ?? '—';
+  if (conta.despesas.length === 0) {
+    return <Bloco gap={space.xs}><Secao>Gastos</Secao><Apoio>Nada lançado ainda. A primeira rodada é de quem?</Apoio></Bloco>;
+  }
+  return <Bloco gap={space.xs}>
+    <Secao>Gastos</Secao>
+    {[...conta.despesas].reverse().map((d, i) => <View key={d.id}>
+      {i > 0 ? <Divisoria /> : null}
+      <LinhaValor rotulo={d.descricao} centavos={d.valorCentavos}
+        detalhe={`${nome(d.pagadorId)} pagou · ${plural(d.consumidoresIds.length, 'pessoa dividiu', 'pessoas dividiram')} · ${formatarHora(d.ocorridaEm)}`} />
+    </View>)}
+  </Bloco>;
+}
+
+function ComoTaAConta({ conta, aberto }: { conta: Conta; aberto: boolean }) {
+  if (conta.despesas.length === 0) return null;
+  return <Bloco gap={space.xs}>
+    <Secao>{aberto ? 'Como tá a conta' : 'Quem paga quem'}</Secao>
+    {conta.acertos.length === 0 ? <Apoio>Ninguém deve ninguém neste rolê.</Apoio>
+      : conta.acertos.map((a, i) => <LinhaAcerto key={i} acerto={a} />)}
+    <Divisoria />
+    {conta.saldos.map((linha) => <Saldo key={linha.participanteId} linha={linha} />)}
+    <Meta>Só este rolê. O acerto final soma todos os rolês da galera.</Meta>
+  </Bloco>;
+}
+
+function Comanda({ grupo, sessao }: { grupo: Grupo; sessao: Sessao }) {
+  const { atualizar, salvando } = useGrupos();
+  const fechar = useAcao();
+  const [confirmando, setConfirmando] = useState(false);
+  const aberto = sessao.fimEm === null;
+  const conta = contaDoRole(grupo, sessao.id);
+  let presentes: ReadonlySet<string> = new Set();
+  let erroPresenca: string | null = null;
+  try {
+    presentes = presentesAgora(grupo, sessao, new Date().toISOString());
+  } catch (falha) {
+    erroPresenca = falha instanceof Error ? falha.message : 'Não foi possível ver quem está na mesa.';
+  }
+  const naMesa = grupo.participantes.filter((p) => presentes.has(p.id));
+  const estiveram = grupo.participantes.filter((p) => sessao.presencas.some((x) => x.participanteId === p.id));
+  const parametros = { grupoId: grupo.id, sessaoId: sessao.id };
+
+  function encerrar() {
+    void fechar.executar(async () => {
+      await atualizar(grupo.id, (g) => encerrarSessao(g, sessao.id, new Date().toISOString()));
+      setConfirmando(false);
+    }, 'Conta fechada. Agora é só acertar.');
+  }
+
+  const rodapeAberto = confirmando ? <>
+    <Apoio>{naMesa.length > 0 ? `Fechar agora? ${naMesa.map((p) => p.nome).join(', ')} saem junto, no horário de agora.` : 'Fechar a conta agora?'} Dá pra ver tudo depois no histórico.</Apoio>
+    <Aviso erro={fechar.erro} />
+    <Botao titulo="Fechar a conta" variante="perigo" carregando={fechar.executando} tituloCarregando="Fechando…" onPress={encerrar} />
+    <Botao titulo="Continuar rolando" variante="secundario" onPress={() => setConfirmando(false)} />
+  </> : <>
+    <Botao titulo="Lançar gasto" desabilitado={grupo.participantes.length === 0 || salvando}
+      dica={grupo.participantes.length === 0 ? 'Chame alguém para a mesa primeiro' : undefined}
+      onPress={() => router.push({ pathname: '/grupos/[grupoId]/sessoes/[sessaoId]/despesa', params: parametros })} />
+    <Link titulo="Fechar a conta" dica="Pede confirmação antes" onPress={() => setConfirmando(true)} />
+  </>;
+
+  const rodapeFechado = <>
+    <Aviso mensagem={fechar.mensagem} />
+    <Botao titulo="Mandar a conta no grupo" onPress={() => void Share.share({ message: textoParaCompartilhar(sessao.nome, conta) })} />
+    <Botao titulo="Acerto da galera inteira" variante="secundario"
+      onPress={() => router.push({ pathname: '/grupos/[grupoId]/resumo', params: { grupoId: grupo.id } })} />
+  </>;
+
+  return <Tela rodape={aberto ? rodapeAberto : rodapeFechado}>
+    <Bloco gap={space.sm}>
+      <Folio>{`${aberto ? 'ROLÊ ABERTO' : 'CONTA FECHADA'} · ${grupo.nome}`.toUpperCase()}</Folio>
+      <Editorial>{sessao.nome}</Editorial>
+      <Meta>{aberto ? `Desde ${formatarHora(sessao.inicioEm)} de ${formatarData(sessao.inicioEm)}`
+        : `${formatarData(sessao.inicioEm)}, das ${formatarHora(sessao.inicioEm)} às ${formatarHora(sessao.fimEm!)}`}</Meta>
+    </Bloco>
+
+    <Recibo>
+      <Meta>Total da comanda</Meta>
+      <DinheiroDestaque centavos={conta.totalCentavos} />
+      <Picotado />
+      <Meta>{`${plural(conta.despesas.length, 'gasto', 'gastos')} · ${aberto ? `${resumoPessoas(naMesa)} na mesa` : `${resumoPessoas(estiveram)} passaram`}`}</Meta>
+    </Recibo>
+
+    {erroPresenca ? <Aviso erro={`${erroPresenca} Confira a data e hora do aparelho.`} /> : null}
+    {aberto && !erroPresenca ? <NaMesa grupo={grupo} sessao={sessao} presentes={presentes} /> : null}
+    <Gastos grupo={grupo} conta={conta} />
+    <ComoTaAConta conta={conta} aberto={aberto} />
+  </Tela>;
+}
+
+export default function ComandaScreen() {
   const { grupoId, sessaoId } = useLocalSearchParams<{ grupoId: string; sessaoId: string }>();
   const { grupos, carregando, erro } = useGrupos();
   if (carregando || erro) return <EstadoDados />;
   const grupo = grupos.find((g) => g.id === grupoId);
   const sessao = grupo?.sessoes.find((s) => s.id === sessaoId);
-  return grupo && sessao ? <DetalhesSessao key={sessao.id} grupo={grupo} sessao={sessao} /> : <Pagina><Texto>Rolê não encontrado.</Texto></Pagina>;
+  return grupo && sessao ? <Comanda key={sessao.id} grupo={grupo} sessao={sessao} /> : <NaoEncontrado oque="Este rolê" />;
 }
 
 const estilos = StyleSheet.create({
-  bloco: { gap: space.sm },
+  fora: { gap: space.sm, marginTop: space.sm },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
+  chamar: { gap: space.sm, marginTop: space.md },
 });

@@ -27,37 +27,35 @@ seguem a [documentação oficial da SDK 58](https://docs.expo.dev/versions/v58.0
 
 ## Fluxo disponível
 
-- **Grupos:** criar, listar, selecionar e renomear; cadastrar/renomear participantes.
-- **Sessão:** iniciar, registrar entradas/saídas, visualizar presentes e histórico,
-  encerrar quando quiser (saídas em aberto recebem o horário do encerramento) e
-  consultar sessões encerradas.
-- **Acompanhantes:** +1 na própria linha da pessoa; contam como cotas extras na
-  parte dela e podem ser ajustados só em uma despesa.
-- **Despesa:** informar descrição e valor em reais, escolher pagador e confirmar
-  consumidores sugeridos pela presença, com seleção manual independente.
-- **Histórico:** consultar despesas e parcelas já confirmadas.
-- **Resumo:** valores pagos, consumo, saldo a receber/a pagar e sugestões de acerto
-  do grupo. Sugestões não executam pagamentos nem registram quitações.
+- **Início:** só o agora — comandas abertas (com "+ Gasto" direto), o último rolê
+  e atalhos para Histórico e Galeras. Nada de lista longa de rolês antigos.
+- **Começar rolê (folha):** nome opcional, galera (ou galera nova) e quem já
+  chegou, com o +1 de cada um. Galera nova nasce aqui, com nome automático.
+- **Comanda:** total em destaque, quem está na mesa (toque marca saída/volta;
+  −/+ ajusta acompanhante), "Chamar gente nova", gastos e como está a conta.
+  **Fechar a conta** pede uma confirmação e nunca trava por saída não marcada.
+- **Lançar gasto (folha):** teclado próprio em centavos, atalhos do que foi,
+  quem pagou e quem entra (já vem quem está na mesa, com as partes de cada um).
+- **Quem paga quem:** transferências da galera primeiro, saldos depois e botão
+  para mandar no grupo. O app só calcula; nenhum pagamento é executado.
+- **Histórico:** rolês fechados por mês, com busca por rolê, galera ou pessoa.
+- **Galeras:** pessoas, +1 fixo da pessoa, renomear e últimos rolês.
 
 Datas e horários são os do aparelho ao executar cada ação. Não há lançamento
-retroativo: o núcleo exige ordem cronológica na sessão. Valores aceitam vírgula
-ou ponto decimal, até duas casas, sem separador de milhares (ex.: `100,50`).
-O texto é convertido diretamente para centavos inteiros, sem `parseFloat`.
+retroativo: o núcleo exige ordem cronológica no rolê. O valor é digitado como
+numa maquininha (`1`, `0`, `0`, `0`, `0` → R$ 100,00) e vira centavos inteiros
+sem vírgula para interpretar e sem `parseFloat`.
 
 ## Demonstração curta do bar
 
-1. Crie um grupo e cadastre Ana, Bruno, Carla e Diego.
-2. Inicie uma sessão e registre a entrada somente de Ana e Bruno.
-3. Toque em **Adicionar despesa**. Informe descrição e `100,00`, escolha Ana como
-   pagadora e confirme consumidores Ana e Bruno. Salve.
-4. Registre a entrada de Carla e Diego.
-5. Adicione outra despesa de `100,00`, paga por Bruno, com os quatro consumidores.
-6. Abra **Ver resumo financeiro do grupo**. Consumo esperado: Ana R$ 75,00,
-   Bruno R$ 75,00, Carla R$ 25,00, Diego R$ 25,00. Ana e Bruno têm R$ 25,00 a receber;
-   Carla e Diego têm R$ 25,00 a pagar.
-7. Volte à sessão. A primeira despesa continua com duas parcelas de R$ 50,00;
-   a segunda tem quatro parcelas de R$ 25,00.
-8. Encerre a sessão, com ou sem saídas marcadas. Ela continua acessível no grupo.
+1. **Começar um rolê** → Galera nova → adicione Ana e Bruno → **Abrir a comanda**.
+2. **Lançar gasto**: `10000` no teclado (R$ 100,00), Ana pagou, Ana e Bruno entram.
+3. Na comanda, em "Chamar gente nova", ponha Carla e Diego na mesa.
+4. **Lançar gasto**: R$ 100,00, Bruno pagou, os quatro entram.
+5. "Como tá a conta": consumo Ana R$ 75,00, Bruno R$ 75,00, Carla e Diego R$ 25,00;
+   Carla e Diego pagam R$ 25,00 cada.
+6. **Fechar a conta** → confirmar. Quem não marcou saída sai junto.
+7. **Acerto da galera inteira** mostra as transferências e permite mandar no grupo.
 
 O [roteiro completo](../docs/CENARIO_BAR.md) explica os dados e os resultados.
 Você pode usar outros nomes, valores e quantidades sem alterar o código.
@@ -130,3 +128,14 @@ do Node e empacotamento iOS não substituem a verificação manual de teclado,
 navegação, bridge nativo e persistência no Expo Go. O aviso preexistente do Node
 `MODULE_TYPELESS_PACKAGE_JSON` não impede os testes. A vulnerabilidade acompanhada
 na Issue #5 permanece fora do escopo; não use `npm audit fix --force`.
+
+## Limpeza da interface antiga (branch `feat/high-fidelity-zero`)
+
+A interface foi reconstruída em `src/ui/` + telas em `src/app/`. Os arquivos abaixo
+não são mais importados por nada e podem sair do repositório (na pasta raiz):
+
+```powershell
+git rm -r app/src/components app/src/hooks app/src/constants/theme.ts app/src/constants/fontes.ts app/src/global.css app/src/css.d.ts
+```
+
+Depois, rode de novo em `app/`: `npm.cmd test`, `npx.cmd tsc --noEmit` e `npm.cmd run lint`.

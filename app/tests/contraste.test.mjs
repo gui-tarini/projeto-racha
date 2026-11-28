@@ -52,6 +52,8 @@ for (const [frente, fundo] of [
   ['highlight', 'action'],
   // Saldos e rótulos direto sobre o papel e o creme, sem caixa colorida.
   ['positive', 'surface'], ['negative', 'surface'], ['action', 'background'],
+  // Botão de fechar a conta (texto claro sobre vinho) e meta sobre papel no card violeta.
+  ['surface', 'negative'], ['surface', 'ink'], ['positive', 'background'], ['negative', 'background'],
 ]) {
   test(`texto ${frente} sobre ${fundo} tem contraste de pelo menos 4,5:1`, () => {
     const razao = contraste(frente, fundo);

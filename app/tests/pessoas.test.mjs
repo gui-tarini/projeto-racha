@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { acompanhantesNasContas, nomesFrequentes, resumoPessoas } from '../src/components/pessoas.ts';
+import { acompanhantesNasContas, nomesFrequentes, resumoPessoas } from '../src/features/pessoas.ts';
 
 const pessoas = (...nomes) => nomes.map((nome, indice) => ({ id: `p${indice}`, nome }));
 

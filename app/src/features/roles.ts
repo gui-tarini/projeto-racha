@@ -90,3 +90,34 @@ export function formatarData(instante: string): string {
 export function nomePadraoRole(agora: Date): string {
   return `Rolê de ${doisDigitos(agora.getDate())}/${doisDigitos(agora.getMonth() + 1)}`;
 }
+
+/** Hora curta no fuso do aparelho (ex.: "19:40"). */
+export function formatarHora(instante: string): string {
+  const data = new Date(instante);
+  return `${doisDigitos(data.getHours())}:${doisDigitos(data.getMinutes())}`;
+}
+
+const MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho',
+  'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+
+export type GrupoDoMes = Readonly<{ chave: string; titulo: string; roles: readonly Role[] }>;
+
+/**
+ * Separa o histórico por mês de encerramento (ou de início, se aberto),
+ * mantendo a ordem recebida. Ex.: "Novembro de 2026".
+ */
+export function agruparPorMes(roles: readonly Role[]): readonly GrupoDoMes[] {
+  const grupos: { chave: string; titulo: string; roles: Role[] }[] = [];
+  for (const role of roles) {
+    const data = new Date(role.fimEm ?? role.inicioEm);
+    const chave = `${data.getFullYear()}-${doisDigitos(data.getMonth() + 1)}`;
+    let atual = grupos[grupos.length - 1];
+    if (!atual || atual.chave !== chave) {
+      const mes = MESES[data.getMonth()];
+      atual = { chave, titulo: `${mes[0].toUpperCase()}${mes.slice(1)} de ${data.getFullYear()}`, roles: [] };
+      grupos.push(atual);
+    }
+    atual.roles.push(role);
+  }
+  return grupos;
+}

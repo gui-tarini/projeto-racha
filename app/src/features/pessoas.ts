@@ -1,5 +1,5 @@
 /**
- * Regras de apresentação sobre pessoas. Sem React, para testar no Node.
+ * Regras de apresentação sobre pessoas e acompanhantes. Sem React, para testar no Node.
  */
 type Pessoa = Readonly<{ id: string; nome: string; acompanhantes?: number }>;
 type Conta = Readonly<{ consumidoresIds: readonly string[]; cotas?: readonly number[] }>;
@@ -52,4 +52,31 @@ export function nomesFrequentes(
   }
   // A ordenação é estável: o empate mantém a ordem do rolê mais novo.
   return [...vistos.values()].sort((a, b) => b.rolês - a.rolês).slice(0, limite).map((item) => item.nome);
+}
+
+/** Tira espaços sobrando: "  ana   paula " → "ana paula". */
+export function limparNome(nome: string): string {
+  return nome.trim().replace(/\s+/g, ' ');
+}
+
+/** Mesma pessoa escrita de outro jeito ("Ana" e " ana ") conta como repetida. */
+export function nomeRepetido(nomes: readonly string[], nome: string): boolean {
+  const alvo = chave(limparNome(nome));
+  return nomes.some((item) => chave(limparNome(item)) === alvo);
+}
+
+/** Nome automático de uma galera nova, a partir de quem está nela. */
+export function nomeGaleraAutomatico(nomes: readonly string[]): string {
+  const limpos = nomes.map(limparNome).filter(Boolean);
+  if (limpos.length === 0) return 'Galera';
+  if (limpos.length === 1) return `Galera de ${limpos[0]}`;
+  if (limpos.length === 2) return `${limpos[0]} e ${limpos[1]}`;
+  if (limpos.length === 3) return `${limpos[0]}, ${limpos[1]} e ${limpos[2]}`;
+  return `${limpos[0]}, ${limpos[1]} e mais ${limpos.length - 2}`;
+}
+
+/** "Ana +1" para leitura curta; o leitor de tela recebe `textoAcompanhantes`. */
+export function textoAcompanhantes(quantidade: number): string {
+  if (quantidade <= 0) return 'sem acompanhante';
+  return quantidade === 1 ? 'com 1 acompanhante' : `com ${quantidade} acompanhantes`;
 }
