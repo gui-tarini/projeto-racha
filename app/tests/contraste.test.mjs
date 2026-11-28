@@ -48,6 +48,8 @@ for (const [frente, fundo] of [
   ['negative', 'negativeBackground'], ['action', 'selected'], ['ink', 'highlight'],
   // Iniciais nos avatares e textos dos chips de pessoa.
   ['ink', 'lilac'], ['ink', 'peach'], ['ink', 'selected'], ['muted', 'selected'],
+  // Rótulo lima no cartão violeta de sessão aberta.
+  ['highlight', 'action'],
 ]) {
   test(`texto ${frente} sobre ${fundo} tem contraste de pelo menos 4,5:1`, () => {
     const razao = contraste(frente, fundo);

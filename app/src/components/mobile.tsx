@@ -5,7 +5,8 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useGrupos } from '@/features/grupos-contexto';
 
-import { color, layout, radius, space, touchTarget, typography } from '@/constants/racha';
+import { comanda } from '@/constants/comanda';
+import { color, layout, radius, space, typography } from '@/constants/racha';
 import { formatarCentavos } from '@/features/valores';
 
 export const cores = {
@@ -58,6 +59,8 @@ export function Pagina({ children, acaoPrincipal }: { children: ReactNode; acaoP
 
 export function Titulo({ children }: { children: ReactNode }) { return <Text accessibilityRole="header" style={estilos.titulo}>{children}</Text>; }
 export function Texto({ children }: { children: ReactNode }) { return <Text style={estilos.texto}>{children}</Text>; }
+/** Título de um bloco solto na página, sem a caixa de `Secao`. */
+export function TituloLista({ children }: { children: ReactNode }) { return <Text accessibilityRole="header" style={estilos.tituloLista}>{children}</Text>; }
 export function Secao({ titulo, children }: { titulo: string; children: ReactNode }) {
   return <View style={estilos.secao}><Text accessibilityRole="header" style={estilos.subtitulo}>{titulo}</Text>{children}</View>;
 }
@@ -111,15 +114,16 @@ const estilos = StyleSheet.create({
   titulo: { ...typography.title, color: cores.texto },
   subtitulo: { ...typography.body, fontWeight: '700', color: cores.texto },
   texto: { ...typography.body, color: cores.secundario },
+  tituloLista: { fontSize: 22, lineHeight: 27, fontWeight: '700', color: cores.texto },
   rotulo: { ...typography.label, color: cores.texto },
   secao: { padding: space.lg, backgroundColor: cores.papel, borderRadius: radius.card, borderWidth: 1, borderColor: cores.linha, gap: space.md },
-  campo: { ...typography.body, padding: space.md, minHeight: touchTarget, minWidth: touchTarget, borderWidth: 1, borderColor: color.muted, borderRadius: radius.field, color: cores.texto, backgroundColor: cores.papel },
-  botao: { minHeight: touchTarget, minWidth: touchTarget, padding: space.md, borderRadius: radius.button, alignItems: 'center', justifyContent: 'center', backgroundColor: cores.destaque },
+  campo: { ...typography.body, padding: space.md, minHeight: comanda.alvoMinimo, minWidth: comanda.alvoMinimo, borderWidth: 1, borderColor: color.muted, borderRadius: radius.field, color: cores.texto, backgroundColor: cores.papel },
+  botao: { minHeight: comanda.alvoMinimo, minWidth: comanda.alvoMinimo, padding: space.md, borderRadius: radius.button, alignItems: 'center', justifyContent: 'center', backgroundColor: cores.destaque },
   botaoSecundario: { backgroundColor: cores.papel, borderWidth: 1, borderColor: cores.destaque },
   botaoTexto: { ...typography.body, color: cores.papel, fontWeight: '700', textAlign: 'center' },
   pressionado: { opacity: 0.8 },
   bloqueado: { opacity: 0.5 },
-  escolha: { padding: space.md, minHeight: touchTarget, minWidth: touchTarget, justifyContent: 'center', borderWidth: 1, borderColor: color.muted, borderRadius: radius.field },
+  escolha: { padding: space.md, minHeight: comanda.alvoMinimo, minWidth: comanda.alvoMinimo, justifyContent: 'center', borderWidth: 1, borderColor: color.muted, borderRadius: radius.field },
   escolhaAtiva: { backgroundColor: color.selected, borderColor: cores.destaque },
   textoSelecionado: { color: cores.destaque, fontWeight: '600' },
   aviso: { ...typography.body, padding: space.sm, borderRadius: radius.field },
