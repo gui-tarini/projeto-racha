@@ -2,6 +2,7 @@ import { registrarDespesa } from '../domain/despesas.ts';
 import { calcularResumoFinanceiro } from '../domain/financeiro.ts';
 import { cadastrarParticipante, criarGrupo } from '../domain/grupos.ts';
 import type { Despesa, Grupo, Sessao } from '../domain/modelos.ts';
+import { calcularRateioDespesa } from '../domain/rateio-despesa.ts';
 import { encerrarSessao, iniciarSessao, registrarEntrada, registrarSaida } from '../domain/sessoes.ts';
 import { normalizarInstante } from '../domain/validacoes.ts';
 
@@ -31,11 +32,14 @@ function lerDespesa(valor: unknown, grupoId: string): Despesa {
   if (dado.grupoId !== grupoId || typeof dado.valorCentavos !== 'number') {
     throw new Error('Referência ou valor de despesa local inválido.');
   }
+  const consumidoresIds = lista(dado.consumidoresIds).map(texto);
+  const { rateio } = calcularRateioDespesa(dado.valorCentavos, consumidoresIds, dado.rateio);
   return {
     id: texto(dado.id), grupoId, sessaoId: texto(dado.sessaoId),
     descricao: texto(dado.descricao), valorCentavos: dado.valorCentavos,
     ocorridaEm: instante(dado.ocorridaEm), pagadorId: texto(dado.pagadorId),
-    consumidoresIds: lista(dado.consumidoresIds).map(texto),
+    consumidoresIds,
+    rateio,
     parcelas: lista(dado.parcelas).map((valorParcela) => {
       const parcela = objeto(valorParcela);
       if (typeof parcela.valorCentavos !== 'number') throw new Error('Parcela local inválida.');

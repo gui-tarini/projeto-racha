@@ -1,4 +1,10 @@
 import type { ParcelaRateio } from './rateio-igualitario.ts';
+import type { ParticipantePercentual } from './rateio-percentual.ts';
+
+/** Configuração confirmada; a ordem dos participantes decide empates de centavos. */
+export type RateioDespesa =
+  | Readonly<{ modalidade: 'igualitario' }>
+  | Readonly<{ modalidade: 'percentual'; participantes: readonly ParticipantePercentual[] }>;
 
 export type Participante = Readonly<{ id: string; nome: string }>;
 
@@ -26,6 +32,7 @@ export type Despesa = Readonly<{
   ocorridaEm: string;
   pagadorId: string;
   consumidoresIds: readonly string[];
+  rateio: RateioDespesa;
   parcelas: readonly Readonly<ParcelaRateio>[];
 }>;
 

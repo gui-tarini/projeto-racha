@@ -9,6 +9,7 @@ import { encerrarSessao, iniciarSessao, registrarEntrada, registrarSaida } from 
 import { GestorGrupos } from '../src/features/gestor-grupos.ts';
 import { reaisParaCentavos } from '../src/features/valores.ts';
 import { BAR } from './fixtures/bar.mjs';
+import { criarContexto, dadosDespesa, dadosDespesaPercentual } from './fixtures/nucleo.mjs';
 import { abrirBancoNode } from './fixtures/sqlite-node.mjs';
 
 test('fluxo usado pelas telas persiste o bar, recupera parcelas e mantém saldos após encerramento', async (t) => {
@@ -73,4 +74,27 @@ test('erro de gravação não publica estado, não perde dados e permite tentar 
   assert.equal(gestor.listar()[0].nome, 'Salvo');
   await assert.rejects(gestor.atualizar('ausente', (g) => g), /não encontrado/);
   await assert.rejects(gestor.atualizar('grupo', (g) => ({ ...g, id: 'outro' })), /trocar o ID/);
+});
+
+test('gestor persiste modalidades combinadas e não publica uma configuração percentual inconsistente', async (t) => {
+  const banco = abrirBancoNode();
+  t.after(() => banco.nativo.close());
+  const repo = await criarRepositorioGrupos(banco);
+  const inicial = registrarDespesa(criarContexto(), dadosDespesa());
+  await repo.salvar(inicial, null);
+  const gestor = new GestorGrupos(repo);
+  await gestor.carregar();
+  await gestor.atualizar(inicial.id, (g) => registrarDespesa(g, dadosDespesaPercentual({ id: 'percentual', pagadorId: 'p4' })));
+  const confirmado = gestor.listar()[0];
+  await assert.rejects(gestor.atualizar(inicial.id, (g) => {
+    const copia = structuredClone(g);
+    copia.despesas[1].rateio.participantes[0].percentualPontosBase = 0;
+    return copia;
+  }));
+  assert.strictEqual(gestor.listar()[0], confirmado);
+  const reaberto = new GestorGrupos(await criarRepositorioGrupos(banco));
+  await reaberto.carregar();
+  assert.deepEqual(reaberto.listar()[0], confirmado);
+  assert.deepEqual(calcularResumoFinanceiro(confirmado).map((p) => p.saldoCentavos), [103, -85, -84, 66]);
+  assert.deepEqual(sugerirAcertos(reaberto.listar()[0]), sugerirAcertos(confirmado));
 });

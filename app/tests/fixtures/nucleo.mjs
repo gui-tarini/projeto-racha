@@ -21,3 +21,19 @@ export function dadosDespesa(alteracoes = {}) {
     consumidoresIds: ['p2', 'p3'], ...alteracoes,
   };
 }
+
+export function dadosDespesaPercentual(alteracoes = {}) {
+  return dadosDespesa({
+    valorCentavos: 100,
+    consumidoresIds: ['p2', 'p3', 'p4'],
+    rateio: {
+      modalidade: 'percentual',
+      participantes: [
+        { participanteId: 'p2', percentualPontosBase: 3333 },
+        { participanteId: 'p3', percentualPontosBase: 3333 },
+        { participanteId: 'p4', percentualPontosBase: 3334 },
+      ],
+    },
+    ...alteracoes,
+  });
+}

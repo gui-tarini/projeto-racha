@@ -9,9 +9,10 @@
   mudanças salvas. `GestorGrupos` serializa operações e aplica transformações
   fornecidas pelas telas usando o domínio existente. Não publica uma alteração
   antes de o repositório confirmar a gravação.
-- **Domínio:** os módulos da Issue #8 e seus testes foram preservados. Não
-  importam React, Expo ou SQLite. Despesas, presenças, saldos e acertos usam as
-  funções existentes; telas não executam SQL nem implementam rateios.
+- **Domínio:** os módulos não importam React, Expo ou SQLite. A Issue #14
+  evoluiu os contratos de despesas para modalidades igualitária e percentual,
+  preservando os motores e os testes anteriores. Telas não executam SQL nem
+  implementam rateios.
 - **Dados:** `app/src/data/` concentra o adaptador Expo SQLite, o repositório e
   a reconstrução/validação dos grupos. Foi escolhido `data/` para representar a
   responsabilidade completa de dados, em lugar da pasta `database/` antes sugerida.
@@ -30,7 +31,7 @@ Expo SDK 58 e à [documentação versionada oficial](https://docs.expo.dev/versi
 O módulo está incluído no Expo Go; não foram habilitadas extensões nativas extras.
 O instalador registrou o plugin padrão no `app.json`.
 
-## Esquema SQLite v1
+## Esquema SQLite v2 — Issue #14, fase 2
 
 Arquivo `racha.db`, no diretório padrão de bancos do Expo SQLite, dentro dos dados
 locais do aplicativo/projeto. Usa WAL. O adaptador reutiliza uma conexão; a abertura
@@ -43,7 +44,7 @@ CREATE TABLE grupos (
   versao INTEGER NOT NULL CHECK (versao > 0),
   conteudo TEXT NOT NULL CHECK (json_valid(conteudo))
 );
-PRAGMA user_version = 1;
+PRAGMA user_version = 2;
 ```
 
 Cada linha contém a versão completa de um grupo em JSON: nome, participantes,
@@ -51,6 +52,20 @@ sessões, intervalos de presença, despesas, consumidores ordenados e parcelas
 confirmadas. As relações ficam dentro do mesmo registro; não há relações entre
 linhas ou grupos nem necessidade de chaves estrangeiras neste esquema.
 Saldos e sugestões são derivados das parcelas validadas, não duplicados no banco.
+
+A versão 2 mantém a mesma tabela e acrescenta `rateio` ao JSON das despesas:
+modalidade igualitária ou percentual; nesta última, inclui os IDs e pesos em
+pontos-base na ordem confirmada. O domínio valida os dois motores e compara
+as parcelas armazenadas com o cálculo da modalidade registrada.
+
+A abertura de um banco v1 avança apenas `user_version` para 2 em uma transação,
+sem atualizar linhas, parcelas ou versões de gravação. Despesas antigas sem
+`rateio` são interpretadas como igualitárias em memória; a configuração explícita
+só é gravada no próximo salvamento normal do grupo. Bancos novos são criados
+diretamente em v2. A mudança de versão impede leitores antigos (que aceitam
+somente v1) de ignorar os percentuais e perder a configuração ao salvar.
+Não há downgrade automático. Estratégia completa e exemplos:
+[Rateio percentual](RATEIO_PERCENTUAL.md#compatibilidade-e-versão-do-banco).
 
 Esta estrutura foi escolhida porque o domínio já trabalha com um grupo completo
 como unidade de alteração. Uma única instrução SQLite grava o conjunto inteiro,
@@ -61,8 +76,8 @@ limitação de escala consciente; normalização e paginação exigirão outra e
 
 ## Integridade, concorrência e erros
 
-- A migração inicial cria tabela e versão em uma transação; falhas fazem rollback.
-  Reabrir o esquema v1 não recria dados. Versões futuras são rejeitadas sem reset.
+- A criação inicial e a migração v1 → v2 são transacionais; falhas fazem rollback.
+  Reabrir o esquema v2 não recria dados. Versões superiores a 2 são rejeitadas sem reset.
 - Valores do usuário são passados por parâmetros em `runAsync`; não são
   interpolados em SQL. A gravação de cada grupo é uma instrução atômica.
 - Grupos novos usam `INSERT`. Alterações usam `UPDATE ... WHERE id = ? AND versao = ?`.
@@ -176,5 +191,7 @@ Modificados:
 - `docs/CENARIO_BAR.md`
 - `docs/NUCLEO_MODULAR.md`
 
-Os módulos de domínio e os testes anteriores não foram alterados. Artefatos
-gerados para validação ficaram em `.expo/`, já ignorado pelo Git.
+Na entrega da Issue #10, os módulos de domínio e os testes anteriores não foram
+alterados. A fase 2 da Issue #14 evolui os contratos e acrescenta os testes
+descritos em [Rateio percentual](RATEIO_PERCENTUAL.md). Artefatos gerados para
+validação ficam em `.expo/`, já ignorado pelo Git.

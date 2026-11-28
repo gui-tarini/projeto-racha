@@ -6,7 +6,7 @@ import { calcularResumoFinanceiro, sugerirAcertos } from '../src/domain/financei
 import { cadastrarParticipante, criarGrupo, renomearParticipante } from '../src/domain/grupos.ts';
 import { consultarPresentes, encerrarSessao, iniciarSessao, registrarEntrada, registrarSaida } from '../src/domain/sessoes.ts';
 import { BAR } from './fixtures/bar.mjs';
-import { criarContexto, dadosDespesa, DEPOIS, FIM, INICIO, SESSAO_ID } from './fixtures/nucleo.mjs';
+import { criarContexto, dadosDespesa, dadosDespesaPercentual, DEPOIS, FIM, INICIO, SESSAO_ID } from './fixtures/nucleo.mjs';
 
 test('fluxo integrado do bar: cadastro, chegadas, despesas, consumo, saldos, acertos e encerramento', () => {
   let grupo = criarGrupo(BAR.grupo);
@@ -56,4 +56,24 @@ test('mesmos módulos funcionam com outro grupo, valores, quantidade e seleção
   ]);
   assert.deepEqual(calcularResumoFinanceiro(grupo).map((item) => item.saldoCentavos), [-10, -10, -11, 0, 31]);
   assert.equal(sugerirAcertos(grupo).reduce((soma, item) => soma + item.valorCentavos, 0), 31);
+});
+
+test('sessão combina modalidades e preserva parcelas e pesos após renomear e encerrar', () => {
+  let grupo = criarContexto();
+  grupo = registrarEntrada(grupo, SESSAO_ID, 'p2', INICIO);
+  grupo = registrarDespesa(grupo, dadosDespesa());
+  const primeira = grupo.despesas[0];
+  grupo = registrarDespesa(grupo, dadosDespesaPercentual({ id: 'percentual', pagadorId: 'p4' }));
+  const segunda = grupo.despesas[1];
+  const antes = calcularResumoFinanceiro(grupo);
+  const acertos = sugerirAcertos(grupo);
+  grupo = renomearParticipante(grupo, 'p4', 'Novo nome');
+  grupo = registrarSaida(grupo, SESSAO_ID, 'p2', FIM);
+  grupo = encerrarSessao(grupo, SESSAO_ID, FIM);
+  assert.strictEqual(grupo.despesas[0], primeira);
+  assert.strictEqual(grupo.despesas[1], segunda);
+  assert.deepEqual(grupo.despesas.map((d) => d.rateio.modalidade), ['igualitario', 'percentual']);
+  assert.deepEqual(calcularResumoFinanceiro(grupo), antes);
+  assert.deepEqual(sugerirAcertos(grupo), acertos);
+  assert.deepEqual(antes.map((item) => item.saldoCentavos), [103, -85, -84, 66]);
 });

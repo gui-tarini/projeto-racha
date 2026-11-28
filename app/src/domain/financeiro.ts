@@ -1,6 +1,6 @@
 import { obterParticipante } from './grupos.ts';
 import type { Despesa, Grupo, ResumoParticipante, SugestaoTransferencia } from './modelos.ts';
-import { ratearIgualmente } from './rateio-igualitario.ts';
+import { calcularRateioDespesa } from './rateio-despesa.ts';
 import { obterSessao } from './sessoes.ts';
 import { somarCentavos } from './validacoes.ts';
 
@@ -8,7 +8,7 @@ function validarDespesaFinanceira(grupo: Grupo, despesa: Despesa): void {
   if (despesa.grupoId !== grupo.id) throw new Error('Não é permitido misturar despesas de grupos.');
   obterSessao(grupo, despesa.sessaoId);
   obterParticipante(grupo, despesa.pagadorId);
-  const esperadas = ratearIgualmente(despesa.valorCentavos, despesa.consumidoresIds);
+  const { parcelas: esperadas } = calcularRateioDespesa(despesa.valorCentavos, despesa.consumidoresIds, despesa.rateio);
   if (esperadas.length !== despesa.parcelas.length) throw new Error('Parcelas inconsistentes.');
   esperadas.forEach((parcela, indice) => {
     obterParticipante(grupo, parcela.participanteId);

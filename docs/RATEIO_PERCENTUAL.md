@@ -1,10 +1,11 @@
 # Motor de rateio percentual — Issue #14
 
-Esta entrega implementa apenas o motor puro em
+A fase 1 implementou o motor puro em
 [`app/src/domain/rateio-percentual.ts`](../app/src/domain/rateio-percentual.ts).
-Não depende de React, Expo ou SQLite e não altera telas, modelos de despesas,
-persistência ou o algoritmo igualitário. Atende ao cálculo do RF-07; sua utilização
-no aplicativo depende da integração descrita abaixo.
+A fase 2 integra esse motor ao registro de despesas, validação financeira e
+persistência local. Ambos os motores permanecem inalterados e independentes de
+React, Expo e SQLite. A seleção de percentuais nos formulários continua pendente;
+as telas, componentes e navegação não foram modificados.
 
 ## Contrato
 
@@ -114,30 +115,129 @@ Nenhuma operação financeira utiliza frações de ponto flutuante.
 
 O índice explícito no desempate torna o resultado determinístico sem depender
 de ordenação por ID ou de detalhes de estabilidade de `sort`. A ordem confirmada
-precisará ser preservada ao gravar e restaurar despesas. Complexidade: tempo
+é preservada ao gravar e restaurar despesas. Complexidade: tempo
 `O(n log n)` quando há restos a distribuir e espaço `O(n)`; sem centavos
 pendentes, não há ordenação e o tempo é `O(n)`.
 
-## Integração futura — fora desta entrega
+## Integração com despesas e SQLite — fase 2
 
-Hoje `registrarDespesa`, a validação financeira e a reconstrução dos dados
-recalculam parcelas pelo motor igualitário. Substituir somente as parcelas
-por resultados percentuais pode causar rejeição na gravação ou ao reabrir o app.
-A fase seguinte deverá evoluir os contratos juntos, preservando os registros
-igualitários antigos:
+`RateioDespesa`, em `modelos.ts`, é uma união discriminada por `modalidade`:
 
-| Arquivo | Alteração necessária na integração |
+```ts
+type RateioDespesa =
+  | Readonly<{ modalidade: 'igualitario' }>
+  | Readonly<{
+      modalidade: 'percentual';
+      participantes: readonly ParticipantePercentual[];
+    }>;
+```
+
+Toda `Despesa` confirmada contém `rateio`. Para manter as chamadas anteriores
+compatíveis, `NovaDespesa` aceita omitir esse campo: nesse caso o registro usa
+o motor igualitário e salva `{ modalidade: 'igualitario' }` explicitamente.
+Também é possível enviar essa configuração igualitária de forma explícita.
+
+Exemplo completo de registro percentual, supondo grupo, sessão e participantes
+previamente cadastrados, com instante permitido pela cronologia da sessão:
+
+```ts
+import { registrarDespesa } from '../app/src/domain/despesas.ts';
+
+const atualizado = registrarDespesa(grupo, {
+  id: 'despesa-percentual',
+  sessaoId: 'encontro',
+  descricao: 'Conta compartilhada',
+  valorCentavos: 100,
+  ocorridaEm: '2032-06-15T19:00:00Z',
+  pagadorId: 'p1',
+  consumidoresIds: ['p2', 'p3', 'p4'],
+  rateio: {
+    modalidade: 'percentual',
+    participantes: [
+      { participanteId: 'p2', percentualPontosBase: 3333 },
+      { participanteId: 'p3', percentualPontosBase: 3333 },
+      { participanteId: 'p4', percentualPontosBase: 3334 },
+    ],
+  },
+});
+// Parcelas confirmadas: p2 = 33, p3 = 33 e p4 = 34 centavos.
+```
+
+Os IDs de `rateio.participantes` devem coincidir **exatamente e na mesma ordem**
+com `consumidoresIds`. A redundância preserva o contrato existente de consumidores
+e permite rejeitar divergências sem inferir ou reordenar dados. Todos precisam
+pertencer ao grupo, inclusive os de 0%. O pagador continua independente da lista
+e não precisa consumir ou estar presente na sessão.
+
+`calcularRateioDespesa`, no novo módulo `rateio-despesa.ts`, concentra a seleção
+do motor e a cópia da configuração. É usado no registro, na validação financeira
+e na leitura do JSON, evitando critérios diferentes entre essas etapas.
+Os motores existentes continuam responsáveis pela matemática e pelas validações
+de centavos, IDs e pesos. Configuração, lista de pesos e objetos de participantes
+confirmados são copiados e congelados, assim como as parcelas.
+
+`calcularResumoFinanceiro` recalcula as parcelas esperadas pelo motor selecionado
+e compara IDs, ordem e valores com as parcelas registradas. Continua somando os
+valores confirmados, verificando conservação e limites acumulados do grupo.
+Uma despesa cuja soma das parcelas é correta mas a distribuição é incorreta
+também é rejeitada. As sugestões de acerto continuam sem executar pagamentos.
+
+### Compatibilidade e versão do banco
+
+O SQLite continua usando a tabela `grupos`, com o grupo completo no campo JSON
+`conteudo`. A configuração `rateio` é serializada junto com cada despesa, usando
+somente textos e números inteiros; nenhum `BigInt` é persistido.
+
+| Versão na abertura | Comportamento |
 | --- | --- |
-| `app/src/domain/modelos.ts` | Representar a estratégia por tipo discriminado (igualitária ou percentual), com pesos inteiros e ordem confirmada. Preservar a distinção entre pagador e consumidores. |
-| `app/src/domain/despesas.ts` | Evoluir `NovaDespesa` e `registrarDespesa` para validar a estratégia e os membros do grupo e chamar o motor correspondente, copiando os pesos confirmados. |
-| `app/src/domain/financeiro.ts` | Validar as parcelas conforme a estratégia registrada, sem presumir rateio igualitário em `validarDespesaFinanceira`. Manter as verificações de conservação e limites acumulados do grupo. |
-| `app/src/data/restaurar-grupo.ts` | Ler e validar estratégia, pesos e ordem, reconstruir com o motor correspondente e comparar parcelas. Tratar explicitamente registros antigos sem estratégia como igualitários; rejeitar estratégia desconhecida e dados inconsistentes sem corrigir valores silenciosamente. |
-| `app/src/data/repositorio-grupos.ts` | Revisar a compatibilidade do JSON gravado e lido e definir a evolução do formato persistido. Avaliar versionamento/migração antes de aceitar o novo contrato; não presumir mudança de tabelas. |
-| `app/src/app/grupos/[grupoId]/sessoes/[sessaoId]/despesa.tsx` | Após domínio e persistência compatíveis, incluir seleção de estratégia e campos de percentuais, convertendo texto para pontos-base inteiros sem `parseFloat`. |
-| `app/tests/despesas.test.mjs`, `financeiro.test.mjs`, `persistencia.test.mjs`, `gestor-grupos.test.mjs` e `nucleo-integrado.test.mjs` | Cobrir despesas das duas estratégias no mesmo grupo, saldos/acertos, rejeição de adulteração, ida e volta pelo SQLite e leitura de registros antigos sem modificar parcelas confirmadas. |
+| 0 | Cria a tabela existente e define `PRAGMA user_version = 2`, na mesma transação. |
+| 1 | Define apenas `user_version = 2`, em transação; não altera tabela, JSON, parcelas ou a coluna `versao` dos grupos. |
+| 2 | Abre normalmente, sem executar migração. |
+| Superior a 2 | Rejeita por pertencer a uma versão mais recente, sem reset ou downgrade. |
 
-Essas alterações são orientações para a fase 2, não uma migração executada.
-O motor não registra pagamentos nem cria dependentes ou compensações entre grupos.
+A versão 2 é necessária mesmo sem mudar colunas: o leitor v1 ignorava informações
+novas do JSON e sempre reconstruía rateios igualitários. Ele poderia perder pesos
+percentuais cujas parcelas coincidissem com as igualitárias. Como o aplicativo v1
+já rejeita `user_version > 1`, o avanço da versão impede esse uso incompatível.
+Não é seguro voltar ao aplicativo v1 após a migração; não há migração reversa
+automática nem redução da versão do banco.
+
+Na restauração, a **ausência de `rateio`** significa despesa igualitária antiga.
+O domínio recebe uma configuração explícita em memória, mas a leitura não grava
+nem altera o JSON original. O campo explícito é persistido somente no próximo
+salvamento normal do grupo, respeitando a versão esperada da gravação.
+`null`, objeto sem modalidade, modalidade desconhecida, percentual sem pesos ou
+igualitário com `participantes` são erros, nunca motivos para assumir o padrão.
+Nas chamadas TypeScript/JavaScript, `undefined` equivale a omitir `rateio`.
+
+O fluxo existente de restauração reconstrói cada despesa pelas regras do domínio
+e compara as parcelas calculadas com as armazenadas. Despesas antigas só são
+aceitas se suas parcelas coincidirem exatamente com o motor igualitário, que
+permanece inalterado. Não há arredondamento novo, redistribuição silenciosa nem
+correção de parcelas históricas. Dados inconsistentes bloqueiam leitura/gravação,
+sem excluir registros. A migração pode avançar o metadado da versão antes de
+detectar JSON inconsistente na listagem; o conteúdo e a versão do registro
+continuam intactos. Falhas na transação da migração revertem o avanço da versão.
+
+### Arquivos da integração
+
+| Arquivo | Alteração |
+| --- | --- |
+| `app/src/domain/modelos.ts` | União `RateioDespesa` e campo explícito em `Despesa`. |
+| `app/src/domain/rateio-despesa.ts` (novo) | Seleção dos motores, leitura da configuração e conferência da lista de consumidores. |
+| `app/src/domain/despesas.ts` | Registro das modalidades, com padrão compatível e configuração imutável. |
+| `app/src/domain/financeiro.ts` | Conferência das parcelas por modalidade. |
+| `app/src/data/restaurar-grupo.ts` | Leitura dos pesos e compatibilidade com despesas antigas. |
+| `app/src/data/repositorio-grupos.ts` | Criação v2 e migração transacional v1 → v2. |
+| `app/tests/despesas.test.mjs`, `financeiro.test.mjs` e `fixtures/nucleo.mjs` | Casos das duas modalidades, pesos, parcelas adulteradas, imutabilidade, limites e dados compartilhados de teste. |
+| `app/tests/persistencia-rateio.test.mjs` (novo) e `persistencia.test.mjs` | SQLite real em memória/arquivo, recuperação, migração, rollback, versão futura e preservação de registros inválidos. |
+| `app/tests/gestor-grupos.test.mjs` e `nucleo-integrado.test.mjs` | Fluxos com ambas as modalidades, saldos/acertos e falha de gravação sem publicar estado inválido. |
+| `docs/RATEIO_PERCENTUAL.md`, `PERSISTENCIA_LOCAL.md`, `NUCLEO_MODULAR.md` e `ARQUITETURA.md` | Contratos, compatibilidade, exemplos e organização atualizados. |
+
+Permanece futura a integração com o formulário
+`app/src/app/grupos/[grupoId]/sessoes/[sessaoId]/despesa.tsx`: seleção de modalidade,
+campos de percentuais e conversão de texto para pontos-base inteiros.
+Não foram adicionados dependentes, compensações entre grupos ou pagamentos reais.
 
 ## Execução e revisão
 
@@ -148,6 +248,9 @@ ou superior, conforme o núcleo existente:
 # Somente os testes deste motor:
 node --test tests/rateio-percentual.test.mjs
 
+# Persistência das modalidades e compatibilidade:
+node --test tests/persistencia-rateio.test.mjs
+
 # Suíte completa, tipos e lint:
 npm.cmd test
 npx.cmd tsc --noEmit
@@ -157,7 +260,8 @@ npm.cmd run lint
 npx.cmd expo start
 ```
 
-Os testes usam apenas `node:test` e `node:assert/strict`, sem novas dependências.
+Os testes usam `node:test`, `node:assert/strict` e APIs nativas do Node, incluindo
+SQLite para a persistência, sem novas dependências.
 Além dos exemplos e entradas inválidas, verificam todas as 10001 distribuições
 possíveis de pontos-base entre duas pessoas em três totais (inclusive o máximo
 seguro), e combinações de três pessoas em oito totais. As propriedades verificadas
@@ -168,7 +272,21 @@ A branch de trabalho é `feat/rateio-percentual`, baseada em
 `feat/navegacao-despesas`. As mudanças devem passar por revisão e PR para a
 branch de integração acordada pela equipe; esta entrega não realiza merge.
 
-Validação local em 28/11/2026, com Node 26.13.1: `npm.cmd test` aprovou
+Validação local da **fase 2**, em 28/11/2026, com Node 26.13.1:
+
+- `npm.cmd test`: **142 testes aprovados, 0 falhas**, sendo 21 novos nesta fase.
+- `npx.cmd tsc --noEmit`: código de saída 0, sem erros.
+- `npm.cmd run lint`: código de saída 0, sem erros.
+- `git diff --check`: sem erros de espaços em branco.
+
+Os novos testes cobrem registro e validação das duas modalidades, configuração
+imutável, saldos/acertos mistos, limites seguros, adulteração mantendo a soma,
+SQLite real fechado e reaberto, leitura de JSON antigo, migração idempotente,
+rollback e preservação dos dados inconsistentes. O aviso preexistente
+`MODULE_TYPELESS_PACKAGE_JSON` permanece nos testes. Não houve execução física
+no iPhone; os formulários continuam sem seleção de rateio percentual.
+
+Validação histórica da fase 1, em 28/11/2026, com Node 26.13.1: `npm.cmd test` aprovou
 **121 testes, sendo 26 novos**; `npx.cmd tsc --noEmit` e `npm.cmd run lint`
 terminaram com código zero, sem erros. A primeira execução detectou uma
 expectativa incorreta no novo teste de limite 50/30/20; os pisos e restos

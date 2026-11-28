@@ -19,10 +19,12 @@ Todos os módulos abaixo ficam em `app/src/domain/`:
 | `modelos.ts` | Tipos explícitos de grupo, participante, sessão, presença, despesa, resumo e sugestão. |
 | `grupos.ts` | `criarGrupo`, `renomearGrupo`, `cadastrarParticipante`, `renomearParticipante`, `consultarParticipantes`, `obterParticipante`. |
 | `sessoes.ts` | `iniciarSessao`, `obterSessao`, `registrarEntrada`, `registrarSaida`, `encerrarSessao`, `consultarPresentes`. Validação cronológica compartilhada com despesas. |
-| `despesas.ts` | `sugerirConsumidores` e `registrarDespesa`, integradas ao motor de rateio existente. |
+| `despesas.ts` | `sugerirConsumidores` e `registrarDespesa`, integradas aos motores de rateio igualitário e percentual. |
 | `financeiro.ts` | `calcularResumoFinanceiro` calcula pago, consumo e saldo por participante; `sugerirAcertos` retorna propostas no mesmo grupo. |
 | `validacoes.ts` | Texto não vazio, instantes ISO completos e somas seguras de centavos. |
 | `rateio-igualitario.ts` | Motor existente, responsável pelas parcelas e validação de total e consumidores. |
+| `rateio-percentual.ts` | Motor exato por pontos-base e maiores restos, implementado na Issue #14. |
+| `rateio-despesa.ts` | Seleção de modalidade, cópia da configuração confirmada e validação da correspondência entre consumidores e pesos. |
 
 `Grupo` contém seus participantes, sessões e despesas. Cada sessão contém seus
 intervalos de presença. `grupoId` e `sessaoId` são derivados do contexto ao criar
@@ -55,8 +57,11 @@ const acertos = sugerirAcertos(grupo);
 
 `NovaDespesa` exige `id`, `sessaoId`, `descricao`, `valorCentavos`, `ocorridaEm`,
 `pagadorId` e `consumidoresIds`. O resultado guarda também `grupoId` e `parcelas`.
-Só existe rateio igualitário nesta entrega; não foi criada configuração artificial
-para selecionar um algoritmo que ainda não existe.
+Na Issue #14, `NovaDespesa` passou a aceitar `rateio` opcional: sua ausência
+mantém o comportamento igualitário das chamadas anteriores. Toda `Despesa`
+produzida pelo domínio ou restaurada dos dados locais contém `rateio` explícito,
+igualitário ou percentual. Consulte o [contrato de rateio](RATEIO_PERCENTUAL.md)
+para pesos, ordem, validação e compatibilidade com registros antigos.
 
 ## Decisões adotadas nesta entrega
 
@@ -108,8 +113,10 @@ para selecionar um algoritmo que ainda não existe.
 
 Essas decisões resolvem os pontos necessários da Issue #8. Edição retroativa,
 quitação registrada, moeda de exibição e política diferente de acertos exigem
-novas tarefas. Não há compensação entre grupos, dependentes, rateio percentual,
-SQLite, backend, autenticação ou telas completas.
+novas tarefas. A Issue #8 não incluiu compensação entre grupos, dependentes,
+rateio percentual, SQLite, backend, autenticação ou telas completas. As Issues
+#10 e #14 adicionaram persistência/interface e rateio percentual, respectivamente,
+preservando o núcleo isolado de React, Expo e SQLite.
 
 ## Testes e execução no Windows
 

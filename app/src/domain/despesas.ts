@@ -1,6 +1,6 @@
 import { obterParticipante } from './grupos.ts';
-import type { Despesa, Grupo } from './modelos.ts';
-import { ratearIgualmente } from './rateio-igualitario.ts';
+import type { Despesa, Grupo, RateioDespesa } from './modelos.ts';
+import { calcularRateioDespesa } from './rateio-despesa.ts';
 import { consultarPresentes, obterSessao, validarOperacaoNaSessao } from './sessoes.ts';
 import { normalizarInstante, somarCentavos, validarTexto } from './validacoes.ts';
 
@@ -12,6 +12,8 @@ export type NovaDespesa = Readonly<{
   ocorridaEm: string;
   pagadorId: string;
   consumidoresIds: readonly string[];
+  /** Omitir mantém as chamadas antigas como rateio igualitário. */
+  rateio?: RateioDespesa;
 }>;
 
 export function sugerirConsumidores(grupo: Grupo, sessaoId: string, ocorridaEm: string): readonly string[] {
@@ -27,8 +29,7 @@ export function registrarDespesa(grupo: Grupo, dados: NovaDespesa): Grupo {
   const ocorridaEm = normalizarInstante(dados.ocorridaEm);
   validarOperacaoNaSessao(grupo, sessao, ocorridaEm);
   obterParticipante(grupo, dados.pagadorId);
-  // O motor existente concentra a validação do valor e da lista de consumidores.
-  const parcelas = ratearIgualmente(dados.valorCentavos, dados.consumidoresIds);
+  const { rateio, parcelas } = calcularRateioDespesa(dados.valorCentavos, dados.consumidoresIds, dados.rateio);
   for (const parcela of parcelas) obterParticipante(grupo, parcela.participanteId);
   grupo.despesas.reduce((total, despesa) => somarCentavos(total, despesa.valorCentavos), dados.valorCentavos);
   const despesa: Despesa = Object.freeze({
@@ -40,6 +41,7 @@ export function registrarDespesa(grupo: Grupo, dados: NovaDespesa): Grupo {
     ocorridaEm,
     pagadorId: dados.pagadorId,
     consumidoresIds: Object.freeze([...dados.consumidoresIds]),
+    rateio,
     parcelas: Object.freeze(parcelas.map((parcela) => Object.freeze(parcela))),
   });
   return Object.freeze({ ...grupo, despesas: Object.freeze([...grupo.despesas, despesa]) });

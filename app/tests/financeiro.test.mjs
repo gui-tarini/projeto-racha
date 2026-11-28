@@ -3,7 +3,7 @@ import test from 'node:test';
 
 import { registrarDespesa } from '../src/domain/despesas.ts';
 import { calcularResumoFinanceiro, sugerirAcertos } from '../src/domain/financeiro.ts';
-import { criarContexto, dadosDespesa } from './fixtures/nucleo.mjs';
+import { criarContexto, dadosDespesa, dadosDespesaPercentual } from './fixtures/nucleo.mjs';
 
 function conferirLiquidacao(grupo) {
   const resumo = calcularResumoFinanceiro(grupo);
@@ -128,4 +128,57 @@ test('rejeita também overflow de dados financeiros recebidos externamente', () 
   const despesa = grupo.despesas[0];
   const inconsistente = { ...grupo, despesas: [despesa, { ...despesa, id: 'outra' }] };
   assert.throws(() => calcularResumoFinanceiro(inconsistente), /seguros/);
+});
+
+test('resume e propõe acertos de despesas igualitárias e percentuais no mesmo grupo', () => {
+  let grupo = registrarDespesa(criarContexto(), dadosDespesa());
+  grupo = registrarDespesa(grupo, dadosDespesaPercentual({ id: 'percentual', pagadorId: 'p4' }));
+  assert.deepEqual(calcularResumoFinanceiro(grupo), [
+    { participanteId: 'p1', pagoCentavos: 103, consumoCentavos: 0, saldoCentavos: 103 },
+    { participanteId: 'p2', pagoCentavos: 0, consumoCentavos: 85, saldoCentavos: -85 },
+    { participanteId: 'p3', pagoCentavos: 0, consumoCentavos: 84, saldoCentavos: -84 },
+    { participanteId: 'p4', pagoCentavos: 100, consumoCentavos: 34, saldoCentavos: 66 },
+  ]);
+  conferirLiquidacao(grupo);
+});
+
+test('resumo aceita despesas antigas sem rateio como igualitárias sem modificar a entrada', () => {
+  const grupo = registrarDespesa(criarContexto(), dadosDespesa());
+  const antigo = structuredClone(grupo);
+  delete antigo.despesas[0].rateio;
+  const antes = JSON.stringify(antigo);
+  assert.deepEqual(calcularResumoFinanceiro(antigo), calcularResumoFinanceiro(grupo));
+  conferirLiquidacao(antigo);
+  assert.equal(JSON.stringify(antigo), antes);
+});
+
+test('rejeita pesos ou parcelas percentuais adulterados, mesmo conservando o total', () => {
+  const grupo = registrarDespesa(criarContexto(), dadosDespesaPercentual());
+  for (const adulterar of [
+    (d) => { d.parcelas[0].valorCentavos++; d.parcelas[2].valorCentavos--; },
+    (d) => { d.parcelas.reverse(); },
+    (d) => { d.rateio.participantes.forEach((p, i) => { p.percentualPontosBase = [5000, 3000, 2000][i]; }); },
+    (d) => { d.rateio.participantes.reverse(); },
+    (d) => { d.consumidoresIds.reverse(); },
+    (d) => { d.rateio = { modalidade: 'igualitario' }; },
+    (d) => { d.rateio = { modalidade: 'desconhecida' }; },
+    (d) => { d.rateio = null; },
+    (d) => { delete d.rateio; },
+  ]) {
+    const copia = structuredClone(grupo);
+    adulterar(copia.despesas[0]);
+    const antes = JSON.stringify(copia);
+    assert.throws(() => calcularResumoFinanceiro(copia));
+    assert.throws(() => sugerirAcertos(copia));
+    assert.equal(JSON.stringify(copia), antes);
+  }
+});
+
+test('resumo percentual conserva centavos e liquida no limite seguro e no zero', () => {
+  for (const valorCentavos of [0, 1, 2, 100, Number.MAX_SAFE_INTEGER]) {
+    const grupo = registrarDespesa(criarContexto(), dadosDespesaPercentual({ valorCentavos }));
+    const resumo = calcularResumoFinanceiro(grupo);
+    assert.equal(resumo.reduce((total, item) => total + BigInt(item.consumoCentavos), 0n), BigInt(valorCentavos));
+    conferirLiquidacao(grupo);
+  }
 });

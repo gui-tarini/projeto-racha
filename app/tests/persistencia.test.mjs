@@ -68,7 +68,8 @@ test('migração é idempotente, transacional e recusa versões futuras', async 
   banco.execAsync = execOriginal;
   await criarRepositorioGrupos(banco);
   await criarRepositorioGrupos(banco);
-  await banco.execAsync('PRAGMA user_version = 2');
+  assert.equal((await banco.getAllAsync('PRAGMA user_version'))[0].user_version, 2);
+  await banco.execAsync('PRAGMA user_version = 3');
   await assert.rejects(criarRepositorioGrupos(banco), /mais recente/);
 });
 

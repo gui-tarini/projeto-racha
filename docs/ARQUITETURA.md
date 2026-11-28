@@ -11,6 +11,12 @@ Contratos e decisões: [Núcleo modular](NUCLEO_MODULAR.md).
 repositório SQLite local. Esquema e decisões: [Persistência local](PERSISTENCIA_LOCAL.md).
 A separação do monólito modular foi preservada.
 
+**Incremento da Issue #14 (fase 2):** despesas identificam rateio igualitário ou
+percentual. Registro, validação financeira e restauração usam a mesma seleção
+de motor. O SQLite avança para a versão 2 sem mudar tabelas ou reescrever dados
+antigos. Contrato e compatibilidade: [Rateio percentual](RATEIO_PERCENTUAL.md).
+As telas continuam registrando somente rateio igualitário nesta fase.
+
 ## 1. Contexto e decisões
 
 O Racha é um aplicativo mobile para divisão de despesas de grupos, viagens, moradias e sessões temporais, com cálculo de saldos e propostas de acerto.

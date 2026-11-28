@@ -17,17 +17,21 @@ export interface BancoLocal {
 
 export async function criarRepositorioGrupos(banco: BancoLocal): Promise<RepositorioGrupos> {
   const [metadados] = await banco.getAllAsync<{ user_version: number }>('PRAGMA user_version');
-  if (metadados.user_version > 1) throw new Error('Banco de uma versão mais recente do aplicativo.');
-  if (metadados.user_version === 0) {
+  if (metadados.user_version > 2) throw new Error('Banco de uma versão mais recente do aplicativo.');
+  if (metadados.user_version < 2) {
     await banco.withTransactionAsync(async () => {
-      await banco.execAsync(`
-        CREATE TABLE grupos (
-          id TEXT PRIMARY KEY NOT NULL,
-          versao INTEGER NOT NULL CHECK (versao > 0),
-          conteudo TEXT NOT NULL CHECK (json_valid(conteudo))
-        );
-        PRAGMA user_version = 1;
-      `);
+      if (metadados.user_version === 0) {
+        await banco.execAsync(`
+          CREATE TABLE grupos (
+            id TEXT PRIMARY KEY NOT NULL,
+            versao INTEGER NOT NULL CHECK (versao > 0),
+            conteudo TEXT NOT NULL CHECK (json_valid(conteudo))
+          );
+        `);
+      }
+      // V2 protege o JSON percentual contra leitores antigos. A tabela e seus
+      // registros permanecem intactos; despesas v1 são interpretadas na leitura.
+      await banco.execAsync('PRAGMA user_version = 2');
     });
   }
   return {
