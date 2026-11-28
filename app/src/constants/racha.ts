@@ -1,3 +1,4 @@
+// Tokens puros: não importe React Native aqui (os testes em Node leem este arquivo).
 export const color = {
   action: '#3022D8',
   highlight: '#E7FA70',
@@ -11,10 +12,16 @@ export const color = {
   positiveBackground: '#E3F6EB',
   negative: '#941D45',
   negativeBackground: '#FCE9EF',
+  /** Delimita controles interativos (contraste mínimo de 3:1 sobre `surface`/`background`). */
+  outline: '#766F87',
+  /** Fundo de avatar e gravuras. */
+  lilac: '#BEB6FF',
+  /** Fundo de avatar e contexto. */
+  peach: '#FFD7C2',
 };
 
 export const space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32 };
-export const radius = { field: 12, button: 14, card: 18 };
+export const radius = { field: 12, button: 14, card: 18, receipt: 8 };
 export const touchTarget = 44;
 
 export const layout = {
