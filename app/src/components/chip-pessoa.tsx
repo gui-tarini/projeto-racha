@@ -1,6 +1,7 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Avatar } from '@/components/avatar';
+import { SeloAcompanhante, textoAcompanhantes } from '@/components/selo-acompanhante';
 import { comanda } from '@/constants/comanda';
 import { color, radius, space, typography } from '@/constants/racha';
 
@@ -9,12 +10,13 @@ import { color, radius, space, typography } from '@/constants/racha';
  * contexto, seleção ou presença. Presença e seleção são informações separadas:
  * estar presente não comprova consumo.
  *
- * `dependente` é só um sinal visual discreto (anel tracejado + "Acompanhante");
+ * `dependente` (avatar "+1") e `acompanhantes` (selo "+1 acomp.") são só sinais;
  * a atribuição do custo a um responsável ainda não existe no domínio.
  */
-export function ChipPessoa({ nome, dependente = false, selecionavel = false, unica = false, selecionado = false, presente, acao, grade = false, desabilitado = false, onPress }: {
+export function ChipPessoa({ nome, dependente = false, acompanhantes = 0, selecionavel = false, unica = false, selecionado = false, presente, acao, grade = false, desabilitado = false, onPress }: {
   nome: string;
   dependente?: boolean;
+  acompanhantes?: number;
   /** Chip de seleção (checkbox), como em "Quem consumiu?". */
   selecionavel?: boolean;
   /** Só uma pessoa pode ser marcada (radio), como em "Quem pagou?". */
@@ -32,15 +34,18 @@ export function ChipPessoa({ nome, dependente = false, selecionavel = false, uni
 }) {
   const marcado = selecionavel && selecionado;
   const presenca = presente === undefined ? null : presente ? 'Presente' : 'Ausente';
+  const marcaPresenca = presente ? '●' : '○';
   // Com checkbox à direita, a presença desce para baixo do nome.
-  const detalhe = [dependente ? 'Acompanhante' : null, selecionavel ? presenca : null, grade && presenca ? `${presente ? '●' : '○'} ${presenca}` : null].filter(Boolean).join(' · ');
-  const descricao = [nome, dependente ? 'acompanhante' : null, presenca?.toLowerCase(), acao?.toLowerCase()].filter(Boolean).join(', ');
+  const detalhe = presenca && (selecionavel || grade) ? `${marcaPresenca} ${presenca}` : null;
+  const sinal = acompanhantes > 0 ? textoAcompanhantes(acompanhantes) : null;
+  const descricao = [nome, sinal, presenca?.toLowerCase(), acao?.toLowerCase()].filter(Boolean).join(', ');
 
   const conteudo = <View style={[estilos.chip, marcado && estilos.chipSelecionado, grade && estilos.chipGrade, grade && presente && estilos.seloPresente, desabilitado && estilos.desabilitado]}>
     <Avatar nome={nome} dependente={dependente} />
     <View style={estilos.identificacao}>
       <Text style={estilos.nome}>{nome}</Text>
-      {detalhe ? <Text style={[estilos.detalhe, grade && presente && estilos.textoPresente]}>{detalhe}</Text> : null}
+      {detalhe ? <Text style={[estilos.detalhe, presente && estilos.textoPresente]}>{detalhe}</Text> : null}
+      <SeloAcompanhante quantidade={acompanhantes} />
       {acao && !grade ? <Text style={estilos.acao}>{acao}</Text> : null}
     </View>
     {selecionavel
@@ -49,7 +54,7 @@ export function ChipPessoa({ nome, dependente = false, selecionavel = false, uni
       </View>
       : presenca && !grade
         ? <View style={[estilos.selo, presente && estilos.seloPresente]}>
-          <Text style={[estilos.detalhe, presente && estilos.textoPresente]}>{presente ? '● ' : '○ '}{presenca}</Text>
+          <Text style={[estilos.detalhe, presente && estilos.textoPresente]}>{marcaPresenca} {presenca}</Text>
         </View>
         : null}
   </View>;

@@ -6,6 +6,7 @@ import { useReducedMotion } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Avatar } from '@/components/avatar';
+import { SeloAcompanhante, textoAcompanhantes } from '@/components/selo-acompanhante';
 import { ValorDinheiro } from '@/components/valor-dinheiro';
 import { useGrupos } from '@/features/grupos-contexto';
 
@@ -35,16 +36,20 @@ export function LinhaValor({ titulo, centavos, leitura = titulo }: {
   </View>;
 }
 
-export function Saldo({ participante, centavos }: { participante: string; centavos: number }) {
+export function Saldo({ participante, centavos, dependente = false, acompanhantes = 0 }: {
+  participante: string; centavos: number; dependente?: boolean; acompanhantes?: number;
+}) {
   const positivo = centavos > 0;
   const negativo = centavos < 0;
   const cor = positivo ? cores.receber : negativo ? cores.erro : cores.secundario;
   const situacao = positivo ? 'A receber' : negativo ? 'A pagar' : 'Saldo zerado';
-  return <View accessible accessibilityLabel={`${participante}: ${situacao.toLowerCase()}, ${formatarCentavos(Math.abs(centavos))}`}
+  const nome = acompanhantes > 0 ? `${participante}, ${textoAcompanhantes(acompanhantes)}` : participante;
+  return <View accessible accessibilityLabel={`${nome}: ${situacao.toLowerCase()}, ${formatarCentavos(Math.abs(centavos))}`}
     style={estilos.saldo}>
-    <Avatar nome={participante} />
+    <Avatar nome={participante} dependente={dependente} />
     <View style={estilos.identificacaoSaldo}>
       <Text style={estilos.nomeSaldo}>{participante}</Text>
+      <SeloAcompanhante quantidade={acompanhantes} />
       <Text style={[estilos.rotulo, { color: cor }]}>{situacao}</Text>
     </View>
     <ValorDinheiro centavos={Math.abs(centavos)} cor={cor} style={estilos.aDireita} />
@@ -71,14 +76,16 @@ export function Texto({ children }: { children: ReactNode }) { return <Text styl
 /** Título de um bloco solto na página. */
 export function TituloLista({ children }: { children: ReactNode }) { return <Text accessibilityRole="header" style={estilos.tituloLista}>{children}</Text>; }
 
-export function Campo({ rotulo, prefixo, onFocus, onBlur, ...props }: TextInputProps & {
+export function Campo({ rotulo, prefixo, manterEditavel = false, onFocus, onBlur, ...props }: TextInputProps & {
   rotulo: string;
   /** Texto fixo antes do valor (ex.: "R$"). Deixa o campo grande, só com a linha de baixo. */
   prefixo?: string;
+  /** Não bloqueia enquanto grava: no iOS, bloquear fecharia o teclado entre um nome e outro. */
+  manterEditavel?: boolean;
 }) {
   const { salvando } = useGrupos();
   const [focado, setFocado] = useState(false);
-  const entrada = <TextInput {...props} accessibilityLabel={rotulo} editable={!salvando && props.editable !== false}
+  const entrada = <TextInput {...props} accessibilityLabel={rotulo} editable={(manterEditavel || !salvando) && props.editable !== false}
     onFocus={(evento) => { setFocado(true); onFocus?.(evento); }} onBlur={(evento) => { setFocado(false); onBlur?.(evento); }}
     placeholderTextColor={cores.secundario}
     style={[prefixo ? estilos.entradaValor : [estilos.campo, focado && estilos.campoFocado], props.style]} />;
@@ -89,13 +96,13 @@ export function Campo({ rotulo, prefixo, onFocus, onBlur, ...props }: TextInputP
   </View>;
 }
 
-export function Botao({ titulo, onPress, desabilitado = false, secundario = false }: {
-  titulo: string; onPress: () => void; desabilitado?: boolean; secundario?: boolean;
+export function Botao({ titulo, onPress, desabilitado = false, secundario = false, manterTeclado = false }: {
+  titulo: string; onPress: () => void; desabilitado?: boolean; secundario?: boolean; manterTeclado?: boolean;
 }) {
   const { salvando } = useGrupos();
   const bloqueado = salvando || desabilitado;
   return <Pressable accessibilityRole="button" accessibilityLabel={titulo} accessibilityState={{ disabled: bloqueado }} disabled={bloqueado}
-    onPress={() => { Keyboard.dismiss(); onPress(); }} style={({ pressed }) => [estilos.botao, secundario && estilos.botaoSecundario, pressed && estilos.pressionado, bloqueado && estilos.bloqueado]}>
+    onPress={() => { if (!manterTeclado) Keyboard.dismiss(); onPress(); }} style={({ pressed }) => [estilos.botao, secundario && estilos.botaoSecundario, pressed && estilos.pressionado, bloqueado && estilos.bloqueado]}>
     <Text style={[estilos.botaoTexto, secundario && { color: cores.destaque }]}>{titulo}</Text>
   </Pressable>;
 }

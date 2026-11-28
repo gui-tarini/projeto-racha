@@ -7,6 +7,7 @@ import { ComandaExpansivel } from '@/components/comanda-expansivel';
 import { SuperficieComanda } from '@/components/comanda-superficie';
 import { ListaDespesas } from '@/components/lista-despesas';
 import { Botao, EstadoDados, Feedback, Pagina, Saldo, Texto, Titulo, TituloLista } from '@/components/mobile';
+import { sinaisDePessoa } from '@/components/pessoas';
 import { TotalComanda } from '@/components/total-comanda';
 import { space } from '@/constants/racha';
 import { calcularResumoFinanceiro } from '@/domain/financeiro';
@@ -35,9 +36,9 @@ function Presenca({ grupo, sessao, presentes }: { grupo: Grupo; sessao: Sessao; 
     <TituloLista>Quem tá agora: {presentes.size} de {grupo.participantes.length}</TituloLista>
     {grupo.participantes.length === 0 ? <Texto>Volte ao grupo para cadastrar a galera.</Texto>
       : <>
-        <Texto>Chegou ou foi embora? Toque no nome.</Texto>
+        <Texto>Toque para marcar chegada ou saída.</Texto>
         <View style={estilos.grade}>{grupo.participantes.map((p) => <View key={p.id} style={ampliado ? estilos.linhaInteira : estilos.coluna}>
-          <ChipPessoa grade nome={p.nome} presente={presentes.has(p.id)}
+          <ChipPessoa grade nome={p.nome} {...sinaisDePessoa(grupo.participantes, p)} presente={presentes.has(p.id)}
             acao={presentes.has(p.id) ? 'Registrar saída' : 'Registrar entrada'}
             desabilitado={salvando || acao.executando} onPress={() => alternar(p.id)} />
         </View>)}</View>
@@ -46,16 +47,15 @@ function Presenca({ grupo, sessao, presentes }: { grupo: Grupo; sessao: Sessao; 
   </View>;
 }
 
-function Encerramento({ grupo, sessao, presentes }: { grupo: Grupo; sessao: Sessao; presentes: number }) {
+function Encerramento({ grupo, sessao, presentes }: { grupo: Grupo; sessao: Sessao; presentes: ReadonlySet<string> }) {
   const { atualizar } = useGrupos();
   const acao = useAcao();
+  const faltaSair = grupo.participantes.filter((p) => presentes.has(p.id)).map((p) => p.nome);
   return <View style={estilos.bloco}>
     <TituloLista>Fim do rolê?</TituloLista>
-    <Texto>{presentes > 0
-      ? `Antes de encerrar, registre a saída de ${contar(presentes, 'pessoa', 'pessoas')}.`
-      : 'Encerrar mantém o histórico e as despesas.'}</Texto>
+    <Texto>{faltaSair.length > 0 ? `Falta marcar saída: ${faltaSair.join(', ')}.` : 'O histórico e as despesas ficam salvos.'}</Texto>
     <Feedback {...acao} />
-    <Botao titulo="Encerrar sessão" secundario desabilitado={presentes > 0 || acao.executando}
+    <Botao titulo="Encerrar sessão" secundario desabilitado={presentes.size > 0 || acao.executando}
       onPress={() => void acao.executar(() => atualizar(grupo.id, (g) => encerrarSessao(g, sessao.id, new Date().toISOString())), 'Sessão encerrada e salva.')} />
   </View>;
 }
@@ -65,7 +65,8 @@ function DetalhesSessao({ grupo, sessao }: { grupo: Grupo; sessao: Sessao }) {
   const despesas = grupo.despesas.filter((item) => item.sessaoId === sessao.id);
   const resumo = calcularResumoFinanceiro({ ...grupo, despesas });
   const total = despesas.reduce((soma, item) => somarCentavos(soma, item.valorCentavos), 0);
-  const nome = (id: string) => grupo.participantes.find((p) => p.id === id)!.nome;
+  const pessoa = (id: string) => grupo.participantes.find((p) => p.id === id)!;
+  const nome = (id: string) => pessoa(id).nome;
   let presentes: Set<string>;
   try {
     presentes = new Set(consultarPresentes(grupo, sessao.id, sessao.fimEm ?? new Date().toISOString()).map((p) => p.id));
@@ -90,7 +91,7 @@ function DetalhesSessao({ grupo, sessao }: { grupo: Grupo; sessao: Sessao }) {
       <TituloLista>Saldos nesta sessão</TituloLista>
       <SuperficieComanda>
         {resumo.map((item) => <Saldo key={item.participanteId}
-          participante={nome(item.participanteId)} centavos={item.saldoCentavos} />)}
+          participante={nome(item.participanteId)} {...sinaisDePessoa(grupo.participantes, pessoa(item.participanteId))} centavos={item.saldoCentavos} />)}
       </SuperficieComanda>
       <Texto>Só desta sessão. Os acertos somam todas as sessões do grupo.</Texto>
     </View> : null}
@@ -99,7 +100,7 @@ function DetalhesSessao({ grupo, sessao }: { grupo: Grupo; sessao: Sessao }) {
         : sessao.presencas.map((p, indice) => <Texto key={indice}>{nome(p.participanteId)}{'\n'}
           Entrada: {formatarInstante(p.entradaEm)}{'\n'}Saída: {p.saidaEm ? formatarInstante(p.saidaEm) : 'Ainda presente'}</Texto>)}
     </ComandaExpansivel>
-    {aberta ? <Encerramento grupo={grupo} sessao={sessao} presentes={presentes.size} /> : null}
+    {aberta ? <Encerramento grupo={grupo} sessao={sessao} presentes={presentes} /> : null}
   </Pagina>;
 }
 

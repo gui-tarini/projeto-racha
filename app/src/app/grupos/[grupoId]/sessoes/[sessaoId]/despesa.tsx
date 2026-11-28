@@ -5,8 +5,10 @@ import { StyleSheet, View } from 'react-native';
 import { CabecalhoComanda } from '@/components/cabecalho-comanda';
 import { ChipPessoa } from '@/components/chip-pessoa';
 import { SuperficieComanda } from '@/components/comanda-superficie';
+import { LinhaPessoa } from '@/components/linha-pessoa';
 import { LinhaPicotada } from '@/components/linha-picotada';
-import { Botao, Campo, EstadoDados, Feedback, LinhaValor, Pagina, Texto, TituloLista } from '@/components/mobile';
+import { Botao, Campo, EstadoDados, Feedback, Pagina, Texto, TituloLista } from '@/components/mobile';
+import { sinaisDePessoa } from '@/components/pessoas';
 import { space } from '@/constants/racha';
 import { registrarDespesa, sugerirConsumidores } from '@/domain/despesas';
 import type { Grupo, Sessao } from '@/domain/modelos';
@@ -17,21 +19,28 @@ import { useAcao } from '@/features/use-acao';
 import { reaisParaCentavos } from '@/features/valores';
 
 /** Mostra a divisão antes de salvar. As parcelas vêm do mesmo rateio do domínio. */
-function PreviaRateio({ grupo, valor, consumidores }: { grupo: Grupo; valor: string; consumidores: readonly string[] }) {
+function PreviaRateio({ grupo, valor, pagadorId, consumidores }: {
+  grupo: Grupo; valor: string; pagadorId: string; consumidores: readonly string[];
+}) {
   let parcelas: ReturnType<typeof ratearIgualmente> | null = null;
   try {
     parcelas = ratearIgualmente(reaisParaCentavos(valor), consumidores);
   } catch {
     // Valor incompleto ou ninguém marcado: os erros aparecem ao tentar salvar.
   }
+  const pessoa = (id: string) => grupo.participantes.find((p) => p.id === id)!;
+  const fora = grupo.participantes.filter((p) => !consumidores.includes(p.id)).map((p) => p.nome);
+  const sobrouCentavo = parcelas?.some((parcela) => parcela.valorCentavos !== parcelas[0].valorCentavos);
   return <SuperficieComanda>
     <TituloLista>Como fica o racha</TituloLista>
-    <Texto>{consumidores.length} {consumidores.length === 1 ? 'pessoa marcada' : 'pessoas marcadas'} · divisão igual</Texto>
+    <Texto>{pagadorId ? `${pessoa(pagadorId).nome} pagou` : 'Falta quem pagou'} · {consumidores.length > 0 ? `divide por ${consumidores.length}` : 'ninguém marcado'}</Texto>
     <LinhaPicotada />
-    {parcelas ? parcelas.map((parcela) => <LinhaValor key={parcela.participanteId}
-      titulo={grupo.participantes.find((p) => p.id === parcela.participanteId)!.nome} centavos={parcela.valorCentavos} />)
-      : <Texto>Digite o valor e marque quem consumiu para ver cada parte.</Texto>}
-    <Texto>Se sobrar centavo, vale a ordem em que as pessoas foram marcadas.</Texto>
+    {parcelas ? parcelas.map((parcela) => <LinhaPessoa key={parcela.participanteId}
+      nome={pessoa(parcela.participanteId).nome} {...sinaisDePessoa(grupo.participantes, pessoa(parcela.participanteId))}
+      centavos={parcela.valorCentavos} />)
+      : <Texto>Informe o valor e marque quem consumiu.</Texto>}
+    {fora.length > 0 ? <><LinhaPicotada /><Texto>Fora desta conta: {fora.join(', ')}</Texto></> : null}
+    {sobrouCentavo ? <Texto>Centavo que sobra segue a ordem de marcação.</Texto> : null}
   </SuperficieComanda>;
 }
 
@@ -83,13 +92,13 @@ function FormularioDespesa({ grupo, sessao, sugestaoInicial }: { grupo: Grupo; s
       <Campo rotulo="Valor total em reais" prefixo="R$" value={valor} onChangeText={(texto) => { setValor(texto); setErroValor(null); }}
         keyboardType="decimal-pad" placeholder="0,00" />
       <Feedback erro={erroValor} />
-      <Texto>Centavos com vírgula ou ponto, sem separador de milhar.</Texto>
+      <Texto>Ex.: 100 ou 100,50 (sem ponto de milhar)</Texto>
     </View>
     <View style={estilos.bloco}>
       <TituloLista>Quem pagou?</TituloLista>
       <View accessibilityRole="radiogroup" style={estilos.pagadores}>
         {grupo.participantes.map((p) => <View key={p.id} style={estilos.pagador}>
-          <ChipPessoa nome={p.nome} selecionavel unica selecionado={pagadorId === p.id} desabilitado={salvando}
+          <ChipPessoa nome={p.nome} {...sinaisDePessoa(grupo.participantes, p)} selecionavel unica selecionado={pagadorId === p.id} desabilitado={salvando}
             onPress={() => setPagadorId(p.id)} />
         </View>)}
       </View>
@@ -97,14 +106,13 @@ function FormularioDespesa({ grupo, sessao, sugestaoInicial }: { grupo: Grupo; s
     </View>
     <View style={estilos.bloco}>
       <TituloLista>Quem consumiu?</TituloLista>
-      <Texto>Quem está presente já vem marcado. Ajuste: estar lá não quer dizer que consumiu, e quem pagou pode ficar de fora.</Texto>
-      {grupo.participantes.map((p) => <ChipPessoa key={p.id} nome={p.nome} selecionavel presente={sugestaoInicial.includes(p.id)}
+      <Texto>Presentes já vêm marcados. Desmarque quem não consumiu.</Texto>
+      {grupo.participantes.map((p) => <ChipPessoa key={p.id} nome={p.nome} {...sinaisDePessoa(grupo.participantes, p)} selecionavel presente={sugestaoInicial.includes(p.id)}
         selecionado={consumidores.includes(p.id)} desabilitado={salvando} onPress={() => setConsumidores((ids) =>
           ids.includes(p.id) ? ids.filter((id) => id !== p.id) : [...ids, p.id])} />)}
       {tentouSalvar && consumidores.length === 0 && <Feedback erro="Selecione pelo menos um consumidor." />}
-      <Texto>Veio com acompanhante? Marque cada pessoa; cada uma fica com a própria parte.</Texto>
     </View>
-    <PreviaRateio grupo={grupo} valor={valor} consumidores={consumidores} />
+    <PreviaRateio grupo={grupo} valor={valor} pagadorId={pagadorId} consumidores={consumidores} />
   </Pagina>;
 }
 

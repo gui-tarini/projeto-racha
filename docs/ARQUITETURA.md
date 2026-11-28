@@ -84,6 +84,12 @@ Não mover arquivos do template sem motivo. `domain/` foi criado na Issue #2;
 - **Parcela**: valor atribuído a cada participante daquela despesa.
 - **Saldo**: pagamentos efetuados menos parcelas atribuídas, considerando quitações registradas quando esse recurso existir.
 
+**Acompanhante na interface (sem dependência financeira):** o atalho "+1 acompanhante"
+cadastra um participante comum chamado "Acompanhante de Fulano", com parcela e saldo
+próprios. O sinal "+1 acomp." é reconhecido apenas pelo nome
+(`app/src/components/pessoas.ts`); renomear desfaz o sinal e homônimos não são ligados.
+Não implementa o RF-10.
+
 Um dependente futuro será associado a um responsável pelo custo. A regra exata de representação de ambos no saldo será detalhada antes da implementação.
 
 ## 5. Regras críticas
