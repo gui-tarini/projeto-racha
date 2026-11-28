@@ -23,6 +23,7 @@ test('modo exato conserva integralmente os valores e apresenta diferença zero',
     valorExatoCentavos: item.valorCentavos,
     valorRecomendadoCentavos: item.valorCentavos,
     diferencaPendenteCentavos: 0,
+    excedenteSugeridoCentavos: 0,
     modalidade: 'exato',
   })));
 });
@@ -37,29 +38,40 @@ test('modo leve sugere R$ 33,00 para R$ 33,33 e explicita os 33 centavos pendent
   assert.deepEqual(sugerirPagamentosFlexiveis([transferencia(3333)], 'leve'), [{
     grupoId: 'grupo', deParticipanteId: 'ana', paraParticipanteId: 'bruno',
     valorExatoCentavos: 3333, valorRecomendadoCentavos: 3300,
-    diferencaPendenteCentavos: 33, modalidade: 'leve',
+    diferencaPendenteCentavos: 33, excedenteSugeridoCentavos: 0, modalidade: 'leve',
   }]);
 });
 
-test('arredonda sempre para baixo, inclusive com 99 centavos de diferença', () => {
-  for (const [exato, recomendado, pendente] of [
-    [101, 100, 1], [199, 100, 99], [201, 200, 1],
-    [3301, 3300, 1], [3399, 3300, 99], [19999, 19900, 99],
+test('arredonda ao real mais próximo; a partir de 50 centavos sobe', () => {
+  for (const [exato, recomendado, pendente, excedente] of [
+    [101, 100, 1, 0], [149, 100, 49, 0],
+    [150, 200, 0, 50], [199, 200, 0, 1],
+    [3301, 3300, 1, 0], [3349, 3300, 49, 0],
+    [3350, 3400, 0, 50], [3399, 3400, 0, 1],
+    [19999, 20000, 0, 1],
   ]) {
     const [sugestao] = sugerirPagamentosFlexiveis([transferencia(exato)], 'leve');
     assert.equal(sugestao.valorRecomendadoCentavos, recomendado);
     assert.equal(sugestao.diferencaPendenteCentavos, pendente);
+    assert.equal(sugestao.excedenteSugeridoCentavos, excedente);
     assert.equal(sugestao.modalidade, 'leve');
   }
 });
 
-test('mantém todas as dívidas positivas inferiores a um real sem sugerir zero', () => {
-  for (let exato = 1; exato < 100; exato++) {
+test('dívidas abaixo de R$ 0,50 permanecem exatas para não sugerir zero', () => {
+  for (let exato = 1; exato < 50; exato++) {
     const [sugestao] = sugerirPagamentosFlexiveis([transferencia(exato)], 'leve');
-    assert.equal(sugestao.valorExatoCentavos, exato);
     assert.equal(sugestao.valorRecomendadoCentavos, exato);
     assert.equal(sugestao.diferencaPendenteCentavos, 0);
-    assert.equal(sugestao.modalidade, 'leve');
+    assert.equal(sugestao.excedenteSugeridoCentavos, 0);
+  }
+});
+test('dívidas de R$ 0,50 a R$ 0,99 sugerem R$ 1,00 e mostram excedente', () => {
+  for (let exato = 50; exato < 100; exato++) {
+    const [sugestao] = sugerirPagamentosFlexiveis([transferencia(exato)], 'leve');
+    assert.equal(sugestao.valorRecomendadoCentavos, 100);
+    assert.equal(sugestao.diferencaPendenteCentavos, 0);
+    assert.equal(sugestao.excedenteSugeridoCentavos, 100 - exato);
   }
 });
 
@@ -68,6 +80,7 @@ test('mantém valores em reais inteiros e a modalidade selecionada', () => {
     const [sugestao] = sugerirPagamentosFlexiveis([transferencia(valor)], 'leve');
     assert.equal(sugestao.valorRecomendadoCentavos, valor);
     assert.equal(sugestao.diferencaPendenteCentavos, 0);
+    assert.equal(sugestao.excedenteSugeridoCentavos, 0);
     assert.equal(sugestao.modalidade, 'leve');
   }
 });
@@ -87,26 +100,30 @@ test('preserva ordem, direção e grupo de várias transferências sem agregar o
     assert.equal(item.paraParticipanteId, entrada[indice].paraParticipanteId);
     assert.equal(item.valorExatoCentavos, entrada[indice].valorCentavos);
   });
-  assert.deepEqual(resultado.map((item) => item.valorRecomendadoCentavos), [3300, 200, 1, 100]);
-  assert.deepEqual(resultado.map((item) => item.diferencaPendenteCentavos), [33, 99, 0, 1]);
+  assert.deepEqual(resultado.map((item) => item.valorRecomendadoCentavos), [3300, 300, 1, 100]);
+  assert.deepEqual(resultado.map((item) => item.diferencaPendenteCentavos), [33, 0, 0, 1]);
+  assert.deepEqual(resultado.map((item) => item.excedenteSugeridoCentavos), [0, 1, 0, 0]);
 });
 
-test('soma das diferenças coincide com exatos menos recomendados, sem perdão implícito', () => {
+test('soma separadamente diferenças pendentes e excedentes sem alterar o valor exato', () => {
   const entrada = [3333, 199, 101, 99].map((valor) => transferencia(valor));
   const resultado = sugerirPagamentosFlexiveis(entrada, 'leve');
   const totalExato = resultado.reduce((soma, item) => soma + BigInt(item.valorExatoCentavos), 0n);
   const totalRecomendado = resultado.reduce((soma, item) => soma + BigInt(item.valorRecomendadoCentavos), 0n);
   const totalPendente = resultado.reduce((soma, item) => soma + BigInt(item.diferencaPendenteCentavos), 0n);
-  assert.equal(totalPendente, 133n);
-  assert.equal(totalExato, totalRecomendado + totalPendente);
+  const totalExcedente = resultado.reduce((soma, item) => soma + BigInt(item.excedenteSugeridoCentavos), 0n);
+  assert.equal(totalPendente, 34n);
+  assert.equal(totalExcedente, 2n);
+  assert.equal(totalExato + totalExcedente, totalRecomendado + totalPendente);
 });
 
 test('usa aritmética exata no limite dos inteiros seguros', () => {
   const [sugestao] = sugerirPagamentosFlexiveis([transferencia(Number.MAX_SAFE_INTEGER)], 'leve');
   assert.equal(sugestao.valorExatoCentavos, 9007199254740991);
-  assert.equal(sugestao.valorRecomendadoCentavos, 9007199254740900);
-  assert.equal(sugestao.diferencaPendenteCentavos, 91);
-  assert.equal(BigInt(sugestao.valorRecomendadoCentavos) + BigInt(sugestao.diferencaPendenteCentavos), BigInt(Number.MAX_SAFE_INTEGER));
+  assert.equal(sugestao.valorRecomendadoCentavos, Number.MAX_SAFE_INTEGER);
+  assert.equal(sugestao.diferencaPendenteCentavos, 0);
+  assert.equal(sugestao.excedenteSugeridoCentavos, 0);
+  assert.equal(BigInt(sugestao.valorRecomendadoCentavos), BigInt(Number.MAX_SAFE_INTEGER));
 });
 
 test('avalia cada transferência sem somas intermediárias que poderiam exceder o limite seguro', () => {
@@ -114,13 +131,14 @@ test('avalia cada transferência sem somas intermediárias que poderiam exceder 
     transferencia(Number.MAX_SAFE_INTEGER),
     transferencia(Number.MAX_SAFE_INTEGER, { grupoId: 'outro' }),
   ], 'leve');
-  assert.deepEqual(resultado.map((item) => item.diferencaPendenteCentavos), [91, 91]);
+  assert.deepEqual(resultado.map((item) => item.diferencaPendenteCentavos), [0, 0]);
+  assert.deepEqual(resultado.map((item) => item.excedenteSugeridoCentavos), [0, 0]);
   const exatos = resultado.reduce((soma, item) => soma + BigInt(item.valorExatoCentavos), 0n);
   const recomendados = resultado.reduce((soma, item) => soma + BigInt(item.valorRecomendadoCentavos), 0n);
-  assert.equal(exatos - recomendados, 182n);
+  assert.equal(exatos, recomendados);
 });
 
-test('conserva cada valor e respeita limites em milhares de valores e perto do máximo seguro', () => {
+test('respeita conservação e limites em milhares de valores e perto do máximo seguro', () => {
   const valores = Array.from({ length: 10000 }, (_, indice) => indice + 1);
   for (let distancia = 0; distancia <= 200; distancia++) valores.push(Number.MAX_SAFE_INTEGER - distancia);
   const entrada = valores.map((valor) => transferencia(valor));
@@ -130,12 +148,15 @@ test('conserva cada valor e respeita limites em milhares de valores e perto do m
       assert.equal(item.valorExatoCentavos, exato);
       assert.ok(Number.isSafeInteger(item.valorRecomendadoCentavos));
       assert.ok(Number.isSafeInteger(item.diferencaPendenteCentavos));
-      assert.ok(item.valorRecomendadoCentavos > 0 && item.valorRecomendadoCentavos <= exato);
-      assert.ok(item.diferencaPendenteCentavos >= 0 && item.diferencaPendenteCentavos < 100);
-      assert.equal(BigInt(item.valorRecomendadoCentavos) + BigInt(item.diferencaPendenteCentavos), BigInt(exato));
-      if (modalidade === 'exato' || exato < 100) {
+      assert.ok(Number.isSafeInteger(item.excedenteSugeridoCentavos));
+      assert.ok(item.valorRecomendadoCentavos > 0);
+      assert.ok(item.diferencaPendenteCentavos >= 0 && item.diferencaPendenteCentavos < 50);
+      assert.ok(item.excedenteSugeridoCentavos >= 0 && item.excedenteSugeridoCentavos <= 50);
+      assert.equal(BigInt(item.valorRecomendadoCentavos) + BigInt(item.diferencaPendenteCentavos),
+        BigInt(exato) + BigInt(item.excedenteSugeridoCentavos));
+      if (modalidade === 'exato' || exato < 50) {
         assert.equal(item.valorRecomendadoCentavos, exato);
-      } else {
+      } else if (item.valorRecomendadoCentavos !== exato) {
         assert.equal(item.valorRecomendadoCentavos % 100, 0);
       }
     });
@@ -204,6 +225,7 @@ test('R$ 100 entre três pessoas mantém parcelas, saldos e sugestões financeir
   assert.deepEqual(leves.map((item) => item.valorRecomendadoCentavos), [3300, 3300]);
   assert.deepEqual(leves.map((item) => item.diferencaPendenteCentavos), [33, 33]);
   assert.equal(leves.reduce((soma, item) => soma + item.diferencaPendenteCentavos, 0), 66);
+  assert.equal(leves.reduce((soma, item) => soma + item.excedenteSugeridoCentavos, 0), 0);
   assert.deepEqual(exatas, copiaExatas);
   assert.deepEqual(sugerirAcertos(grupo), exatas);
   assert.deepEqual(calcularResumoFinanceiro(grupo), resumo);
