@@ -56,12 +56,16 @@ export function Saldo({ participante, centavos, acompanhantes = 0 }: {
   </View>;
 }
 
-export function Pagina({ children, acaoPrincipal }: { children: ReactNode; acaoPrincipal?: ReactNode }) {
+export function Pagina({ children, acaoPrincipal, semCabecalho = false }: {
+  children: ReactNode; acaoPrincipal?: ReactNode;
+  /** Tela sem barra de navegação: a própria página respeita a área segura do topo. */
+  semCabecalho?: boolean;
+}) {
   const { salvando } = useGrupos();
   const alturaCabecalho = useHeaderHeight();
   const semMovimento = useReducedMotion();
-  return <SafeAreaView style={estilos.pagina} edges={['bottom', 'left', 'right']}>
-    <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : 'height'} keyboardVerticalOffset={alturaCabecalho}>
+  return <SafeAreaView style={estilos.pagina} edges={semCabecalho ? ['top', 'bottom', 'left', 'right'] : ['bottom', 'left', 'right']}>
+    <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : 'height'} keyboardVerticalOffset={semCabecalho ? 0 : alturaCabecalho}>
       <ScrollView keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" contentContainerStyle={estilos.conteudo}>
         {salvando ? <View style={{ flexDirection: 'row', gap: space.sm }}>{semMovimento ? null : <ActivityIndicator color={cores.destaque} />}<Texto>Salvando no aparelho…</Texto></View> : null}
         {children}
@@ -116,7 +120,7 @@ export function Feedback({ erro, mensagem }: { erro?: string | null; mensagem?: 
 export function EstadoDados() {
   const { carregando, erro, recarregar } = useGrupos();
   const semMovimento = useReducedMotion();
-  return <Pagina>{carregando ? <>{semMovimento ? null : <ActivityIndicator accessibilityLabel="Carregando dados" />}<Texto>Carregando seus grupos…</Texto></>
+  return <Pagina>{carregando ? <>{semMovimento ? null : <ActivityIndicator accessibilityLabel="Carregando dados" />}<Texto>Carregando suas turmas…</Texto></>
     : <><Titulo>Não foi possível carregar</Titulo><Feedback erro={erro} /><Texto>Seus registros não foram apagados. Tente abrir os dados novamente.</Texto><Botao titulo="Tentar novamente" onPress={recarregar} /></>}
   </Pagina>;
 }

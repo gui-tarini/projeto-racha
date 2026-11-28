@@ -1,5 +1,4 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { CabecalhoComanda } from '@/components/cabecalho-comanda';
@@ -7,72 +6,51 @@ import { CartaoRole } from '@/components/cartao-role';
 import { ComandaExpansivel } from '@/components/comanda-expansivel';
 import { EditarNome } from '@/components/editar-nome';
 import { LinhaPicotada } from '@/components/linha-picotada';
-import { Botao, Campo, EstadoDados, Feedback, Pagina, Texto, TituloLista } from '@/components/mobile';
+import { Botao, EstadoDados, Pagina, Texto, TituloLista } from '@/components/mobile';
 import { resumoPessoas } from '@/components/pessoas';
 import { Turma } from '@/components/turma';
 import { space } from '@/constants/racha';
 import { renomearGrupo, renomearParticipante } from '@/domain/grupos';
-import type { Grupo, Sessao } from '@/domain/modelos';
-import { iniciarSessao } from '@/domain/sessoes';
+import type { Grupo } from '@/domain/modelos';
 import { useGrupos } from '@/features/grupos-contexto';
-import { criarId } from '@/features/identificadores';
-import { useAcao } from '@/features/use-acao';
-import { formatarInstante } from '@/features/valores';
+import { formatarData, rolesAbertos, rolesEncerrados, type Role } from '@/features/roles';
 
-function CartaoSessao({ sessao }: { sessao: Sessao }) {
-  const aberta = sessao.fimEm === null;
-  return <CartaoRole destaque={aberta} rotulo={aberta ? 'Sessão aberta' : 'Sessão encerrada'} titulo={sessao.nome}
-    detalhe={`Início: ${formatarInstante(sessao.inicioEm)}`} acao="Abrir sessão"
-    onPress={() => router.push({ pathname: '/grupos/[grupoId]/sessoes/[sessaoId]', params: { grupoId: sessao.grupoId, sessaoId: sessao.id } })} />;
-}
+/** Quantos rolês encerrados aparecem na turma; o resto fica no Histórico. */
+const RECENTES = 3;
 
-/** Formulário de sessão: aberto no primeiro uso; depois, só quando a pessoa pede. */
-function NovaSessao({ grupo }: { grupo: Grupo }) {
-  const { atualizar } = useGrupos();
-  const [nome, setNome] = useState('');
-  const [pedido, setPedido] = useState(false);
-  const inicio = useAcao();
-  const primeira = grupo.sessoes.length === 0 && grupo.participantes.length > 0;
-  const temAberta = grupo.sessoes.some((s) => s.fimEm === null);
-  if (!primeira && !pedido) return <Botao titulo="Nova sessão" secundario={temAberta} onPress={() => setPedido(true)} />;
-  return <View style={estilos.bloco}>
-    <Campo rotulo="Nome da sessão" placeholder="Ex.: Churras de sábado" value={nome} onChangeText={setNome} />
-    <Texto>Começa agora, no horário do aparelho.</Texto>
-    <Feedback {...inicio} />
-    <Botao titulo="Iniciar sessão" desabilitado={inicio.executando} onPress={() => void inicio.executar(async () => {
-      const id = criarId();
-      await atualizar(grupo.id, (g) => iniciarSessao(g, { id, nome: nome.trim(), inicioEm: new Date().toISOString() }));
-      setNome('');
-      setPedido(false);
-      router.push({ pathname: '/grupos/[grupoId]/sessoes/[sessaoId]', params: { grupoId: grupo.id, sessaoId: id } });
-    })} />
-    {primeira ? null : <Botao titulo="Cancelar" secundario desabilitado={inicio.executando} onPress={() => setPedido(false)} />}
-  </View>;
+function CartaoSessao({ role }: { role: Role }) {
+  const aberto = role.fimEm === null;
+  return <CartaoRole destaque={aberto} rotulo={aberto ? 'Aberto agora' : undefined} titulo={role.nome}
+    valorCentavos={role.totalCentavos} detalhe={`Desde ${formatarData(role.inicioEm)}`} acao="Abrir rolê"
+    onPress={() => router.push({ pathname: '/grupos/[grupoId]/sessoes/[sessaoId]', params: { grupoId: role.grupoId, sessaoId: role.sessaoId } })} />;
 }
 
 function DetalhesGrupo({ grupo }: { grupo: Grupo }) {
   const { atualizar } = useGrupos();
-  const recentes = [...grupo.sessoes].reverse();
-  const abertas = recentes.filter((s) => s.fimEm === null);
-  const encerradas = recentes.filter((s) => s.fimEm !== null);
-  const comecando = grupo.sessoes.length === 0;
-  const sessoes = <NovaSessao key="nova-sessao" grupo={grupo} />;
-  const turma = <Turma key="turma" grupo={grupo} />;
+  const abertos = rolesAbertos([grupo]);
+  const encerrados = rolesEncerrados([grupo]);
 
-  return <Pagina acaoPrincipal={<Botao titulo="Ver acertos do grupo" secundario
-    onPress={() => router.push({ pathname: '/grupos/[grupoId]/resumo', params: { grupoId: grupo.id } })} />}>
-    <CabecalhoComanda editorial rotulo="Rolê" titulo={grupo.nome}>
-      <Texto>{resumoPessoas(grupo.participantes)} · Sessões: {grupo.sessoes.length}</Texto>
+  return <Pagina acaoPrincipal={<>
+    <Botao titulo="Começar rolê" secundario={abertos.length > 0 || grupo.participantes.length === 0}
+      onPress={() => router.push({ pathname: '/novo-role', params: { grupoId: grupo.id } })} />
+    {grupo.despesas.length > 0 ? <Botao titulo="Ver acertos da turma" secundario
+      onPress={() => router.push({ pathname: '/grupos/[grupoId]/resumo', params: { grupoId: grupo.id } })} /> : null}
+  </>}>
+    <CabecalhoComanda editorial rotulo="Turma" titulo={grupo.nome}>
+      <Texto>{resumoPessoas(grupo.participantes)}</Texto>
     </CabecalhoComanda>
-    {abertas.map((s) => <CartaoSessao key={s.id} sessao={s} />)}
-    {/* No começo, primeiro a turma; depois, primeiro o que está acontecendo. */}
-    {comecando ? [turma, sessoes] : [sessoes, turma]}
-    {encerradas.length > 0 ? <>
-      <TituloLista>Histórico</TituloLista>
-      <View>{encerradas.map((s) => <CartaoSessao key={s.id} sessao={s} />)}</View>
-    </> : null}
+    {abertos.map((role) => <CartaoSessao key={role.sessaoId} role={role} />)}
+    <Turma grupo={grupo} />
+    {encerrados.length > 0 ? <View>
+      <TituloLista>Últimos rolês</TituloLista>
+      {encerrados.slice(0, RECENTES).map((role) => <CartaoSessao key={role.sessaoId} role={role} />)}
+      {encerrados.length > RECENTES ? <View style={estilos.verMais}>
+        <Botao titulo={`Ver os ${encerrados.length} no histórico`} secundario
+          onPress={() => router.push({ pathname: '/historico', params: { grupoId: grupo.id } })} />
+      </View> : null}
+    </View> : null}
     <ComandaExpansivel discreta titulo="Editar nomes">
-      <EditarNome nome={grupo.nome} rotulo="Nome do grupo" salvar={(nome) => atualizar(grupo.id, (g) => renomearGrupo(g, nome))} />
+      <EditarNome nome={grupo.nome} rotulo="Nome da turma" salvar={(nome) => atualizar(grupo.id, (g) => renomearGrupo(g, nome))} />
       {grupo.participantes.map((p) => <View key={p.id} style={estilos.edicao}>
         <LinhaPicotada />
         <EditarNome nome={p.nome} rotulo={`Nome de ${p.nome}`}
@@ -87,10 +65,10 @@ export default function GrupoScreen() {
   const { grupos, carregando, erro } = useGrupos();
   if (carregando || erro) return <EstadoDados />;
   const grupo = grupos.find((g) => g.id === grupoId);
-  return grupo ? <DetalhesGrupo key={grupo.id} grupo={grupo} /> : <Pagina><Texto>Grupo não encontrado. Volte à lista de grupos.</Texto></Pagina>;
+  return grupo ? <DetalhesGrupo key={grupo.id} grupo={grupo} /> : <Pagina><Texto>Turma não encontrada. Volte ao início.</Texto></Pagina>;
 }
 
 const estilos = StyleSheet.create({
-  bloco: { gap: space.md },
+  verMais: { paddingTop: space.md },
   edicao: { gap: space.sm },
 });

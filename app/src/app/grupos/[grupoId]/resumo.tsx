@@ -57,9 +57,9 @@ function ResumoGrupo({ grupo }: { grupo: Grupo }) {
   const acertos = sugerirAcertos(grupo);
   const nome = (id: string) => grupo.participantes.find((p) => p.id === id)!.nome;
   return <Pagina>
-    <CabecalhoComanda rotulo="Todas as sessões" titulo="Acertos do grupo"><Texto>{grupo.nome}</Texto></CabecalhoComanda>
+    <CabecalhoComanda rotulo="Todos os rolês" titulo="Acertos da turma"><Texto>{grupo.nome}</Texto></CabecalhoComanda>
     {grupo.despesas.length === 0
-      ? <Texto>Ainda sem despesas. Lance a primeira em uma sessão para ver quem acerta com quem.</Texto>
+      ? <Texto>Ainda sem despesas. Lance a primeira em um rolê para ver quem acerta com quem.</Texto>
       : <Acertos grupo={grupo} acertos={acertos} />}
     {resumo.length === 0 ? <Texto>Cadastre a galera para acompanhar os saldos.</Texto>
       : <View style={estilos.bloco}>
@@ -82,7 +82,7 @@ export default function ResumoScreen() {
   const { grupos, carregando, erro } = useGrupos();
   if (carregando || erro) return <EstadoDados />;
   const grupo = grupos.find((g) => g.id === grupoId);
-  return grupo ? <ResumoGrupo grupo={grupo} /> : <Pagina><Texto>Grupo não encontrado.</Texto></Pagina>;
+  return grupo ? <ResumoGrupo grupo={grupo} /> : <Pagina><Texto>Turma não encontrada.</Texto></Pagina>;
 }
 
 const estilos = StyleSheet.create({

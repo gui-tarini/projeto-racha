@@ -34,12 +34,14 @@ function Presenca({ grupo, sessao, presentes }: { grupo: Grupo; sessao: Sessao; 
   const agora = grupo.participantes.filter((p) => presentes.has(p.id));
   return <View style={estilos.bloco}>
     <TituloLista>Quem tá agora: {resumoPessoas(agora)}</TituloLista>
-    {grupo.participantes.length === 0 ? <Texto>Volte ao grupo para cadastrar a galera.</Texto>
+    {grupo.participantes.length === 0 ? <Texto>Adicione a galera para marcar quem chegou.</Texto>
       : <View>{grupo.participantes.map((p) => <LinhaPessoaControle key={p.id} nome={p.nome}
         marcado={presentes.has(p.id)} estado={presentes.has(p.id) ? 'Presente' : 'Fora'}
         acompanhantes={p.acompanhantes ?? 0} desabilitado={salvando || acao.executando} onAlternar={() => alternar(p.id)}
         onAcompanhantes={(n) => void acao.executar(() => atualizar(grupo.id, (g) => definirAcompanhantes(g, p.id, n)))} />)}</View>}
     <Feedback {...acao} />
+    <Botao titulo={grupo.participantes.length === 0 ? 'Adicionar pessoas' : 'Gerenciar a turma'} secundario
+      onPress={() => router.push({ pathname: '/grupos/[grupoId]', params: { grupoId: grupo.id } })} />
   </View>;
 }
 
@@ -51,8 +53,8 @@ function Encerramento({ grupo, sessao, presentes }: { grupo: Grupo; sessao: Sess
     <TituloLista>Fim do rolê?</TituloLista>
     <Texto>{aindaAqui.length > 0 ? `A saída de ${aindaAqui.join(', ')} fica no horário do encerramento. ` : ''}Despesas e histórico ficam salvos.</Texto>
     <Feedback {...acao} />
-    <Botao titulo="Encerrar sessão" secundario desabilitado={acao.executando}
-      onPress={() => void acao.executar(() => atualizar(grupo.id, (g) => encerrarSessao(g, sessao.id, new Date().toISOString())), 'Sessão encerrada e salva.')} />
+    <Botao titulo="Encerrar rolê" secundario desabilitado={acao.executando}
+      onPress={() => void acao.executar(() => atualizar(grupo.id, (g) => encerrarSessao(g, sessao.id, new Date().toISOString())), 'Rolê encerrado e salvo.')} />
   </View>;
 }
 
@@ -73,22 +75,22 @@ function DetalhesSessao({ grupo, sessao }: { grupo: Grupo; sessao: Sessao }) {
     {aberta ? <Botao titulo="Nova despesa" desabilitado={grupo.participantes.length === 0} onPress={() => router.push({
       pathname: '/grupos/[grupoId]/sessoes/[sessaoId]/despesa', params: { grupoId: grupo.id, sessaoId: sessao.id },
     })} /> : null}
-    <Botao titulo="Ver acertos do grupo" secundario={aberta}
+    <Botao titulo="Ver acertos da turma" secundario={aberta}
       onPress={() => router.push({ pathname: '/grupos/[grupoId]/resumo', params: { grupoId: grupo.id } })} />
   </>}>
-    <CabecalhoComanda editorial titulo={sessao.nome} rotulo={`${aberta ? 'Sessão aberta' : 'Sessão encerrada'} · ${grupo.nome}`}>
+    <CabecalhoComanda editorial titulo={sessao.nome} rotulo={`${aberta ? 'Rolê aberto' : 'Rolê encerrado'} · ${grupo.nome}`}>
       <Texto>Início: {formatarInstante(sessao.inicioEm)}{sessao.fimEm ? `\nFim: ${formatarInstante(sessao.fimEm)}` : ''}</Texto>
     </CabecalhoComanda>
-    <TotalComanda tom="gasto" rotulo="Total da sessão" centavos={total} detalhe={contar(despesas.length, 'despesa', 'despesas')} />
+    <TotalComanda tom="gasto" rotulo="Total do rolê" centavos={total} detalhe={contar(despesas.length, 'despesa', 'despesas')} />
     {aberta ? <Presenca grupo={grupo} sessao={sessao} presentes={presentes} /> : null}
     <ListaDespesas grupo={grupo} sessaoId={sessao.id} />
     {despesas.length > 0 ? <View style={estilos.bloco}>
-      <TituloLista>Saldos nesta sessão</TituloLista>
+      <TituloLista>Saldos neste rolê</TituloLista>
       <SuperficieComanda>
         {resumo.map((item) => <Saldo key={item.participanteId}
           participante={nome(item.participanteId)} acompanhantes={acompanhantesNasContas(despesas, item.participanteId)} centavos={item.saldoCentavos} />)}
       </SuperficieComanda>
-      <Texto>Só desta sessão. Os acertos somam todas as sessões do grupo.</Texto>
+      <Texto>Só deste rolê. Os acertos somam todos os rolês da turma.</Texto>
     </View> : null}
     <ComandaExpansivel discreta titulo="Histórico de entradas e saídas">
       {sessao.presencas.length === 0 ? <Texto>Nenhuma entrada registrada.</Texto>
@@ -105,7 +107,7 @@ export default function SessaoScreen() {
   if (carregando || erro) return <EstadoDados />;
   const grupo = grupos.find((g) => g.id === grupoId);
   const sessao = grupo?.sessoes.find((s) => s.id === sessaoId);
-  return grupo && sessao ? <DetalhesSessao key={sessao.id} grupo={grupo} sessao={sessao} /> : <Pagina><Texto>Sessão não encontrada.</Texto></Pagina>;
+  return grupo && sessao ? <DetalhesSessao key={sessao.id} grupo={grupo} sessao={sessao} /> : <Pagina><Texto>Rolê não encontrado.</Texto></Pagina>;
 }
 
 const estilos = StyleSheet.create({

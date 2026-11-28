@@ -27,7 +27,7 @@ function FormularioDespesa({ grupo, sessao, sugestaoInicial }: { grupo: Grupo; s
   const acao = useAcao();
   const [tentouSalvar, setTentouSalvar] = useState(false);
   const [erroValor, setErroValor] = useState<string | null>(null);
-  if (sessao.fimEm) return <Pagina><Texto>Esta sessão já foi encerrada. Consulte as despesas no histórico.</Texto></Pagina>;
+  if (sessao.fimEm) return <Pagina><Texto>Este rolê já foi encerrado. Consulte as despesas no histórico.</Texto></Pagina>;
 
   const acompanhantes = (id: string) => excecoes[id] ?? grupo.participantes.find((p) => p.id === id)!.acompanhantes ?? 0;
   const cotas = consumidores.map((id) => 1 + acompanhantes(id));
@@ -106,7 +106,7 @@ export default function DespesaScreen() {
   if (carregando || erro) return <EstadoDados />;
   const grupo = grupos.find((g) => g.id === grupoId);
   const sessao = grupo?.sessoes.find((s) => s.id === sessaoId);
-  if (!grupo || !sessao) return <Pagina><Texto>Sessão não encontrada.</Texto></Pagina>;
+  if (!grupo || !sessao) return <Pagina><Texto>Rolê não encontrado.</Texto></Pagina>;
   let sugestaoInicial: readonly string[];
   try {
     sugestaoInicial = sessao.fimEm ? [] : sugerirConsumidores(grupo, sessao.id, new Date().toISOString());

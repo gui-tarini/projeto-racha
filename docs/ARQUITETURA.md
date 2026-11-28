@@ -74,6 +74,27 @@ projeto-racha/
 Não mover arquivos do template sem motivo. `domain/` foi criado na Issue #2;
 `data/` foi adotado na Issue #10 para persistência e validação dos registros locais.
 
+### Telas e navegação (decisão de 28/11/2026)
+
+Pilha única do Expo Router, sem abas nem dependências novas:
+
+```text
+index                                          # só rolês abertos e atalhos
+novo-role                                      # escolhe a turma e começa
+turmas                                         # lista de turmas
+historico                                      # encerrados, com busca (?grupoId= filtra)
+grupos/[grupoId]                               # pessoas e últimos 3 rolês da turma
+grupos/[grupoId]/resumo                        # acertos da turma
+grupos/[grupoId]/sessoes/[sessaoId]            # o rolê
+grupos/[grupoId]/sessoes/[sessaoId]/despesa    # nova despesa
+```
+
+Nos textos da interface, **rolê** é a `Sessao` e **turma** é o `Grupo`. O domínio,
+os nomes no código e os dados gravados não mudaram. A listagem e a busca ficam em
+`app/src/features/roles.ts`, sem React, com testes. A busca considera o nome do
+rolê, o da turma e quem esteve, pagou ou consumiu naquele rolê. Sem nome digitado,
+o rolê recebe "Rolê de DD/MM".
+
 ## 4. Modelo conceitual mínimo (a validar ao implementar)
 
 - **Grupo**: conjunto de participantes e suas despesas.

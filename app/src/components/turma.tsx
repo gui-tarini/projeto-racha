@@ -50,7 +50,7 @@ function Adicionar({ grupo, focar }: { grupo: Grupo; focar: boolean }) {
 
   return <View style={estilos.bloco}>
     {frequentes.length > 0 ? <>
-      <Text style={estilos.rotulo}>De outros rolês</Text>
+      <Text style={estilos.rotulo}>De outras turmas</Text>
       <View style={estilos.atalhos}>{frequentes.map((item) => <AtalhoPessoa key={item} titulo={item}
         leitura={`Adicionar ${item}`} desabilitado={ocupado} onPress={() => adicionar(item)} />)}</View>
     </> : null}
@@ -68,8 +68,8 @@ export function Turma({ grupo }: { grupo: Grupo }) {
   // Rolê sem ninguém já abre o painel, sem teclado, para os atalhos ficarem à vista.
   const [painel, setPainel] = useState<'fechado' | 'inicial' | 'pedido'>(vazia ? 'inicial' : 'fechado');
   return <>
-    <TituloLista>Quem está no rolê{vazia ? '' : `: ${grupo.participantes.length}`}</TituloLista>
-    {vazia ? <Texto>Adicione quem vai rachar. Presença se marca na sessão.</Texto>
+    <TituloLista>Quem é da turma{vazia ? '' : `: ${grupo.participantes.length}`}</TituloLista>
+    {vazia ? <Texto>Adicione quem vai rachar. Presença se marca no rolê.</Texto>
       : <Texto>Veio acompanhado? Toque em +1: a parte extra entra na conta da própria pessoa.</Texto>}
     {/* O painel vem antes da lista: assim o campo não desce a cada nome e some atrás do teclado. */}
     {painel !== 'fechado' ? <Adicionar grupo={grupo} focar={painel === 'pedido'} /> : null}
