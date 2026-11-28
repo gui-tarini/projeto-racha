@@ -33,6 +33,8 @@ export const layout = {
 };
 
 export const typography = {
+  /** Valor principal da tela (manual v2.0, p. 5). */
+  hero: { fontSize: 46, lineHeight: 50, fontWeight: '800', fontVariant: ['tabular-nums'] as 'tabular-nums'[] },
   title: { fontSize: 30, lineHeight: 34, fontWeight: '700' },
   amount: { fontSize: 32, lineHeight: 38, fontWeight: '700', fontVariant: ['tabular-nums'] as 'tabular-nums'[] },
   body: { fontSize: 16, lineHeight: 22, fontWeight: '400' },

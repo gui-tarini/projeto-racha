@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { ActivityIndicator, Image, Keyboard, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type TextInputProps } from 'react-native';
 import { useHeaderHeight } from 'expo-router/react-navigation';
+import { useReducedMotion } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useGrupos } from '@/features/grupos-contexto';
@@ -46,10 +47,11 @@ export function Saldo({ participante, centavos, compacto = false }: { participan
 export function Pagina({ children, acaoPrincipal }: { children: ReactNode; acaoPrincipal?: ReactNode }) {
   const { salvando } = useGrupos();
   const alturaCabecalho = useHeaderHeight();
+  const semMovimento = useReducedMotion();
   return <SafeAreaView style={estilos.pagina} edges={['bottom', 'left', 'right']}>
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : 'height'} keyboardVerticalOffset={alturaCabecalho}>
       <ScrollView keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" contentContainerStyle={estilos.conteudo}>
-        {salvando ? <View style={{ flexDirection: 'row', gap: space.sm }}><ActivityIndicator color={cores.destaque} /><Texto>Salvando no aparelho…</Texto></View> : null}
+        {salvando ? <View style={{ flexDirection: 'row', gap: space.sm }}>{semMovimento ? null : <ActivityIndicator color={cores.destaque} />}<Texto>Salvando no aparelho…</Texto></View> : null}
         {children}
       </ScrollView>
       {acaoPrincipal ? <View style={estilos.rodape}><View style={estilos.acoes}>{acaoPrincipal}</View></View> : null}
@@ -59,11 +61,8 @@ export function Pagina({ children, acaoPrincipal }: { children: ReactNode; acaoP
 
 export function Titulo({ children }: { children: ReactNode }) { return <Text accessibilityRole="header" style={estilos.titulo}>{children}</Text>; }
 export function Texto({ children }: { children: ReactNode }) { return <Text style={estilos.texto}>{children}</Text>; }
-/** Título de um bloco solto na página, sem a caixa de `Secao`. */
+/** Título de um bloco solto na página. */
 export function TituloLista({ children }: { children: ReactNode }) { return <Text accessibilityRole="header" style={estilos.tituloLista}>{children}</Text>; }
-export function Secao({ titulo, children }: { titulo: string; children: ReactNode }) {
-  return <View style={estilos.secao}><Text accessibilityRole="header" style={estilos.subtitulo}>{titulo}</Text>{children}</View>;
-}
 
 export function Campo({ rotulo, ...props }: TextInputProps & { rotulo: string }) {
   const { salvando } = useGrupos();
@@ -84,14 +83,6 @@ export function Botao({ titulo, onPress, desabilitado = false, secundario = fals
   </Pressable>;
 }
 
-export function Escolha({ titulo, selecionada, onPress, unica = false }: { titulo: string; selecionada: boolean; onPress: () => void; unica?: boolean }) {
-  const { salvando } = useGrupos();
-  return <Pressable accessibilityRole={unica ? 'radio' : 'checkbox'} accessibilityLabel={titulo} accessibilityState={{ checked: selecionada, disabled: salvando }}
-    disabled={salvando} onPress={onPress} style={[estilos.escolha, selecionada && estilos.escolhaAtiva]}>
-    <Text style={[estilos.texto, selecionada && estilos.textoSelecionado]}>{selecionada ? '✓ ' : '○ '}{titulo}</Text>
-  </Pressable>;
-}
-
 export function Feedback({ erro, mensagem }: { erro?: string | null; mensagem?: string | null }) {
   return <>{erro ? <Text accessibilityRole="alert" style={[estilos.aviso, { color: cores.erro, backgroundColor: color.negativeBackground }]}>Erro: {erro}</Text> : null}
     {mensagem ? <Text accessibilityLiveRegion="polite" style={[estilos.aviso, { color: cores.receber, backgroundColor: color.positiveBackground }]}>{mensagem}</Text> : null}</>;
@@ -99,7 +90,8 @@ export function Feedback({ erro, mensagem }: { erro?: string | null; mensagem?: 
 
 export function EstadoDados() {
   const { carregando, erro, recarregar } = useGrupos();
-  return <Pagina>{carregando ? <><ActivityIndicator accessibilityLabel="Carregando dados" /><Texto>Carregando seus grupos…</Texto></>
+  const semMovimento = useReducedMotion();
+  return <Pagina>{carregando ? <>{semMovimento ? null : <ActivityIndicator accessibilityLabel="Carregando dados" />}<Texto>Carregando seus grupos…</Texto></>
     : <><Titulo>Não foi possível carregar</Titulo><Feedback erro={erro} /><Texto>Seus registros não foram apagados. Tente abrir os dados novamente.</Texto><Botao titulo="Tentar novamente" onPress={recarregar} /></>}
   </Pagina>;
 }
@@ -112,20 +104,15 @@ const estilos = StyleSheet.create({
   areaMarca: { padding: layout.logoClearSpace, alignSelf: 'flex-start', maxWidth: '100%' },
   marca: { width: layout.logoWidth, minWidth: layout.logoMinWidth, maxWidth: '100%', aspectRatio: layout.logoAspectRatio },
   titulo: { ...typography.title, color: cores.texto },
-  subtitulo: { ...typography.body, fontWeight: '700', color: cores.texto },
   texto: { ...typography.body, color: cores.secundario },
   tituloLista: { fontSize: 22, lineHeight: 27, fontWeight: '700', color: cores.texto },
   rotulo: { ...typography.label, color: cores.texto },
-  secao: { padding: space.lg, backgroundColor: cores.papel, borderRadius: radius.card, borderWidth: 1, borderColor: cores.linha, gap: space.md },
   campo: { ...typography.body, padding: space.md, minHeight: comanda.alvoMinimo, minWidth: comanda.alvoMinimo, borderWidth: 1, borderColor: color.muted, borderRadius: radius.field, color: cores.texto, backgroundColor: cores.papel },
   botao: { minHeight: comanda.alvoMinimo, minWidth: comanda.alvoMinimo, padding: space.md, borderRadius: radius.button, alignItems: 'center', justifyContent: 'center', backgroundColor: cores.destaque },
   botaoSecundario: { backgroundColor: cores.papel, borderWidth: 1, borderColor: cores.destaque },
   botaoTexto: { ...typography.body, color: cores.papel, fontWeight: '700', textAlign: 'center' },
   pressionado: { opacity: 0.8 },
   bloqueado: { opacity: 0.5 },
-  escolha: { padding: space.md, minHeight: comanda.alvoMinimo, minWidth: comanda.alvoMinimo, justifyContent: 'center', borderWidth: 1, borderColor: color.muted, borderRadius: radius.field },
-  escolhaAtiva: { backgroundColor: color.selected, borderColor: cores.destaque },
-  textoSelecionado: { color: cores.destaque, fontWeight: '600' },
   aviso: { ...typography.body, padding: space.sm, borderRadius: radius.field },
   linhaValor: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', gap: space.sm },
   linhaDestaque: { flexDirection: 'column', alignItems: 'flex-start' },
