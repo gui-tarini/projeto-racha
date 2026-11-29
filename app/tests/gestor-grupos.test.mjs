@@ -59,6 +59,7 @@ test('erro de gravação não publica estado, não perde dados e permite tentar 
   let falhar = false;
   const gestor = new GestorGrupos({
     listar: () => repo.listar(),
+    consultar: (id) => repo.consultar(id),
     salvar: (grupo, versao) => falhar ? Promise.reject(new Error('Disco indisponível')) : repo.salvar(grupo, versao),
     registrarAcerto: (id, dados, versao) => repo.registrarAcerto(id, dados, versao),
   });

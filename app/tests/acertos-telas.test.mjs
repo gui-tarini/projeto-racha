@@ -5,6 +5,7 @@ import { criarRepositorioGrupos } from '../src/data/repositorio-grupos.ts';
 import { registrarDespesa } from '../src/domain/despesas.ts';
 import { cadastrarParticipante, criarGrupo } from '../src/domain/grupos.ts';
 import { encerrarSessao, iniciarSessao } from '../src/domain/sessoes.ts';
+import { ROTULOS_EVENTOS } from '../src/features/acertos-apresentacao.ts';
 import { GestorGrupos } from '../src/features/gestor-grupos.ts';
 import { escolher, escolhasDaIdentidade, gravarIdentidade, lerIdentidade } from '../src/features/quem-sou.ts';
 import { componentes } from './fixtures/componentes.mjs';
@@ -25,13 +26,21 @@ async function cenario(t, { valor = 3333, identidade = 'p2', grupos: outros = []
   let preferencia = lerIdentidade(JSON.stringify(identidade ? { teste: identidade } : {}));
   let salvando = false;
   let falhar = false;
+  const ids = [];
   const chamadas = [];
   const parametros = { grupoId: 'teste', sessaoId: 'encontro' };
   const ui = componentes({
     parametros,
+    criarId: () => {
+      const id = `teste-ui-${ids.length + 1}`;
+      ids.push(id);
+      return id;
+    },
     grupos: () => ({
       grupos: gestor.listar(), historicos: gestor.listarHistoricos(), carregando: false, erro: null, salvando,
       consultarAcertos: (id) => gestor.consultarAcertos(id),
+      atualizar: (id, alterar) => gestor.atualizar(id, alterar),
+      registrarDespesa: (id, dados) => gestor.registrarDespesa(id, dados),
       registrarAcerto: async (id, dados) => {
         chamadas.push(dados);
         if (falhar) throw new Error('Falha de escrita simulada');
@@ -58,7 +67,7 @@ async function cenario(t, { valor = 3333, identidade = 'p2', grupos: outros = []
     await apertar('Confirmar declaração');
   }
   return {
-    ui, parametros, chamadas, repo, apertar, declarar,
+    ui, parametros, chamadas, banco, ids, repo, apertar, declarar,
     estado: () => gestor.consultarAcertos(parametros.grupoId),
     identidade: (id, grupoId = 'teste') => {
       preferencia = { nome: null, escolhasAntigas: escolher(escolhasDaIdentidade(gestor.listar(), preferencia), grupoId, id) };
@@ -103,6 +112,203 @@ test('seleção no Início vale nas abas e nas ações de acerto de grupos com I
   await c.declarar('20,00');
   assert.equal(c.chamadas[0].autorId, 'outra-pessoa-1');
 });
+
+test('dois toques ao abrir pagamento não geram IDs redundantes', async (t) => {
+  const c = await cenario(t);
+  c.ui.abrir(RESUMO);
+  const abrir = c.ui.botao('Já paguei').props.onPress;
+  abrir();
+  abrir();
+  c.ui.renderizar();
+  assert.ok(c.ui.campo());
+  assert.equal(c.ids.length, 2);
+  assert.equal(c.chamadas.length, 0);
+});
+
+test('recebimento recuperado após commit com erro de resposta atualiza o saldo uma vez', async (t) => {
+  const c = await cenario(t, { valor: 5000, identidade: 'p1' });
+  c.ui.abrir(RESUMO);
+  await revisarRecebimento(c, '3000');
+  const transacionar = c.banco.withTransactionAsync;
+  c.banco.withTransactionAsync = async (acao) => {
+    await transacionar(acao);
+    throw new Error('Resposta do commit perdida');
+  };
+  const salvar = c.ui.botao('Registrar recebimento manual').props.onPress;
+  salvar();
+  salvar();
+  await new Promise(setImmediate);
+  c.ui.renderizar();
+  salvar();
+  await new Promise(setImmediate);
+  assert.equal((await c.repo.listar())[0].historico.eventos.length, 1);
+  assert.equal(c.estado().saldosPendentes[0].saldoPendenteCentavos, 2000);
+  assert.equal(c.ui.anuncios.filter((texto) => texto === 'Recebimento registrado pelo credor').length, 1);
+  assert.equal(c.chamadas.length, 1);
+});
+
+test('retorno à tela confere commit sem resposta antes de aceitar outra operação', async (t) => {
+  const c = await cenario(t, { valor: 5000, identidade: 'p1' });
+  c.ui.abrir(RESUMO);
+  await revisarRecebimento(c, '1000');
+  const transacionar = c.banco.withTransactionAsync;
+  const consultar = c.banco.getAllAsync;
+  let leiturasFalham = false;
+  c.banco.getAllAsync = (...args) => {
+    if (leiturasFalham) throw new Error('Resposta da leitura perdida');
+    return consultar(...args);
+  };
+  c.banco.withTransactionAsync = async (acao) => {
+    await transacionar(acao);
+    leiturasFalham = true;
+    throw new Error('Resposta do commit perdida');
+  };
+  await c.apertar('Registrar recebimento manual');
+  assert.equal(c.estado().saldosPendentes[0].saldoPendenteCentavos, 5000);
+  assert.match(c.ui.texto(), /Não foi possível conferir a gravação/);
+  await c.apertar('Registrar recebimento manual');
+  assert.equal(c.chamadas[0].id, c.chamadas[1].id);
+  assert.equal(c.ui.anuncios.filter((texto) => texto === 'Recebimento registrado pelo credor').length, 0);
+  c.ui.abrir('app/(abas)/index.tsx');
+  c.ui.abrir(RESUMO);
+  await revisarRecebimento(c, '1000');
+  leiturasFalham = false;
+  c.banco.withTransactionAsync = transacionar;
+  await c.apertar('Registrar recebimento manual');
+  assert.match(c.ui.texto(), /lançamento anterior já foi salvo/);
+  assert.equal((await c.repo.listar())[0].historico.eventos.length, 1);
+  assert.equal(c.estado().saldosPendentes[0].saldoPendenteCentavos, 4000);
+});
+
+test('retry da mesma revisão recupera a escrita ambígua sem gravar novamente', async (t) => {
+  const c = await cenario(t, { valor: 5000, identidade: 'p1' });
+  c.ui.abrir(RESUMO);
+  await revisarRecebimento(c, '3000');
+  const transacionar = c.banco.withTransactionAsync;
+  const consultar = c.banco.getAllAsync;
+  c.banco.withTransactionAsync = async (acao) => {
+    await transacionar(acao);
+    c.banco.getAllAsync = async () => { throw new Error('Leitura indisponível'); };
+    throw new Error('Resposta do commit perdida');
+  };
+  await c.apertar('Registrar recebimento manual');
+  assert.match(c.ui.texto(), /Não foi possível conferir a gravação/);
+  c.banco.getAllAsync = consultar;
+  c.banco.withTransactionAsync = async () => { assert.fail('Um commit confirmado só precisa ser consultado'); };
+  await c.apertar('Registrar recebimento manual');
+  assert.deepEqual(c.chamadas[0], c.chamadas[1]);
+  assert.equal((await c.repo.listar())[0].historico.eventos.length, 1);
+  assert.equal(c.estado().saldosPendentes[0].saldoPendenteCentavos, 2000);
+  assert.equal(c.ui.anuncios.filter((texto) => texto === 'Recebimento registrado pelo credor').length, 1);
+});
+
+test('despesa preserva seu ID após rollback e ignora acionamento do botão já concluído', async (t) => {
+  const c = await cenario(t);
+  c.ui.abrir('app/despesa.tsx');
+  digitarRecebimento(c, '1250');
+  await c.apertar('Pessoa 1');
+  const lancar = c.ui.botao('Lançar R$ 12,50').props.onPress;
+  const executar = c.banco.runAsync;
+  let falhar = true;
+  const escritas = [];
+  c.banco.runAsync = async (sql, params) => {
+    const resultado = await executar(sql, params);
+    escritas.push(JSON.parse(params[1]).grupo.despesas.at(-1).id);
+    if (falhar) throw new Error('Falha após escrita antes do commit');
+    return resultado;
+  };
+  lancar();
+  lancar();
+  await new Promise(setImmediate);
+  c.ui.renderizar();
+  assert.equal(escritas.length, 1);
+  assert.equal((await c.repo.listar())[0].grupo.despesas.length, 1);
+  assert.match(c.ui.texto(), /Falha após escrita/);
+  falhar = false;
+  await c.apertar('Lançar R$ 12,50');
+  assert.equal(escritas[0], escritas[1]);
+  lancar();
+  await new Promise(setImmediate);
+  assert.equal(escritas.length, 2);
+  assert.equal(c.ui.navegacoes.filter(([acao]) => acao === 'back').length, 1);
+  assert.equal((await c.repo.listar())[0].grupo.despesas.length, 2);
+});
+
+test('despesa com resposta perdida recupera commit e volta uma vez', async (t) => {
+  const c = await cenario(t);
+  c.ui.abrir('app/despesa.tsx');
+  digitarRecebimento(c, '1250');
+  await c.apertar('Pessoa 1');
+  const transacionar = c.banco.withTransactionAsync;
+  c.banco.withTransactionAsync = async (acao) => {
+    await transacionar(acao);
+    throw new Error('Resposta do commit perdida');
+  };
+  const lancar = c.ui.botao('Lançar R$ 12,50').props.onPress;
+  lancar();
+  lancar();
+  await new Promise(setImmediate);
+  c.ui.renderizar();
+  assert.equal(c.ui.navegacoes.filter(([acao]) => acao === 'back').length, 1);
+  assert.equal((await c.repo.consultar('teste')).grupo.despesas.length, 2);
+  assert.equal(c.estado().saldosPendentes[0].saldoPendenteCentavos, 3958);
+});
+
+for (const [acao, confirmar, tipo, identidade, saldo, ajuste, estadoFinal] of [
+  ['Já recebi', 'Confirmar recebimento', 'pagamento_confirmado', 'p1', 3000, false, 'confirmado'],
+  ['Recusar declaração', 'Confirmar recusa', 'pagamento_recusado', 'p1', 5000, false, 'recusado'],
+  ['Cancelar declaração', 'Confirmar cancelamento', 'pagamento_cancelado', 'p2', 5000, false, 'cancelado'],
+  ['Propor perdão de R$ 0,33', 'Confirmar proposta de perdão', 'ajuste_proposto', 'p2', 33, true, 'proposto'],
+  ['Aceitar perdão', 'Confirmar perdão', 'ajuste_aceito', 'p1', 0, true, 'aceito'],
+  ['Recusar perdão', 'Confirmar recusa', 'ajuste_recusado', 'p1', 33, true, 'recusado'],
+]) {
+  test(`${tipo} grava uma vez sob revisão duplicada, Promise pendente e callback antigo`, async (t) => {
+    const c = await cenario(t, { valor: ajuste ? 33 : 5000 });
+    c.ui.abrir(RESUMO);
+    if (!ajuste) {
+      await c.declarar();
+    } else if (tipo !== 'ajuste_proposto') {
+      await c.apertar('Propor perdão de R$ 0,33');
+      await c.apertar('Confirmar proposta de perdão');
+    }
+    c.identidade(identidade);
+    const ids = c.ids.length;
+    const abrir = c.ui.botao(acao).props.onPress;
+    abrir();
+    abrir();
+    if (tipo === 'pagamento_confirmado') {
+      c.ui.botao('Recusar declaração').props.onPress();
+    }
+    c.ui.renderizar();
+    assert.equal(c.ids.length - ids, tipo === 'ajuste_proposto' ? 2 : 1);
+    const salvar = c.ui.botao(confirmar).props.onPress;
+    const anterior = c.chamadas.length;
+    const entradas = Promise.withResolvers();
+    const libera = Promise.withResolvers();
+    const transacionar = c.banco.withTransactionAsync;
+    c.banco.withTransactionAsync = async (executar) => {
+      entradas.resolve();
+      await libera.promise;
+      return transacionar(executar);
+    };
+    salvar();
+    salvar();
+    await entradas.promise;
+    salvar();
+    assert.equal(c.chamadas.length, anterior + 1);
+    libera.resolve();
+    await new Promise(setImmediate);
+    c.ui.renderizar();
+    salvar();
+    await new Promise(setImmediate);
+    assert.equal(c.chamadas.length, anterior + 1);
+    const [persistido] = await c.repo.listar();
+    assert.equal(persistido.historico.eventos.length, anterior + 1);
+    assert.equal(c.estado().saldosPendentes[0].saldoPendenteCentavos, saldo);
+    assert.equal(c.estado().operacoes[0].estado, estadoFinal);
+    assert.equal(c.ui.anuncios.filter((texto) => texto === ROTULOS_EVENTOS[tipo]).length, 1);
+  });
+}
 
 test('fluxo nas telas reais: declarar parcial, escolher recebedor, confirmar e atualizar Início/Grupos/Acertos', async (t) => {
   const c = await cenario(t);
@@ -386,6 +592,7 @@ test('credor registra R$ 30 de R$ 50, as abas refletem R$ 20 e um segundo recebi
   assert.deepEqual(c.chamadas.map(({ tipo, autorId }) => [tipo, autorId]), [
     ['recebimento_registrado', 'p1'], ['recebimento_registrado', 'p1'],
   ]);
+  assert.equal(c.ui.anuncios.filter((texto) => texto === ROTULOS_EVENTOS.recebimento_registrado).length, 2);
   await c.despesa({ id: 'nova', valorCentavos: 500, consumidoresIds: ['p2'] });
   assert.equal(c.estado().saldosPendentes[0].saldoPendenteCentavos, 500);
 });
