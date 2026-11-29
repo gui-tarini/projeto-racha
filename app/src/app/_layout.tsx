@@ -1,31 +1,33 @@
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { useReducedMotion } from 'react-native-reanimated';
 
 import { GruposProvider } from '@/features/grupos-contexto';
-import { color } from '@/ui/tema';
+import { QuemSouProvider } from '@/features/quem-sou-contexto';
+import { opcoesDePilha } from '@/ui/pilha';
+
+/** Garante as abas por baixo quando uma folha é aberta direto por um link. */
+export const unstable_settings = { anchor: '(abas)' };
 
 /**
- * Pilha única. Começar rolê e lançar gasto abrem como folha (modal): são
- * tarefas curtas, que voltam para onde a pessoa estava.
+ * Pilha raiz: as abas e, por cima delas, as tarefas curtas. Começar rolê e
+ * lançar gasto abrem como folha; encerrar ocupa a tela toda, para o único
+ * gesto disponível ser o lateral do canhoto.
  */
 export default function RootLayout() {
   const semMovimento = useReducedMotion();
-  return <GruposProvider>
-    <StatusBar style="dark" />
-    <Stack screenOptions={{
-      headerStyle: { backgroundColor: color.background }, headerShadowVisible: false, headerTintColor: color.action,
-      headerTitleStyle: { color: color.ink }, headerBackTitle: 'Voltar', contentStyle: { backgroundColor: color.background },
-      animation: semMovimento ? 'none' : 'default',
-    }}>
-      <Stack.Screen name="index" options={{ title: 'Início', headerShown: false }} />
-      <Stack.Screen name="novo-role" options={{ title: 'Começar rolê', presentation: 'modal', animation: semMovimento ? 'none' : 'slide_from_bottom' }} />
-      <Stack.Screen name="historico" options={{ title: 'Histórico' }} />
-      <Stack.Screen name="turmas" options={{ title: 'Galeras' }} />
-      <Stack.Screen name="grupos/[grupoId]/index" options={{ title: 'Galera' }} />
-      <Stack.Screen name="grupos/[grupoId]/resumo" options={{ title: 'Quem paga quem' }} />
-      <Stack.Screen name="grupos/[grupoId]/sessoes/[sessaoId]/index" options={{ title: 'Comanda' }} />
-      <Stack.Screen name="grupos/[grupoId]/sessoes/[sessaoId]/despesa" options={{ title: 'Lançar gasto', presentation: 'modal', animation: semMovimento ? 'none' : 'slide_from_bottom' }} />
-    </Stack>
-  </GruposProvider>;
+  const subir = semMovimento ? 'none' : 'slide_from_bottom';
+  return <GestureHandlerRootView style={{ flex: 1 }}>
+    <GruposProvider><QuemSouProvider>
+      <StatusBar style="dark" />
+      <Stack screenOptions={opcoesDePilha(semMovimento)}>
+        <Stack.Screen name="(abas)" options={{ title: 'Início', headerShown: false }} />
+        <Stack.Screen name="novo-role" options={{ title: 'Começar rolê', presentation: 'modal', animation: subir }} />
+        <Stack.Screen name="despesa" options={{ title: 'Nova despesa', presentation: 'modal', animation: subir }} />
+        <Stack.Screen name="quem-sou" options={{ title: 'Quem é você?', presentation: 'modal', animation: subir }} />
+        <Stack.Screen name="encerrar" options={{ headerShown: false, presentation: 'fullScreenModal', gestureEnabled: false, animation: subir }} />
+      </Stack>
+    </QuemSouProvider></GruposProvider>
+  </GestureHandlerRootView>;
 }

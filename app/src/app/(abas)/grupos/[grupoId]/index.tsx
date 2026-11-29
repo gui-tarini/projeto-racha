@@ -87,7 +87,7 @@ function Galera({ grupo }: { grupo: Grupo }) {
     <Botao titulo="Quem paga quem" variante="secundario" onPress={() => router.push({ pathname: '/grupos/[grupoId]/resumo', params: { grupoId: grupo.id } })} />
   </>}>
     <Bloco gap={space.xs}>
-      <Folio>GALERA</Folio>
+      <Folio>GRUPO</Folio>
       <NomeEditavel estilo="titulo" valor={grupo.nome} rotulo="Renomear galera" desabilitado={salvando}
         onSalvar={(nome) => atualizar(grupo.id, (g) => renomearGrupo(g, nome))} />
       <Meta>{resumoPessoas(grupo.participantes)}</Meta>
@@ -120,7 +120,7 @@ function Galera({ grupo }: { grupo: Grupo }) {
         </LinhaLista>
       </View>)}
       {fechados.length > 3 ? <Link titulo={`Ver os ${fechados.length} no histórico`}
-        onPress={() => router.push({ pathname: '/historico', params: { grupoId: grupo.id } })} /> : null}
+        onPress={() => router.push({ pathname: '/grupos/historico', params: { grupoId: grupo.id } })} /> : null}
     </Bloco>
   </Tela>;
 }

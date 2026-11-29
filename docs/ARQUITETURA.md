@@ -74,54 +74,56 @@ projeto-racha/
 Não mover arquivos do template sem motivo. `domain/` foi criado na Issue #2;
 `data/` foi adotado na Issue #10 para persistência e validação dos registros locais.
 
-### Telas e navegação — versão "do zero" (`feat/high-fidelity-zero`, 28/11/2026)
+### Telas e navegação — abas inferiores (redesenho, 28/11/2026)
 
-Pilha única do Expo Router, sem abas e sem dependências novas. Os caminhos das
-rotas foram mantidos (links e rotas tipadas continuam válidos); o que mudou foi o
-fluxo e a interface de cada tela.
+Referência: [handoff](referencia-visual-redesenho/DESIGN_HANDOFF.md). Três abas
+(Expo Router `js-tabs`) e uma pilha raiz para as tarefas curtas.
 
 ```text
-index                                          # o agora: comandas abertas, último rolê, 2 atalhos
-novo-role                     (folha/modal)    # nome, galera e quem chegou (+1) numa tela só
-turmas                                         # "Galeras"
-historico                                      # fechados por mês, busca (?grupoId= filtra)
-grupos/[grupoId]                               # galera: pessoas, +1, renomear, rolês
-grupos/[grupoId]/resumo                        # quem paga quem da galera + compartilhar
-grupos/[grupoId]/sessoes/[sessaoId]            # a comanda do rolê
-grupos/[grupoId]/sessoes/[sessaoId]/despesa (folha/modal)  # lançar gasto com teclado próprio
+(abas)/index                                    # Início: comanda aberta, 3 grupos, atalho dos acertos
+(abas)/grupos/index                             # Grupos
+(abas)/grupos/historico                         # fechados por mês, busca (?grupoId= filtra)
+(abas)/grupos/[grupoId]                         # grupo: pessoas, +1, renomear, sessões
+(abas)/grupos/[grupoId]/resumo                  # quem paga quem do grupo + compartilhar
+(abas)/grupos/[grupoId]/sessoes/[sessaoId]      # sessão: total, mesa, Despesas/Saldos
+(abas)/acertos                                  # só o que envolve você, sem compensar entre grupos
+quem-sou                       (folha/modal)    # seu nome em cada grupo
+novo-role                      (folha/modal)    # começar sessão (e grupo novo)
+despesa                        (folha/modal)    # nova despesa com teclado próprio
+encerrar                       (tela cheia)     # rasgar o canhoto para encerrar
 ```
 
-Vocabulário da interface: **rolê** = `Sessao`, **galera** = `Grupo`, **gasto** =
-`Despesa`. Domínio, nomes no código e dados gravados não mudaram.
+`despesa` e `encerrar` recebem `grupoId` e `sessaoId` como parâmetros.
 
 Camadas da apresentação:
 
-- `src/ui/` — biblioteca visual nova (tema, texto, dinheiro, ações, entradas,
-  pessoa, recibo, tela). Não conhece SQLite nem regras financeiras.
-- `src/features/` — leitura pronta para a tela, sem React e com testes:
-  `comanda.ts` (conta do rolê e da galera, texto para compartilhar),
-  `teclado-valor.ts` (valor digitado direto em centavos inteiros),
-  `pessoas.ts` (nomes, +1, galera automática), `roles.ts` (listas, busca, meses).
-- `src/domain/` e `src/data/` — **intocados**: mesmas regras, mesmo esquema SQLite.
+- `src/components/` — peças do Bloco 1 em uso (`comanda-superficie`,
+  `linha-picotada`, `comanda-expansivel`, `valor-dinheiro`, `chip-pessoa`,
+  `avatar`), recuperadas do
+  histórico do Git sem alteração, com `constants/fontes.ts`.
+- `src/ui/` — demais peças visuais. Não conhece SQLite nem regras financeiras.
+- `src/features/` — leitura pronta para a tela, sem React e com testes
+  (`painel.ts`: situação por grupo; `quem-sou.ts`: ponto de vista pessoal;
+  `rasgo.ts`: regra do gesto).
+- `src/domain/` intocado; em `src/data/` só entrou `preferencias.ts`. Mesmo
+  esquema SQLite financeiro.
 
-Decisões de produto desta versão:
+Decisões deste incremento:
 
-1. Galera nasce ao começar um rolê com gente nova (nome automático, editável
-   depois). Não existe mais o passo obrigatório "criar turma → cadastrar pessoas".
-2. Quem já chegou é marcado no próprio "começar rolê"; na comanda, tocar na
-   pessoa marca saída/volta e quem é da galera mas não veio aparece como "+ Nome".
-3. Acompanhante é o −/+ ao lado da pessoa (cota extra). Na galera e na comanda
-   ele muda o cadastro (próximos gastos); no lançamento vale só para aquele gasto.
-4. Valor do gasto no teclado próprio, estilo maquininha: cada dígito entra em
-   centavos, sem vírgula e sem float. Limite de 11 dígitos (R$ 999.999.999,99).
-5. Fechar a conta pede uma confirmação no rodapé e nunca é bloqueado: quem
-   não marcou saída sai junto, no horário do fechamento (regra do domínio).
-6. Acerto ("quem paga quem") vem antes dos saldos e pode ser enviado pelo
-   compartilhamento do sistema. O texto deixa claro que o app não paga nada.
-
-Componentes antigos de `src/components/`, `src/hooks/`, `constants/theme.ts`,
-`constants/fontes.ts`, `global.css` e `css.d.ts` não são mais usados pela nova
-interface e podem ser removidos com `git rm` (ver README do app).
+1. Encerrar é um gesto lateral, para qualquer lado (a aba fica na borda e quase
+   não há espaço para a direita). Vibra ao passar da metade; soltar antes não
+   muda nada. Com movimento reduzido, há um botão de confirmação.
+2. Nova dependência: `expo-haptics ~58.0.8` (incluída no Expo Go), pedida pelo
+   handoff para a vibração do corte.
+3. A presença ("Na mesa"), que o mockup não mostrava, ficou numa comanda
+   expansível na tela da sessão.
+4. **"Quem é você"** (aprovado pela equipe): preferência do aparelho, uma pessoa
+   por grupo (`grupoId → participanteId`), em `expo-sqlite/kv-store`
+   (`data/preferencias.ts`), fora de `racha.db`. Não é login. Sem escolha, o
+   grupo mostra "a acertar" e fica fora das somas pessoais; nada é adivinhado.
+   Acertos mostra "te devem" e "você deve" **separados**, sem saldo líquido,
+   porque isso compensaria grupos sem autorização (diferente do mockup).
+5. Saldos em tinta neutra: o texto e o sinal dizem o lado, não a cor.
 
 ## 4. Modelo conceitual mínimo (a validar ao implementar)
 

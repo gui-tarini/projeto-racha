@@ -32,17 +32,13 @@ export function LinhaValor({ rotulo, centavos, detalhe, cor }: { rotulo: string;
   </View>;
 }
 
-const SITUACAO = {
-  recebe: { texto: 'recebe', cor: color.positive },
-  paga: { texto: 'paga', cor: color.negative },
-  zerado: { texto: 'tá zerado', cor: color.muted },
-} as const;
+const SITUACAO = { recebe: 'recebe', paga: 'paga', zerado: 'tá zerado' } as const;
 
 /** Saldo nomeado: a situação vem escrita (não só pela cor). */
 export function Saldo({ linha }: { linha: LinhaSaldo }) {
   const situacao = SITUACAO[situacaoSaldo(linha.saldoCentavos)];
   const valor = Math.abs(linha.saldoCentavos);
-  const leitura = `${linha.nome}${linha.acompanhantes > 0 ? `, ${textoAcompanhantes(linha.acompanhantes)}` : ''}: ${situacao.texto}${valor > 0 ? ` ${formatarCentavos(valor)}` : ''}. Pagou ${formatarCentavos(linha.pagoCentavos)}, consumiu ${formatarCentavos(linha.consumoCentavos)}.`;
+  const leitura = `${linha.nome}${linha.acompanhantes > 0 ? `, ${textoAcompanhantes(linha.acompanhantes)}` : ''}: ${situacao}${valor > 0 ? ` ${formatarCentavos(valor)}` : ''}. Pagou ${formatarCentavos(linha.pagoCentavos)}, consumiu ${formatarCentavos(linha.consumoCentavos)}.`;
   return <View accessible accessibilityLabel={leitura} style={estilos.saldo}>
     <Avatar nome={linha.nome} acompanhantes={linha.acompanhantes} />
     <View style={estilos.linhaValorTexto}>
@@ -52,8 +48,8 @@ export function Saldo({ linha }: { linha: LinhaSaldo }) {
       </Text>
     </View>
     <View style={estilos.valorDireita}>
-      <Text maxFontSizeMultiplier={ESCALA_MAXIMA.texto} style={[typography.label, { color: situacao.cor, textAlign: 'right' }]}>{situacao.texto}</Text>
-      {valor > 0 ? <Dinheiro centavos={valor} cor={situacao.cor} /> : null}
+      <Text maxFontSizeMultiplier={ESCALA_MAXIMA.texto} style={[typography.label, { color: color.muted, textAlign: 'right' }]}>{situacao}</Text>
+      {valor > 0 ? <Dinheiro centavos={valor} /> : null}
     </View>
   </View>;
 }

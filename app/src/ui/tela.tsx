@@ -1,13 +1,15 @@
 import type { ReactNode } from 'react';
-import { ActivityIndicator, Image, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { router } from 'expo-router';
 import { useHeaderHeight } from 'expo-router/react-navigation';
 import { useReducedMotion } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useGrupos } from '@/features/grupos-contexto';
 import { Aviso, Botao } from '@/ui/acao';
-import { Apoio, Titulo } from '@/ui/texto';
-import { color, layout, space } from '@/ui/tema';
+import { Icone } from '@/ui/icone';
+import { Apoio, Editorial, Folio, Titulo } from '@/ui/texto';
+import { ALVO, color, layout, space } from '@/ui/tema';
 
 /**
  * Esqueleto de toda tela: coluna de leitura com respiro, rolagem e um rodapé
@@ -15,7 +17,7 @@ import { color, layout, space } from '@/ui/tema';
  */
 export function Tela({ children, rodape, semCabecalho = false }: {
   children: ReactNode; rodape?: ReactNode;
-  /** Tela sem barra nativa (Início): a própria tela respeita o topo seguro. */
+  /** Tela sem barra nativa: a própria tela respeita o topo seguro. */
   semCabecalho?: boolean;
 }) {
   const alturaCabecalho = useHeaderHeight();
@@ -43,6 +45,20 @@ export function Marca() {
   </View>;
 }
 
+/** Cabeçalho das telas sem barra nativa: voltar, escopo e nome em itálico. */
+export function CabecalhoVoltar({ sobre, titulo }: { sobre: string; titulo: string }) {
+  return <View style={estilos.cabecalho}>
+    <Pressable accessibilityRole="button" accessibilityLabel="Voltar" hitSlop={8} style={estilos.voltar}
+      onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))}>
+      <Icone nome="voltar" cor={color.ink} />
+    </Pressable>
+    <View style={estilos.flex}>
+      <Folio>{sobre.toUpperCase()}</Folio>
+      <Editorial linha>{titulo}</Editorial>
+    </View>
+  </View>;
+}
+
 /** Carregando ou falha ao abrir o banco local. */
 export function EstadoDados() {
   const { carregando, erro, recarregar } = useGrupos();
@@ -67,6 +83,8 @@ export function NaoEncontrado({ oque }: { oque: string }) {
 
 const estilos = StyleSheet.create({
   flex: { flex: 1 },
+  cabecalho: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
+  voltar: { width: ALVO, height: ALVO, marginLeft: -space.md, alignItems: 'center', justifyContent: 'center' },
   tela: { flex: 1, backgroundColor: color.background },
   conteudo: {
     flexGrow: 1, width: '100%', maxWidth: layout.contentMaxWidth, alignSelf: 'center',
@@ -75,5 +93,6 @@ const estilos = StyleSheet.create({
   rodape: { backgroundColor: color.background, borderTopWidth: StyleSheet.hairlineWidth, borderColor: color.border },
   coluna: { width: '100%', maxWidth: layout.contentMaxWidth, alignSelf: 'center', paddingHorizontal: space.margin, paddingTop: space.md, paddingBottom: space.sm, gap: space.sm },
   areaMarca: { padding: layout.logoClearSpace, marginLeft: -layout.logoClearSpace, alignSelf: 'flex-start' },
-  marca: { width: layout.logoWidth, minWidth: layout.logoMinWidth, aspectRatio: layout.logoAspectRatio },
+  // Altura explícita: sem ela vale a altura original do PNG (270) e sobra um vão.
+  marca: { width: layout.logoWidth, minWidth: layout.logoMinWidth, height: layout.logoWidth / layout.logoAspectRatio },
 });

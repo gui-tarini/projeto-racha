@@ -27,19 +27,19 @@ seguem a [documentação oficial da SDK 58](https://docs.expo.dev/versions/v58.0
 
 ## Fluxo disponível
 
-- **Início:** só o agora — comandas abertas (com "+ Gasto" direto), o último rolê
-  e atalhos para Histórico e Galeras. Nada de lista longa de rolês antigos.
-- **Começar rolê (folha):** nome opcional, galera (ou galera nova) e quem já
-  chegou, com o +1 de cada um. Galera nova nasce aqui, com nome automático.
-- **Comanda:** total em destaque, quem está na mesa (toque marca saída/volta;
-  −/+ ajusta acompanhante), "Chamar gente nova", gastos e como está a conta.
-  **Fechar a conta** pede uma confirmação e nunca trava por saída não marcada.
-- **Lançar gasto (folha):** teclado próprio em centavos, atalhos do que foi,
-  quem pagou e quem entra (já vem quem está na mesa, com as partes de cada um).
-- **Quem paga quem:** transferências da galera primeiro, saldos depois e botão
-  para mandar no grupo. O app só calcula; nenhum pagamento é executado.
-- **Histórico:** rolês fechados por mês, com busca por rolê, galera ou pessoa.
-- **Galeras:** pessoas, +1 fixo da pessoa, renomear e últimos rolês.
+Três abas: **Início**, **Grupos** e **Acertos**.
+
+- **Início:** comandas abertas, até três grupos e atalho para os acertos. Sem
+  comanda aberta, aparece **Começar um rolê**.
+- **Grupos:** cartões com a situação de cada um, **Novo grupo** (monta o grupo ao
+  começar um rolê) e histórico de sessões.
+- **Sessão:** total, **Na mesa** (presença, +1, gente nova), visões **Despesas**
+  e **Saldos**, **+ Nova despesa** e encerramento.
+- **Encerrar:** puxe a aba do canhoto para o lado até vibrar e solte. Com
+  "Reduzir movimento" ligado, aparece um botão.
+- **Acertos:** toque em **Você é** e marque seu nome em cada grupo. A tela mostra
+  só o que te devem e o que você deve, em separado. O app só calcula; nenhum
+  pagamento é executado.
 
 Datas e horários são os do aparelho ao executar cada ação. Não há lançamento
 retroativo: o núcleo exige ordem cronológica no rolê. O valor é digitado como
@@ -49,13 +49,13 @@ sem vírgula para interpretar e sem `parseFloat`.
 ## Demonstração curta do bar
 
 1. **Começar um rolê** → Galera nova → adicione Ana e Bruno → **Abrir a comanda**.
-2. **Lançar gasto**: `10000` no teclado (R$ 100,00), Ana pagou, Ana e Bruno entram.
-3. Na comanda, em "Chamar gente nova", ponha Carla e Diego na mesa.
-4. **Lançar gasto**: R$ 100,00, Bruno pagou, os quatro entram.
-5. "Como tá a conta": consumo Ana R$ 75,00, Bruno R$ 75,00, Carla e Diego R$ 25,00;
+2. **+ Nova despesa**: `10000` no teclado (R$ 100,00), Ana pagou, Ana e Bruno entram.
+3. Na comanda, abra **Na mesa** e, em "Chamar gente nova", ponha Carla e Diego na mesa.
+4. **+ Nova despesa**: R$ 100,00, Bruno pagou, os quatro entram.
+5. Visão **Saldos**: consumo Ana R$ 75,00, Bruno R$ 75,00, Carla e Diego R$ 25,00;
    Carla e Diego pagam R$ 25,00 cada.
-6. **Fechar a conta** → confirmar. Quem não marcou saída sai junto.
-7. **Acerto da galera inteira** mostra as transferências e permite mandar no grupo.
+6. **Arrastar a aba pra encerrar** → puxe o canhoto. Quem não marcou saída sai junto.
+7. **Acertos do grupo** mostra as transferências e permite mandar no grupo.
 
 O [roteiro completo](../docs/CENARIO_BAR.md) explica os dados e os resultados.
 Você pode usar outros nomes, valores e quantidades sem alterar o código.
@@ -108,7 +108,7 @@ gerado com sucesso. Isso não inclui execução física no iPhone.
 ## Arquitetura e limitações
 
 - `src/app/`: rotas e formulários mobile.
-- `src/components/`: interface reutilizável.
+- `src/components/` e `src/ui/`: interface reutilizável.
 - `src/features/`: estado, ações serializadas e conversão/formatação dos valores.
 - `src/domain/`: regras puras existentes, sem React/Expo/SQLite.
 - `src/data/`: repositório SQLite e reconstrução validada do grupo.
@@ -128,14 +128,3 @@ do Node e empacotamento iOS não substituem a verificação manual de teclado,
 navegação, bridge nativo e persistência no Expo Go. O aviso preexistente do Node
 `MODULE_TYPELESS_PACKAGE_JSON` não impede os testes. A vulnerabilidade acompanhada
 na Issue #5 permanece fora do escopo; não use `npm audit fix --force`.
-
-## Limpeza da interface antiga (branch `feat/high-fidelity-zero`)
-
-A interface foi reconstruída em `src/ui/` + telas em `src/app/`. Os arquivos abaixo
-não são mais importados por nada e podem sair do repositório (na pasta raiz):
-
-```powershell
-git rm -r app/src/components app/src/hooks app/src/constants/theme.ts app/src/constants/fontes.ts app/src/global.css app/src/css.d.ts
-```
-
-Depois, rode de novo em `app/`: `npm.cmd test`, `npx.cmd tsc --noEmit` e `npm.cmd run lint`.

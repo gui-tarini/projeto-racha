@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>03 — Encerrar sessão (puxar e rasgar)</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./app.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+  .tear-card { position: relative; width: 350px; display: flex; align-items: stretch; border-radius: 16px; overflow: hidden; background: #3022D8; box-shadow: 3px 4px 0 0 rgba(24,21,60,0.18); flex-shrink: 0; }
+  .tear-main { flex: 1; min-width: 0; padding: 18px; display: flex; flex-direction: column; gap: 2px; }
+  .tear-seam { width: 18px; flex-shrink: 0; background-image: radial-gradient(circle at 9px 9px, #F6F4EC 3px, transparent 3.3px); background-size: 18px 18px; background-repeat: repeat-y; background-position: 0 4px; }
+  .tear-stub { width: 54px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; }
+  .tear-stub span { display: block; transform: rotate(-90deg); white-space: nowrap; font: 700 11px/14px ui-monospace, Menlo, monospace; letter-spacing: 2px; color: rgba(255,255,255,0.55); }
+</style>
+</helmet>
+
+<div class="phone-shell">
+
+  <div class="header">
+    <button type="button" class="back-btn">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>
+    </button>
+    <div class="header-col">
+      <div class="kicker">Encerrar sessão</div>
+      <div class="session-title">Pizza na laje</div>
+    </div>
+  </div>
+
+  <div class="content" style="overflow: visible;">
+
+    <div class="tear-card">
+      <div class="tear-main">
+        <div style="font: 600 13px/18px sans-serif; color: rgba(255,255,255,0.78);">Total da sessão</div>
+        <div style="font: 700 30px/34px sans-serif; color: #FFFFFF; font-variant-numeric: tabular-nums; margin-top: 2px;">R$ 168,00</div>
+        <div style="font: 400 12px/16px sans-serif; color: rgba(255,255,255,0.6); margin-top: 2px;">3 despesas · 4 pessoas</div>
+      </div>
+      <div class="tear-seam"></div>
+      <div class="tear-stub"><span>ENCERRAR</span></div>
+    </div>
+
+    <div style="display: flex; flex-direction: column; gap: 6px;">
+      <div style="height: 8px; border-radius: 4px; background: #D8D4E4; overflow: hidden;">
+        <div style="width: 68%; height: 100%; background: #3022D8; border-radius: 4px;"></div>
+      </div>
+      <div style="font: 400 12px/16px sans-serif; color: #766F87;">Arraste a aba pro lado até sentir a vibração — é o corte confirmando.</div>
+    </div>
+
+    <button type="button" class="btn-ghost" style="margin-top: auto;">Cancelar e manter aberta</button>
+
+  </div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

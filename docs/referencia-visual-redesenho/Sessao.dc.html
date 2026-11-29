@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>02 — Sessão aberta</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./app.css">
+</head>
+<body>
+<x-dc>
+<helmet></helmet>
+
+<div class="phone-shell">
+
+  <div class="header">
+    <button type="button" class="back-btn">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>
+    </button>
+    <div class="header-col">
+      <div class="kicker">Sessão aberta · Turma da laje</div>
+      <div class="session-title">Pizza na laje</div>
+    </div>
+  </div>
+
+  <div class="content">
+
+    <div class="total-bar">
+      <div style="display: flex; flex-direction: column; gap: 2px;">
+        <div class="lbl">Total da sessão</div>
+        <div style="font: 400 12px/16px sans-serif; color: rgba(255,255,255,0.6);">3 despesas · 4 pessoas</div>
+      </div>
+      <div class="val">R$ 168,00</div>
+    </div>
+
+    <div class="segmented">
+      <button type="button" class="{{segDespesasClass}}" onClick="{{pickDespesas}}" style="all: unset; cursor: default;" hint-placeholder-count="1">Despesas</button>
+      <button type="button" class="{{segSaldosClass}}" onClick="{{pickSaldos}}" style="all: unset; cursor: default;">Saldos</button>
+    </div>
+
+    <sc-if value="{{isSaldos}}" hint-placeholder-val="{{false}}">
+      <div style="font: 400 12px/16px sans-serif; color: #766F87; margin-top: -8px;">Quem pagou mais do que consumiu aparece aqui com o que tem a receber.</div>
+    </sc-if>
+
+    <sc-if value="{{isDespesas}}" hint-placeholder-val="{{true}}">
+    <div class="rows-list">
+
+      <div class="expense-row">
+        <div class="avatar" style="background: #BEB6FF;">BI</div>
+        <div style="min-width: 0;">
+          <div class="expense-desc">Bebidas</div>
+          <div class="expense-meta">Bia pagou · 3 consumidores</div>
+        </div>
+        <div class="expense-val">R$ 36,00</div>
+      </div>
+
+      <div class="expense-row">
+        <div class="avatar" style="background: #FFD7C2;">LI</div>
+        <div style="min-width: 0;">
+          <div class="expense-desc">Gelo</div>
+          <div class="expense-meta">Lia pagou · 4 consumidores</div>
+        </div>
+        <div class="expense-val">R$ 12,00</div>
+      </div>
+
+      <div class="expense-row">
+        <div class="avatar" style="background: #E7FA70;">GU</div>
+        <div style="min-width: 0;">
+          <div class="expense-desc">Pizza na laje</div>
+          <div class="expense-meta">Gui pagou · 3 consumidores</div>
+        </div>
+        <div class="expense-val">R$ 120,00</div>
+      </div>
+
+    </div>
+    </sc-if>
+
+    <sc-if value="{{isSaldos}}" hint-placeholder-val="{{false}}">
+    <div class="rows-list">
+
+      <div class="expense-row">
+        <div class="avatar" style="background: #E7FA70;">GU</div>
+        <div style="min-width: 0;">
+          <div class="expense-desc">Gui</div>
+          <div class="expense-meta">pagou R$ 120 · consumiu R$ 55</div>
+        </div>
+        <div class="expense-val">+R$ 65,00</div>
+      </div>
+
+      <div class="expense-row">
+        <div class="avatar" style="background: #BEB6FF;">BI</div>
+        <div style="min-width: 0;">
+          <div class="expense-desc">Bia</div>
+          <div class="expense-meta">pagou R$ 36 · consumiu R$ 55</div>
+        </div>
+        <div class="expense-val">−R$ 19,00</div>
+      </div>
+
+      <div class="expense-row">
+        <div class="avatar" style="background: #FFD7C2;">LI</div>
+        <div style="min-width: 0;">
+          <div class="expense-desc">Lia</div>
+          <div class="expense-meta">pagou R$ 12 · consumiu R$ 15</div>
+        </div>
+        <div class="expense-val">−R$ 3,00</div>
+      </div>
+
+      <div class="expense-row">
+        <div class="avatar" style="background: #D8D4E4;">TE</div>
+        <div style="min-width: 0;">
+          <div class="expense-desc">Teo</div>
+          <div class="expense-meta">pagou R$ 0 · consumiu R$ 43</div>
+        </div>
+        <div class="expense-val">−R$ 43,00</div>
+      </div>
+
+    </div>
+    </sc-if>
+
+    <div style="display: flex; flex-direction: column; gap: 10px; margin-top: auto;">
+      <button type="button" class="btn-primary">+ Nova despesa</button>
+      <button type="button" class="btn-ghost">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="#766F87" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7l-5 5 5 5M17 7l5 5-5 5"/></svg>
+        Arrastar a aba pra encerrar
+      </button>
+    </div>
+
+  </div>
+
+  <div class="tabbar">
+    <button type="button" class="tab inactive">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7"/><path d="M5 10v9a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1v-9"/></svg>
+      <div class="lbl">Início</div>
+    </button>
+    <button type="button" class="tab active">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="9" width="14" height="12" rx="2"/><path d="M7 9V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-2"/></svg>
+      <div class="lbl">Grupos</div>
+      <div class="dot"></div>
+    </button>
+    <button type="button" class="tab inactive">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h13M13 3l4 4-4 4"/><path d="M21 17H8M8 21l-4-4 4-4"/></svg>
+      <div class="lbl">Acertos</div>
+    </button>
+  </div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { aba: 'despesas' };
+  }
+  renderVals() {
+    const aba = this.state.aba;
+    return {
+      isDespesas: aba === 'despesas',
+      isSaldos: aba === 'saldos',
+      segDespesasClass: aba === 'despesas' ? 'segment on' : 'segment off',
+      segSaldosClass: aba === 'saldos' ? 'segment on' : 'segment off',
+      pickDespesas: () => this.setState({ aba: 'despesas' }),
+      pickSaldos: () => this.setState({ aba: 'saldos' }),
+    };
+  }
+}
+</script>
+</body>
+</html>

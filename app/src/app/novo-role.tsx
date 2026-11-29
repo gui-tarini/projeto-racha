@@ -93,7 +93,8 @@ function NovoRole({ galeraInicial }: { galeraInicial: string }) {
         }
         return proximo;
       });
-      router.replace({ pathname: '/grupos/[grupoId]/sessoes/[sessaoId]', params: { grupoId, sessaoId } });
+      // Fecha a folha e mostra a sessão na aba Grupos, com a lista por baixo.
+      router.dismissTo({ pathname: '/grupos/[grupoId]/sessoes/[sessaoId]', params: { grupoId, sessaoId } }, { withAnchor: true });
     });
   }
 

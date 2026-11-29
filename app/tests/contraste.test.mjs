@@ -54,6 +54,8 @@ for (const [frente, fundo] of [
   ['positive', 'surface'], ['negative', 'surface'], ['action', 'background'],
   // Botão de fechar a conta (texto claro sobre vinho) e meta sobre papel no card violeta.
   ['surface', 'negative'], ['surface', 'ink'], ['positive', 'background'], ['negative', 'background'],
+  // Cartão pêssego do Início e palavra lilás no canhoto violeta.
+  ['ink', 'peach'], ['lilac', 'action'],
 ]) {
   test(`texto ${frente} sobre ${fundo} tem contraste de pelo menos 4,5:1`, () => {
     const razao = contraste(frente, fundo);

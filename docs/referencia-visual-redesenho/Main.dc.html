@@ -1,0 +1,266 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Racha — Bloco 1: tokens e componentes</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+  body { margin: 0; }
+  * { box-sizing: border-box; }
+</style>
+</helmet>
+<div style="width: 1000px; min-height: 1560px; background: #F6F4EC; padding: 64px; font-family: -apple-system, system-ui, 'Segoe UI', sans-serif; display: flex; flex-direction: column; gap: 40px;">
+
+  <!-- Cabeçalho -->
+  <div>
+    <div style="font: 700 12px/16px ui-monospace, Menlo, 'SF Mono', monospace; letter-spacing: 0.5px; color: #3022D8; text-transform: uppercase;">Bloco 1 · Sistema visual</div>
+    <h1 style="margin: 8px 0 4px; font: 700 30px/34px -apple-system, system-ui, sans-serif; color: #18153C;">Racha — tokens e componentes</h1>
+    <div style="font: 400 16px/22px -apple-system, system-ui, sans-serif; color: #595571; max-width: 760px;">Referência de alta fidelidade do Bloco 1: paleta, tipografia e os componentes de comanda/recibo — pensados para qualquer rolê (bar, churrasco, praia, viagem), sem ilustração presa a um cenário único.</div>
+  </div>
+
+  <!-- Paleta -->
+  <div>
+    <div style="font: 700 12px/16px ui-monospace, Menlo, monospace; letter-spacing: 0.5px; color: #595571; text-transform: uppercase; margin-bottom: 16px;">Paleta</div>
+    <div style="display: flex; flex-wrap: wrap; gap: 16px;">
+
+      <div style="width: 152px;">
+        <div style="height: 56px; border-radius: 10px; background: #3022D8; border: 1px solid rgba(0,0,0,0.06);"></div>
+        <div style="margin-top: 6px; font: 600 13px/18px sans-serif; color: #18153C;">action</div>
+        <div style="font: 400 12px/16px ui-monospace, monospace; color: #595571;">#3022D8</div>
+      </div>
+      <div style="width: 152px;">
+        <div style="height: 56px; border-radius: 10px; background: #E7FA70; border: 1px solid rgba(0,0,0,0.06);"></div>
+        <div style="margin-top: 6px; font: 600 13px/18px sans-serif; color: #18153C;">highlight</div>
+        <div style="font: 400 12px/16px ui-monospace, monospace; color: #595571;">#E7FA70</div>
+      </div>
+      <div style="width: 152px;">
+        <div style="height: 56px; border-radius: 10px; background: #F6F4EC; border: 1px solid #D8D4E4;"></div>
+        <div style="margin-top: 6px; font: 600 13px/18px sans-serif; color: #18153C;">background</div>
+        <div style="font: 400 12px/16px ui-monospace, monospace; color: #595571;">#F6F4EC</div>
+      </div>
+      <div style="width: 152px;">
+        <div style="height: 56px; border-radius: 10px; background: #18153C; border: 1px solid rgba(0,0,0,0.06);"></div>
+        <div style="margin-top: 6px; font: 600 13px/18px sans-serif; color: #18153C;">ink</div>
+        <div style="font: 400 12px/16px ui-monospace, monospace; color: #595571;">#18153C</div>
+      </div>
+      <div style="width: 152px;">
+        <div style="height: 56px; border-radius: 10px; background: #FFFFFF; border: 1px solid #D8D4E4;"></div>
+        <div style="margin-top: 6px; font: 600 13px/18px sans-serif; color: #18153C;">surface</div>
+        <div style="font: 400 12px/16px ui-monospace, monospace; color: #595571;">#FFFFFF</div>
+      </div>
+
+      <div style="width: 152px;">
+        <div style="height: 56px; border-radius: 10px; background: #595571; border: 1px solid rgba(0,0,0,0.06);"></div>
+        <div style="margin-top: 6px; font: 600 13px/18px sans-serif; color: #18153C;">muted</div>
+        <div style="font: 400 12px/16px ui-monospace, monospace; color: #595571;">#595571</div>
+      </div>
+      <div style="width: 152px;">
+        <div style="height: 56px; border-radius: 10px; background: #D8D4E4; border: 1px solid rgba(0,0,0,0.06);"></div>
+        <div style="margin-top: 6px; font: 600 13px/18px sans-serif; color: #18153C;">border</div>
+        <div style="font: 400 12px/16px ui-monospace, monospace; color: #595571;">#D8D4E4</div>
+      </div>
+      <div style="width: 152px;">
+        <div style="height: 56px; border-radius: 10px; background: #EDEAFF; border: 1px solid rgba(0,0,0,0.06);"></div>
+        <div style="margin-top: 6px; font: 600 13px/18px sans-serif; color: #18153C;">selected</div>
+        <div style="font: 400 12px/16px ui-monospace, monospace; color: #595571;">#EDEAFF</div>
+      </div>
+      <div style="width: 152px;">
+        <div style="height: 56px; border-radius: 10px; background: #176343; border: 1px solid rgba(0,0,0,0.06);"></div>
+        <div style="margin-top: 6px; font: 600 13px/18px sans-serif; color: #18153C;">positive</div>
+        <div style="font: 400 12px/16px ui-monospace, monospace; color: #595571;">#176343</div>
+      </div>
+      <div style="width: 152px;">
+        <div style="height: 56px; border-radius: 10px; background: #941D45; border: 1px solid rgba(0,0,0,0.06);"></div>
+        <div style="margin-top: 6px; font: 600 13px/18px sans-serif; color: #18153C;">negative</div>
+        <div style="font: 400 12px/16px ui-monospace, monospace; color: #595571;">#941D45</div>
+      </div>
+
+      <div style="width: 152px; position: relative;">
+        <div style="position: absolute; top: -8px; right: -4px; font: 700 10px/14px ui-monospace, monospace; letter-spacing: 0.5px; color: #3022D8; background: #EDEAFF; padding: 1px 6px; border-radius: 8px;">NOVO</div>
+        <div style="height: 56px; border-radius: 10px; background: #766F87; border: 1px solid rgba(0,0,0,0.06);"></div>
+        <div style="margin-top: 6px; font: 600 13px/18px sans-serif; color: #18153C;">outline</div>
+        <div style="font: 400 12px/16px ui-monospace, monospace; color: #595571;">#766F87</div>
+      </div>
+      <div style="width: 152px; position: relative;">
+        <div style="position: absolute; top: -8px; right: -4px; font: 700 10px/14px ui-monospace, monospace; letter-spacing: 0.5px; color: #3022D8; background: #EDEAFF; padding: 1px 6px; border-radius: 8px;">NOVO</div>
+        <div style="height: 56px; border-radius: 10px; background: #BEB6FF; border: 1px solid rgba(0,0,0,0.06);"></div>
+        <div style="margin-top: 6px; font: 600 13px/18px sans-serif; color: #18153C;">lilac</div>
+        <div style="font: 400 12px/16px ui-monospace, monospace; color: #595571;">#BEB6FF</div>
+      </div>
+      <div style="width: 152px; position: relative;">
+        <div style="position: absolute; top: -8px; right: -4px; font: 700 10px/14px ui-monospace, monospace; letter-spacing: 0.5px; color: #3022D8; background: #EDEAFF; padding: 1px 6px; border-radius: 8px;">NOVO</div>
+        <div style="height: 56px; border-radius: 10px; background: #FFD7C2; border: 1px solid rgba(0,0,0,0.06);"></div>
+        <div style="margin-top: 6px; font: 600 13px/18px sans-serif; color: #18153C;">peach</div>
+        <div style="font: 400 12px/16px ui-monospace, monospace; color: #595571;">#FFD7C2</div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Tipografia -->
+  <div>
+    <div style="font: 700 12px/16px ui-monospace, Menlo, monospace; letter-spacing: 0.5px; color: #595571; text-transform: uppercase; margin-bottom: 16px;">Tipografia</div>
+    <div style="display: flex; flex-direction: column; gap: 14px;">
+      <div style="display: flex; align-items: baseline; gap: 16px;">
+        <div style="font: 700 30px/34px sans-serif; color: #18153C;">Interface clara</div>
+        <div style="font: 400 12px/16px ui-monospace, monospace; color: #766F87;">title · 30/34/700</div>
+      </div>
+      <div style="display: flex; align-items: baseline; gap: 16px;">
+        <div style="font: 700 32px/38px sans-serif; color: #18153C; font-variant-numeric: tabular-nums;">R$ 168,00</div>
+        <div style="font: 400 12px/16px ui-monospace, monospace; color: #766F87;">amount · 32/38/700 · tabular-nums</div>
+      </div>
+      <div style="display: flex; align-items: baseline; gap: 16px;">
+        <div style="font: 400 16px/22px sans-serif; color: #595571;">Rateio igualitário entre os consumidores.</div>
+        <div style="font: 400 12px/16px ui-monospace, monospace; color: #766F87;">body · 16/22/400</div>
+      </div>
+      <div style="display: flex; align-items: baseline; gap: 16px;">
+        <div style="font: 600 13px/18px sans-serif; color: #18153C;">Quem pagou?</div>
+        <div style="font: 400 12px/16px ui-monospace, monospace; color: #766F87;">label · 13/18/600</div>
+      </div>
+      <div style="display: flex; align-items: baseline; gap: 16px;">
+        <div style="font: italic 400 34px/39px Georgia, 'Times New Roman', serif; color: #18153C;">Pizza na laje</div>
+        <div style="font: 400 12px/16px ui-monospace, monospace; color: #766F87;">nomeEditorial · 34/39/400 itálico</div>
+      </div>
+      <div style="display: flex; align-items: baseline; gap: 16px;">
+        <div style="font: 700 12px/16px ui-monospace, Menlo, monospace; letter-spacing: 0.5px; color: #3022D8; text-transform: uppercase;">Sessão aberta</div>
+        <div style="font: 400 12px/16px ui-monospace, monospace; color: #766F87;">rotuloMono · 12/16/700 mono</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Componentes -->
+  <div>
+    <div style="font: 700 12px/16px ui-monospace, Menlo, monospace; letter-spacing: 0.5px; color: #595571; text-transform: uppercase; margin-bottom: 16px;">Componentes</div>
+
+    <div style="display: flex; gap: 24px; align-items: flex-start; flex-wrap: wrap;">
+
+      <!-- SuperficieComanda + LinhaPicotada -->
+      <div style="width: 420px;">
+        <div style="font: 600 13px/18px sans-serif; color: #595571; margin-bottom: 10px;">SuperficieComanda · LinhaPicotada</div>
+        <div style="position: relative; width: 420px; background: #FFFFFF; border-radius: 18px; overflow: hidden; box-shadow: 3px 3px 0 0 rgba(24,21,60,0.16); padding: 16px; display: flex; flex-direction: column; gap: 12px;">
+          <div style="position: absolute; top: -6px; left: 0; right: 0; height: 12px; background-image: radial-gradient(circle at 6px 6px, #F6F4EC 6px, transparent 6.3px); background-size: 12px 12px; background-repeat: repeat-x;"></div>
+
+          <div style="display: flex; justify-content: space-between;">
+            <div style="font: 700 12px/16px ui-monospace, monospace; letter-spacing: 0.5px; color: #595571; text-transform: uppercase;">Despesa 03</div>
+            <div style="font: 700 12px/16px ui-monospace, monospace; letter-spacing: 0.5px; color: #595571;">19h50</div>
+          </div>
+          <div style="display: flex; justify-content: space-between; align-items: baseline;">
+            <div style="font: italic 400 34px/39px Georgia, serif; color: #18153C;">Gelo</div>
+            <div style="font: 700 32px/38px sans-serif; color: #18153C; font-variant-numeric: tabular-nums;">R$ 12,00</div>
+          </div>
+          <div style="font: 600 13px/18px sans-serif; color: #595571;">Lia pagou · 4 consumidores</div>
+
+          <div style="border-bottom: 1px dashed #D8D4E4; margin: 2px 0;"></div>
+
+          <div style="display: flex; flex-direction: column; gap: 8px;">
+            <div style="display: flex; justify-content: space-between;">
+              <div style="font: 400 16px/22px sans-serif; color: #18153C;">Gui consumiu</div>
+              <div style="font: 700 17px/22px sans-serif; color: #18153C; font-variant-numeric: tabular-nums;">R$ 3,00</div>
+            </div>
+            <div style="display: flex; justify-content: space-between;">
+              <div style="font: 400 16px/22px sans-serif; color: #18153C;">Bia consumiu</div>
+              <div style="font: 700 17px/22px sans-serif; color: #18153C; font-variant-numeric: tabular-nums;">R$ 3,00</div>
+            </div>
+            <div style="display: flex; justify-content: space-between;">
+              <div style="font: 400 16px/22px sans-serif; color: #18153C;">Lia consumiu</div>
+              <div style="font: 700 17px/22px sans-serif; color: #18153C; font-variant-numeric: tabular-nums;">R$ 3,00</div>
+            </div>
+            <div style="display: flex; justify-content: space-between;">
+              <div style="font: 400 16px/22px sans-serif; color: #18153C;">Teo consumiu</div>
+              <div style="font: 700 17px/22px sans-serif; color: #18153C; font-variant-numeric: tabular-nums;">R$ 3,00</div>
+            </div>
+          </div>
+
+          <div style="position: absolute; bottom: -6px; left: 0; right: 0; height: 12px; background-image: radial-gradient(circle at 6px 6px, #F6F4EC 6px, transparent 6.3px); background-size: 12px 12px; background-repeat: repeat-x;"></div>
+        </div>
+      </div>
+
+      <!-- ChipPessoa -->
+      <div style="width: 380px;">
+        <div style="font: 600 13px/18px sans-serif; color: #595571; margin-bottom: 10px;">ChipPessoa</div>
+        <div style="display: flex; flex-direction: column; gap: 12px;">
+
+          <button type="button" style="all: unset; display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 4px 8px; border-radius: 14px; background: #FFFFFF; border: 1px solid #D8D4E4; cursor: default;">
+            <div style="width: 36px; height: 36px; border-radius: 18px; background: #E7FA70; border: 1px solid #766F87; display: flex; align-items: center; justify-content: center; font: 600 13px/18px sans-serif; color: #18153C;">GU</div>
+            <div style="font: 400 16px/22px sans-serif; color: #18153C;">Gui</div>
+            <div style="margin-left: auto; font: 400 12px/16px ui-monospace, monospace; color: #766F87;">disponível</div>
+          </button>
+
+          <button type="button" style="all: unset; display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 4px 8px; border-radius: 14px; background: #EDEAFF; border: 1px solid #3022D8; cursor: default;">
+            <div style="width: 36px; height: 36px; border-radius: 18px; background: #BEB6FF; border: 1px solid #766F87; display: flex; align-items: center; justify-content: center; font: 600 13px/18px sans-serif; color: #18153C;">BI</div>
+            <div style="font: 400 16px/22px sans-serif; color: #18153C;">Bia</div>
+            <div style="margin-left: auto; width: 24px; height: 24px; border-radius: 6px; background: #3022D8; display: flex; align-items: center; justify-content: center; font: 700 14px/14px sans-serif; color: #FFFFFF;">✓</div>
+          </button>
+
+          <button type="button" style="all: unset; display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 4px 8px; border-radius: 14px; background: #FFFFFF; border: 1px solid #D8D4E4; cursor: default;">
+            <div style="width: 36px; height: 36px; border-radius: 18px; background: #FFD7C2; border: 1px solid #766F87; display: flex; align-items: center; justify-content: center; font: 600 13px/18px sans-serif; color: #18153C;">LI</div>
+            <div style="font: 400 16px/22px sans-serif; color: #18153C;">Lia</div>
+            <div style="margin-left: auto; padding: 2px 8px; border-radius: 12px; background: #EDEAFF; font: 600 13px/18px sans-serif; color: #3022D8;">● Presente</div>
+          </button>
+
+          <div style="display: flex; align-items: center; gap: 10px;">
+            <button type="button" style="all: unset; display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 4px 8px; border-radius: 14px; background: #FFFFFF; border: 1px solid #D8D4E4; cursor: default;">
+              <div style="width: 36px; height: 36px; border-radius: 18px; background: #E7FA70; border: 1.5px dashed #766F87; display: flex; align-items: center; justify-content: center; font: 600 13px/18px sans-serif; color: #18153C;">TE</div>
+              <div style="font: 400 16px/22px sans-serif; color: #18153C;">Teo</div>
+            </button>
+            <div style="font: italic 400 13px/18px sans-serif; color: #595571;">← anel pontilhado = acompanhante/dependente</div>
+          </div>
+
+        </div>
+      </div>
+
+    </div>
+
+    <div style="display: flex; gap: 24px; align-items: flex-start; flex-wrap: wrap; margin-top: 24px;">
+
+      <!-- ComandaExpansivel fechada -->
+      <div style="width: 380px;">
+        <div style="font: 600 13px/18px sans-serif; color: #595571; margin-bottom: 10px;">ComandaExpansivel · fechada</div>
+        <div style="background: #FFFFFF; border-radius: 18px; border: 1px solid #D8D4E4; overflow: hidden;">
+          <button type="button" style="all: unset; display: block; width: 100%; min-height: 44px; padding: 12px; cursor: default;">
+            <div style="width: 36px; height: 4px; border-radius: 2px; background: #D8D4E4; margin: 0 auto 8px;"></div>
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+              <div style="font: 700 16px/22px sans-serif; color: #18153C;">Turma da laje</div>
+              <div style="color: #595571; font-size: 12px;">▼</div>
+            </div>
+          </button>
+        </div>
+      </div>
+
+      <!-- ComandaExpansivel aberta -->
+      <div style="width: 420px;">
+        <div style="font: 600 13px/18px sans-serif; color: #595571; margin-bottom: 10px;">ComandaExpansivel · aberta</div>
+        <div style="background: #FFFFFF; border-radius: 18px; border: 1px solid #D8D4E4; overflow: hidden;">
+          <button type="button" style="all: unset; display: block; width: 100%; min-height: 44px; padding: 12px; cursor: default;">
+            <div style="width: 36px; height: 4px; border-radius: 2px; background: #D8D4E4; margin: 0 auto 8px;"></div>
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+              <div style="font: 700 16px/22px sans-serif; color: #18153C;">Turma da laje</div>
+              <div style="color: #595571; font-size: 12px;">▲</div>
+            </div>
+          </button>
+          <div style="padding: 0 12px 12px; display: flex; flex-direction: column; gap: 8px;">
+            <div style="font: 400 16px/22px sans-serif; color: #595571;">R$ 168,00 · 3 despesas nesta sessão</div>
+            <div style="font: 400 16px/22px sans-serif; color: #3022D8;">Nova despesa</div>
+            <div style="font: 400 16px/22px sans-serif; color: #3022D8;">Ver acertos do grupo</div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1000,"height":1560}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

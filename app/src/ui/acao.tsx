@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, type ReactNode } from 'react';
 import { AccessibilityInfo, ActivityIndicator, Keyboard, Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 import { useReducedMotion } from 'react-native-reanimated';
 
@@ -19,9 +19,9 @@ const CORES: Record<Variante, { fundo: string; texto: string; pressionado: strin
  * o retorno é só de cor, então vale igual com movimento reduzido.
  */
 export function Botao({ titulo, onPress, variante = 'primario', desabilitado = false, carregando = false,
-  tituloCarregando = 'Salvando…', dica, style, compacto = false }: {
+  tituloCarregando = 'Salvando…', dica, style, compacto = false, icone }: {
   titulo: string; onPress: () => void; variante?: Variante; desabilitado?: boolean; carregando?: boolean;
-  tituloCarregando?: string; dica?: string; style?: StyleProp<ViewStyle>; compacto?: boolean;
+  tituloCarregando?: string; dica?: string; style?: StyleProp<ViewStyle>; compacto?: boolean; icone?: ReactNode;
 }) {
   const semMovimento = useReducedMotion();
   const cores = CORES[variante];
@@ -33,6 +33,7 @@ export function Botao({ titulo, onPress, variante = 'primario', desabilitado = f
       { backgroundColor: pressed ? cores.pressionado : cores.fundo, borderColor: cores.borda ?? 'transparent' },
       bloqueado && !carregando && estilos.bloqueado, style]}>
     {carregando && !semMovimento ? <ActivityIndicator color={cores.texto} /> : null}
+    {!carregando ? icone : null}
     <Text maxFontSizeMultiplier={ESCALA_MAXIMA.texto}
       style={[estilos.texto, { color: bloqueado && !carregando ? color.muted : cores.texto }]}>
       {carregando ? tituloCarregando : titulo}
