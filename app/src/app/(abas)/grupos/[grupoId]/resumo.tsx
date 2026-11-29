@@ -39,7 +39,7 @@ function Acertos({ grupo, abrirHistorico }: { grupo: Grupo; abrirHistorico: bool
   const eu = euNoGrupo(grupo, quemSou.escolhas);
   const [modalidade, setModalidade] = useState<ModalidadeAcertoFlexivel>('exato');
   const [estrategia, setEstrategia] = useState<'atual' | 'auto'>('atual');
-  const [mensagem, setMensagem] = useState<string | null>(null);
+  const [mensagem, setMensagem] = useState<{ id: string; texto: string } | null>(null);
   const compartilhamento = useAcao();
   const historico = historicoDaGalera(grupo, historicos);
   const { conta, saldos, operacoes, estado } = useMemo(() => painelDeAcertos(grupo, historico), [grupo, historico]);
@@ -66,7 +66,7 @@ function Acertos({ grupo, abrirHistorico }: { grupo: Grupo; abrirHistorico: bool
     }
     setMensagem(null);
     await registrarAcerto(grupo.id, dados);
-    if (escopo.current.ativo) setMensagem(ROTULOS_EVENTOS[dados.tipo]);
+    if (escopo.current.ativo) setMensagem({ id: dados.id, texto: ROTULOS_EVENTOS[dados.tipo] });
   }
 
   return <Tela rodape={conta.despesas.length > 0 ? <Botao titulo="Mandar no grupo"
@@ -99,7 +99,7 @@ function Acertos({ grupo, abrirHistorico }: { grupo: Grupo; abrirHistorico: bool
 
     {abertos > 0 ? <Aviso mensagem={`Tem ${abertos === 1 ? 'um rolê aberto' : `${abertos} rolês abertos`}: o acerto ainda pode mudar.`} /> : null}
     <Aviso erro={compartilhamento.erro} />
-    <Aviso mensagem={mensagem} />
+    {mensagem ? <Aviso key={mensagem.id} mensagem={mensagem.texto} /> : null}
 
     {conta.despesas.length === 0 ? <Apoio>Sem gastos ainda. Quando alguém lançar, a conta aparece aqui.</Apoio> : <>
       {pendentes.length > 0 ? <Bloco>

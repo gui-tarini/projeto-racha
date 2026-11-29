@@ -3,6 +3,7 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState, ty
 import { abrirRepositorio } from '@/data/sqlite';
 import type { Grupo } from '@/domain/modelos';
 import type { DadosEventoAcerto, HistoricosPorGrupo } from '@/domain/modelos-acertos';
+import type { NovaDespesa } from '@/domain/despesas';
 
 import { GestorGrupos, type EstadoAcertos } from './gestor-grupos';
 
@@ -17,6 +18,7 @@ type Contexto = {
   atualizar: (id: string, alterar: (grupo: Grupo) => Grupo) => Promise<Grupo>;
   consultarAcertos: (id: string) => EstadoAcertos;
   registrarAcerto: (id: string, dados: DadosEventoAcerto) => Promise<Grupo>;
+  registrarDespesa: (id: string, dados: NovaDespesa & { cotas: readonly number[] }) => Promise<Grupo>;
 };
 const ContextoGrupos = createContext<Contexto | null>(null);
 
@@ -33,8 +35,7 @@ export function GruposProvider({ children }: { children: ReactNode }) {
     let ativo = true;
     void (async () => {
       try {
-        const repositorio = await abrirRepositorio();
-        const novoGestor = new GestorGrupos(repositorio);
+        const novoGestor = gestor.current ?? new GestorGrupos(await abrirRepositorio());
         await novoGestor.carregar();
         if (ativo) {
           gestor.current = novoGestor;
@@ -54,13 +55,12 @@ export function GruposProvider({ children }: { children: ReactNode }) {
     ocupado.current = true;
     setSalvando(true);
     try {
-      const grupo = await acao(gestor.current);
-      setDados({ grupos: gestor.current.listar(), historicos: gestor.current.listarHistoricos() });
-      return grupo;
+      return await acao(gestor.current);
     } catch (falha) {
       const detalhe = falha instanceof Error ? falha.message : 'Falha desconhecida.';
       throw new Error(`Não foi possível salvar. ${detalhe}`);
     } finally {
+      setDados({ grupos: gestor.current.listar(), historicos: gestor.current.listarHistoricos() });
       ocupado.current = false;
       setSalvando(false);
     }
@@ -81,6 +81,7 @@ export function GruposProvider({ children }: { children: ReactNode }) {
       return gestor.current.consultarAcertos(id);
     },
     registrarAcerto: (id, dados) => executar((g) => g.registrarAcerto(id, dados)),
+    registrarDespesa: (id, dados) => executar((g) => g.registrarDespesa(id, dados)),
   }}>{children}</ContextoGrupos.Provider>;
 }
 

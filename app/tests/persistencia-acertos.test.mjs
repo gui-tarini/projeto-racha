@@ -212,6 +212,55 @@ test('erro ao finalizar a transação também impede publicação do estado no g
   banco.withTransactionAsync = transacionar;
 });
 
+test('confirmar e recusar concorrentemente deixa um único evento terminal persistido', async (t) => {
+  const { repo } = await preparar(t, divida(5000));
+  const gestor = new GestorGrupos(repo);
+  await gestor.carregar();
+  await gestor.registrarAcerto('teste', declaracao(3000));
+  const resultados = await Promise.allSettled([
+    gestor.registrarAcerto('teste', decisao()),
+    gestor.registrarAcerto('teste', decisao('pagamento_recusado', { id: 'recusa' })),
+  ]);
+  assert.deepEqual(resultados.map((r) => r.status), ['fulfilled', 'rejected']);
+  assert.match(resultados[1].reason.message, /decisão final/);
+  const persistido = await repo.consultar('teste');
+  assert.deepEqual(persistido.historico.eventos.map((evento) => evento.tipo), ['pagamento_declarado', 'pagamento_confirmado']);
+  assert.deepEqual(pendentes(persistido), [2000, -2000]);
+});
+
+test('escrita incerta em um grupo permite outros grupos e pagamentos e despesas distintos', async (t) => {
+  const { banco, repo } = await preparar(t, divida(5000));
+  await repo.salvar(divida(5000, 2, 'outro'), null);
+  const gestor = new GestorGrupos(repo);
+  await gestor.carregar();
+  const transacionar = banco.withTransactionAsync;
+  const consultar = banco.getAllAsync;
+  banco.withTransactionAsync = async (acao) => {
+    banco.withTransactionAsync = transacionar;
+    await transacionar(acao);
+    banco.getAllAsync = (sql, params) => {
+      if (params?.[0] === 'teste') throw new Error('Leitura do grupo indisponível');
+      return consultar(sql, params);
+    };
+    throw new Error('Resposta do commit perdida');
+  };
+  await assert.rejects(gestor.registrarAcerto('teste', recebimento(1000)), /Não foi possível conferir/);
+  await gestor.registrarAcerto('outro', recebimento(1000));
+  await assert.rejects(gestor.registrarAcerto('teste', recebimento(1000, { id: 'outro', operacaoId: 'outro' })), /Não foi possível conferir/);
+  banco.getAllAsync = consultar;
+  await gestor.carregar();
+  await gestor.registrarAcerto('teste', recebimento(1000));
+  await gestor.registrarAcerto('teste', recebimento(1000, { id: 'seguinte', operacaoId: 'seguinte' }));
+  for (const id of ['nova1', 'nova2']) {
+    await gestor.registrarDespesa('teste', dadosDespesa({ id, valorCentavos: 125, consumidoresIds: ['p2'], cotas: [1] }));
+  }
+  const persistido = await repo.consultar('teste');
+  assert.deepEqual(pendentes(persistido), [3250, -3250]);
+  assert.equal(persistido.grupo.despesas.length, 3);
+  assert.equal(persistido.historico.eventos.length, 2);
+  assert.deepEqual(pendentes(await repo.consultar('outro')), [4000, -4000]);
+});
+
 test('nova despesa após pagamento preserva os eventos, recalcula pendência e impede reescrita do passado', async (t) => {
   let { repo, registro } = await preparar(t);
   registro = await registrar(repo, registro, declaracao());

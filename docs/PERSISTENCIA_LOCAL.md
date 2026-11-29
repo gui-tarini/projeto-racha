@@ -2,6 +2,10 @@
 
 **Estado atual — 29/11/2026:** esquema v2 com histórico financeiro da Issue #18.
 
+A Issue #33 acrescenta uma leitura de confirmação após erros de gravação de
+acertos ou despesas. O mesmo ID permite conferir a tentativa no SQLite antes
+de repetir o envio. [Diagnóstico, recuperação e testes](CONFIABILIDADE_ACOES_FINANCEIRAS.md).
+
 O recebimento registrado diretamente pelo credor é um novo tipo de evento na
 lista existente do SQLite v2. Bancos v2 anteriores abrem sem migração. Após
 gravar o novo evento, é preciso uma versão do aplicativo que reconheça

@@ -1,8 +1,7 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { registrarDespesa } from '@/domain/despesas';
 import type { Grupo, Sessao } from '@/domain/modelos';
 import { ratearPorCotas, type ParcelaRateio } from '@/domain/rateio-igualitario';
 import { presentesAgora } from '@/features/comanda';
@@ -29,8 +28,14 @@ const RAPIDOS = ['Bebida', 'Comida', 'Mercado', 'Transporte', 'Entrada', 'Hosped
  * o −/+ aqui vale só para este gasto.
  */
 function LancarGasto({ grupo, sessao, naMesa }: { grupo: Grupo; sessao: Sessao; naMesa: ReadonlySet<string> }) {
-  const { atualizar, salvando } = useGrupos();
+  const { registrarDespesa, salvando } = useGrupos();
   const acao = useAcao();
+  const envio = useRef<{ ativo: boolean; concluido: boolean; identidade?: { id: string; ocorridoEm: string } }>({ ativo: true, concluido: false });
+  useEffect(() => {
+    const atual = envio.current;
+    atual.ativo = true;
+    return () => { atual.ativo = false; };
+  }, []);
   const [valor, setValor] = useState(0);
   const [descricao, setDescricao] = useState('');
   const [pagadorId, setPagadorId] = useState(grupo.participantes.length === 1 ? grupo.participantes[0].id : '');
@@ -60,14 +65,18 @@ function LancarGasto({ grupo, sessao, naMesa }: { grupo: Grupo; sessao: Sessao; 
   }
 
   function lancar() {
+    const atual = envio.current;
+    if (!atual.ativo || atual.concluido) return;
     setTentou(true);
     if (faltas.length > 0) return;
     void acao.executar(async () => {
-      await atualizar(grupo.id, (g) => registrarDespesa(g, {
-        id: criarId(), sessaoId: sessao.id, descricao: limparNome(descricao) || 'Gasto', valorCentavos: valor,
-        ocorridaEm: new Date().toISOString(), pagadorId, consumidoresIds: consumidores, cotas,
-      }));
-      router.back();
+      const identidade = atual.identidade ??= { id: criarId(), ocorridoEm: new Date().toISOString() };
+      await registrarDespesa(grupo.id, {
+        id: identidade.id, sessaoId: sessao.id, descricao: limparNome(descricao) || 'Gasto', valorCentavos: valor,
+        ocorridaEm: identidade.ocorridoEm, pagadorId, consumidoresIds: consumidores, cotas,
+      });
+      atual.concluido = true;
+      if (atual.ativo) router.back();
     });
   }
 
@@ -145,7 +154,7 @@ export default function LancarGastoScreen() {
   } catch {
     // Sem sugestão de presença: todo mundo vem marcado e a pessoa ajusta.
   }
-  return <LancarGasto key={sessao.id} grupo={grupo} sessao={sessao} naMesa={naMesa} />;
+  return <LancarGasto key={`${grupo.id}/${sessao.id}`} grupo={grupo} sessao={sessao} naMesa={naMesa} />;
 }
 
 const estilos = StyleSheet.create({

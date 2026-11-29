@@ -6,6 +6,7 @@ import { valorDoPagamento, valorInicialPagamento, type TipoRegistroPagamento, ty
 import { criarId } from '@/features/identificadores';
 import { digitarValor, type Tecla } from '@/features/teclado-valor';
 import { useAcao } from '@/features/use-acao';
+import { useRevisaoAcerto } from '@/features/use-revisao-acerto';
 import { formatarCentavos, reaisParaCentavos } from '@/features/valores';
 import { Aviso, Botao, Link } from '@/ui/acao';
 import { DinheiroDestaque } from '@/ui/dinheiro';
@@ -25,6 +26,7 @@ export function PagamentoAcerto({ transferencia, saldos, autorId, tipo = 'pagame
   const [rascunho, setRascunho] = useState<Rascunho | null>(null);
   const [erro, setErro] = useState<string | null>(null);
   const acao = useAcao();
+  const revisao = useRevisaoAcerto();
   const ocupado = bloqueado || acao.executando;
   const direto = tipo === 'recebimento_registrado';
   const valorExato = formatarCentavos(transferencia.valorExatoCentavos);
@@ -50,25 +52,34 @@ export function PagamentoAcerto({ transferencia, saldos, autorId, tipo = 'pagame
     } catch (falha) { setErro(falha instanceof Error ? falha.message : 'Confira o valor informado.'); }
   }
 
+  function fechar(id: string) {
+    revisao.fechar(id);
+    setRascunho(null);
+  }
+
   function salvar() {
     if (!rascunho || rascunho.conferido === null) return;
+    const tentativa = revisao.consultar(rascunho.id);
+    if (!tentativa) return;
     void acao.executar(async () => {
       const valorCentavos = valorDoPagamento(saldos, transferencia, autorId, rascunho.texto, tipo);
       await onRegistrar({
         id: rascunho.id, operacaoId: rascunho.operacaoId, tipo, autorId,
         deParticipanteId: transferencia.deParticipanteId, paraParticipanteId: transferencia.paraParticipanteId,
-        valorCentavos, ocorridoEm: new Date().toISOString(),
+        valorCentavos, ocorridoEm: tentativa.ocorridoEm ??= new Date().toISOString(),
       });
-      setRascunho(null);
+      fechar(rascunho.id);
     });
   }
 
   if (!rascunho) return <Botao titulo={direto ? 'Já recebi' : 'Já paguei'} compacto variante="secundario" desabilitado={ocupado}
     dica={direto ? `Abre o registro de recebimento de ${transferencia.de}` : `Informa um pagamento para ${transferencia.para} que ainda precisará de confirmação manual`}
     onPress={() => {
+      const id = revisao.abrir();
+      if (!id) return;
       setErro(null);
       const texto = direto ? '0,00' : valorInicialPagamento(transferencia);
-      setRascunho({ id: criarId(), operacaoId: criarId(), texto, conferido: null });
+      setRascunho({ id, operacaoId: criarId(), texto, conferido: null });
     }} />;
 
   return <Recibo>
@@ -107,7 +118,7 @@ export function PagamentoAcerto({ transferencia, saldos, autorId, tipo = 'pagame
         desabilitado={bloqueado || rascunho.conferido > limite} onPress={salvar} />
       <Link titulo="Editar valor" desabilitado={ocupado} onPress={() => setRascunho({ ...rascunho, conferido: null })} />
     </Bloco>}
-    <Link titulo="Voltar sem registrar" desabilitado={ocupado} onPress={() => setRascunho(null)} />
+    <Link titulo="Voltar sem registrar" desabilitado={ocupado} onPress={() => fechar(rascunho.id)} />
     <Aviso erro={acao.erro} />
   </Recibo>;
 }

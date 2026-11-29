@@ -10,7 +10,7 @@ const raiz = fileURLToPath(new URL('../../src/', import.meta.url));
 
 /** Executa os componentes e handlers reais, substituindo somente APIs nativas e
  * hooks de renderização. Não é um simulador nativo nem valida layout/VoiceOver. */
-export function componentes({ grupos, quemSou, parametros = {}, agora = '2032-06-15T22:00:00Z' }) {
+export function componentes({ grupos, quemSou, criarId, parametros = {}, agora = '2032-06-15T22:00:00Z' }) {
   const navegacoes = [];
   const mensagens = [];
   const anuncios = [];
@@ -87,6 +87,7 @@ export function componentes({ grupos, quemSou, parametros = {}, agora = '2032-06
         Easing: { out: () => null, cubic: null }, FadeIn: animacao, FadeOut: animacao, LinearTransition: animacao, ReduceMotion: { System: 'system' },
       };
       if (nome === '@/features/grupos-contexto') return { useGrupos: () => grupos() };
+      if (nome === '@/features/identificadores' && criarId) return { criarId };
       if (nome === '@/features/quem-sou-contexto') return { useQuemSou: () => quemSou() };
       if (nome.endsWith('.png')) return nome;
       if (nome.startsWith('@/')) return carregar(resolve(raiz, nome.slice(2)));

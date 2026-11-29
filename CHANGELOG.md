@@ -5,6 +5,23 @@ commit. Horários apresentados em **America/Sao_Paulo (UTC−03:00)**.
 Este registro começa pela integração do Acerto Flexível; não representa todo o
 histórico anterior do projeto.
 
+## Em revisão — confiabilidade das ações financeiras (#33)
+
+- **Registro** em 29/11/2026 às 18:28:34 (UTC−03:00).
+- **Autoria** de Codex, assistente de IA, sob solicitação do usuário.
+- **Branch** `fix/p0-duplicidade-acertos`, a partir de `1662788`.
+- **Mensagem proposta** `fix: protege acertos e despesas contra envios duplicados`.
+
+| Classe | Mudança |
+| --- | --- |
+| `fix` | Protege a abertura e o envio de acertos e conserva o ID da despesa em nova tentativa. |
+| `fix` | Confere o SQLite após erro de escrita e recupera o estado quando o commit ocorreu. |
+| `test` | Adiciona 14 testes de toque duplo, concorrência, rollback, resposta perdida e operações distintas. |
+| `docs` | Registra o diagnóstico, as evidências e as pendências da Issue #33. |
+
+311 testes aprovados, zero falhas. TypeScript, lint e exportação iOS passaram.
+O teste físico permanece pendente. [Relatório da Issue #33](docs/CONFIABILIDADE_ACOES_FINANCEIRAS.md).
+
 ## Recebimentos, escolha de usuário no Início e seletor de planos
 
 - **Registro** em 29/11/2026 às 17:28:39 (UTC−03:00).

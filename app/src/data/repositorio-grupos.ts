@@ -8,6 +8,7 @@ import { restaurarGrupo } from './restaurar-grupo.ts';
 export type { RegistroGrupo } from './registro-financeiro.ts';
 export interface RepositorioGrupos {
   listar(): Promise<readonly RegistroGrupo[]>;
+  consultar(id: string): Promise<RegistroGrupo | undefined>;
   salvar(grupo: Grupo, versaoEsperada: number | null): Promise<RegistroGrupo>;
   registrarAcerto(grupoId: string, dados: DadosEventoAcerto, versaoEsperada: number): Promise<RegistroGrupo>;
 }
@@ -114,6 +115,10 @@ export async function criarRepositorioGrupos(banco: BancoLocal): Promise<Reposit
     listar: () => enfileirar(async () => {
       const linhas = await banco.getAllAsync<LinhaGrupo>('SELECT id, versao, conteudo FROM grupos ORDER BY rowid');
       return Object.freeze(linhas.map(restaurarRegistro));
+    }),
+    consultar: (id) => enfileirar(async () => {
+      const [linha] = await banco.getAllAsync<LinhaGrupo>('SELECT id, versao, conteudo FROM grupos WHERE id = ?', [id]);
+      return linha ? restaurarRegistro(linha) : undefined;
     }),
     salvar: (grupo, versaoEsperada) => enfileirar(() => transacionar(banco, async (transacao) => {
       const validado = restaurarGrupo(grupo);
