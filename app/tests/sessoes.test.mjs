@@ -48,7 +48,6 @@ test('valida referências, duplicidades e estado de presença/sessão', () => {
   assert.throws(() => registrarEntrada(presente, SESSAO_ID, 'p1', DEPOIS), /já está/);
   assert.throws(() => registrarSaida(grupo, SESSAO_ID, 'p1', DEPOIS), /não está/);
   assert.throws(() => registrarSaida(presente, SESSAO_ID, 'p1', INICIO), /posterior/);
-  assert.throws(() => encerrarSessao(presente, SESSAO_ID, DEPOIS), /todas as saídas/);
   assert.throws(() => iniciarSessao(grupo, { id: SESSAO_ID, nome: 'Outra', inicioEm: INICIO }), /duplicado/);
   const encerrado = encerrarSessao(grupo, SESSAO_ID, DEPOIS);
   assert.throws(() => registrarEntrada(encerrado, SESSAO_ID, 'p1', FIM), /encerrada/);
@@ -90,4 +89,17 @@ test('sessões têm históricos separados e IDs/nomes não vazios', () => {
     assert.throws(() => iniciarSessao(grupo, { id: valor, nome: 'Nome', inicioEm: INICIO }));
     assert.throws(() => iniciarSessao(grupo, { id: 'nova', nome: valor, inicioEm: INICIO }));
   }
+});
+
+test('encerrar não exige saída: presenças abertas terminam no horário do encerramento', () => {
+  let grupo = registrarEntrada(criarContexto(), SESSAO_ID, 'p1', INICIO);
+  grupo = registrarEntrada(grupo, SESSAO_ID, 'p2', INICIO);
+  grupo = registrarSaida(grupo, SESSAO_ID, 'p2', DEPOIS);
+  grupo = registrarEntrada(grupo, SESSAO_ID, 'p3', FIM);
+  const encerrado = encerrarSessao(grupo, SESSAO_ID, FIM);
+  const sessao = obterSessao(encerrado, SESSAO_ID);
+  assert.equal(sessao.fimEm, '2032-06-15T20:00:00.000Z');
+  assert.deepEqual(sessao.presencas.map((p) => p.saidaEm), [sessao.fimEm, '2032-06-15T19:00:00.000Z', sessao.fimEm]);
+  assert.deepEqual(idsPresentes(encerrado, FIM), []);
+  assert.equal(grupo.sessoes[0].presencas[0].saidaEm, null);
 });

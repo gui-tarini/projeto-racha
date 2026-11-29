@@ -1,3 +1,4 @@
+// Tokens puros: não importe React Native aqui (os testes em Node leem este arquivo).
 export const color = {
   action: '#3022D8',
   highlight: '#E7FA70',
@@ -11,11 +12,17 @@ export const color = {
   positiveBackground: '#E3F6EB',
   negative: '#941D45',
   negativeBackground: '#FCE9EF',
+  /** Delimita controles interativos (contraste mínimo de 3:1 sobre `surface`/`background`). */
+  outline: '#766F87',
+  /** Fundo de avatar e gravuras. */
+  lilac: '#BEB6FF',
+  /** Fundo de avatar e contexto. */
+  peach: '#FFD7C2',
 };
 
-export const space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32 };
-export const radius = { field: 12, button: 14, card: 18 };
-export const touchTarget = 44;
+export const space = { xs: 4, sm: 8, md: 12, lg: 16, margin: 20, xl: 24, xxl: 32 };
+export const radius = { field: 12, button: 14, card: 18, receipt: 8 };
+export const touchTarget = 48;
 
 export const layout = {
   contentMaxWidth: 680,
@@ -26,8 +33,14 @@ export const layout = {
 };
 
 export const typography = {
-  title: { fontSize: 30, lineHeight: 34, fontWeight: '700' },
+  /** Valor principal da tela (manual v2.0, p. 5). */
+  hero: { fontSize: 46, lineHeight: 50, fontWeight: '800', fontVariant: ['tabular-nums'] as 'tabular-nums'[] },
+  title: { fontSize: 38, lineHeight: 42, fontWeight: '800' },
+  section: { fontSize: 22, lineHeight: 27, fontWeight: '700' },
+  /** Valor em uma linha de lista ou recibo. */
+  row: { fontSize: 17, lineHeight: 22, fontWeight: '700', fontVariant: ['tabular-nums'] as 'tabular-nums'[] },
   amount: { fontSize: 32, lineHeight: 38, fontWeight: '700', fontVariant: ['tabular-nums'] as 'tabular-nums'[] },
   body: { fontSize: 16, lineHeight: 22, fontWeight: '400' },
-  label: { fontSize: 13, lineHeight: 18, fontWeight: '600' },
+  label: { fontSize: 14, lineHeight: 19, fontWeight: '600' },
+  meta: { fontSize: 13, lineHeight: 18, fontWeight: '400' },
 } as const;

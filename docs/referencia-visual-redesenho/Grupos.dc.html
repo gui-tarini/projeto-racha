@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>01 — Grupos</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./app.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+  .stage { display: flex; align-items: center; justify-content: center; width: 390px; height: 844px; background: transparent; }
+</style>
+</helmet>
+
+<div class="phone-shell">
+
+  <div class="header">
+    <img class="logo-img" src="/_blob/fa3384b9ee9f5b78dbb35c3837a9216a" alt="racha">
+  </div>
+
+  <div class="content">
+    <div style="display: flex; flex-direction: column; gap: 4px;">
+      <div style="font: 700 30px/34px sans-serif; color: #18153C;">Seus grupos</div>
+      <div style="font: 400 14px/18px sans-serif; color: #595571;">3 grupos ativos · toque pra abrir a comanda</div>
+    </div>
+
+    <div style="display: flex; flex-direction: column; gap: 12px;">
+
+      <button type="button" class="group-card" style="all: unset; display: flex; flex-direction: column; gap: 6px; padding: 16px; border-radius: 18px; background: #FFFFFF; border: 1px solid #D8D4E4; box-shadow: 3px 3px 0 0 rgba(24,21,60,0.08); cursor: default;">
+        <div class="group-name">Turma da laje</div>
+        <div class="group-meta">4 pessoas · sessão aberta agora</div>
+        <div style="display: flex; align-items: center; gap: 8px;">
+          <div style="font: 700 16px/20px sans-serif; color: #18153C; font-variant-numeric: tabular-nums;">R$ 75,00</div>
+          <div class="stamp" style="margin: 0;">A receber</div>
+        </div>
+      </button>
+
+      <button type="button" class="group-card" style="all: unset; display: flex; flex-direction: column; gap: 6px; padding: 16px; border-radius: 18px; background: #FFFFFF; border: 1px solid #D8D4E4; box-shadow: 3px 3px 0 0 rgba(24,21,60,0.08); cursor: default;">
+        <div class="group-name">Churrasco dos crias</div>
+        <div class="group-meta">6 pessoas · última sessão há 2 dias</div>
+        <div style="font: 700 16px/20px sans-serif; color: #18153C; font-variant-numeric: tabular-nums;">R$ 18,00 <span style="font: 600 13px/18px sans-serif; color: #595571;">a pagar</span></div>
+      </button>
+
+      <button type="button" class="group-card" style="all: unset; display: flex; flex-direction: column; gap: 6px; padding: 16px; border-radius: 18px; background: #FFFFFF; border: 1px solid #D8D4E4; box-shadow: 3px 3px 0 0 rgba(24,21,60,0.08); cursor: default;">
+        <div class="group-name">Praia em janeiro</div>
+        <div class="group-meta">5 pessoas · ninguém deve nada</div>
+        <div class="stamp">Acertado</div>
+      </button>
+
+    </div>
+
+    <button type="button" class="btn-ghost" style="margin-top: auto;">
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#18153C" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+      Novo grupo
+    </button>
+  </div>
+
+  <div class="tabbar">
+    <button type="button" class="tab inactive">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7"/><path d="M5 10v9a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1v-9"/></svg>
+      <div class="lbl">Início</div>
+    </button>
+    <button type="button" class="tab active">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="9" width="14" height="12" rx="2"/><path d="M7 9V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-2"/></svg>
+      <div class="lbl">Grupos</div>
+      <div class="dot"></div>
+    </button>
+    <button type="button" class="tab inactive">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h13M13 3l4 4-4 4"/><path d="M21 17H8M8 21l-4-4 4-4"/></svg>
+      <div class="lbl">Acertos</div>
+    </button>
+  </div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

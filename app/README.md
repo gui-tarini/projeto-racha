@@ -27,34 +27,35 @@ seguem a [documentação oficial da SDK 58](https://docs.expo.dev/versions/v58.0
 
 ## Fluxo disponível
 
-- **Grupos:** criar, listar, selecionar e renomear; cadastrar/renomear participantes.
-- **Sessão:** iniciar, registrar entradas/saídas, visualizar presentes e histórico,
-  encerrar após todas as saídas e consultar sessões encerradas.
-- **Despesa:** informar descrição e valor em reais, escolher pagador e confirmar
-  consumidores sugeridos pela presença, com seleção manual independente.
-- **Histórico:** consultar despesas e parcelas já confirmadas.
-- **Resumo:** valores pagos, consumo, saldo a receber/a pagar e sugestões de acerto
-  do grupo. Sugestões não executam pagamentos nem registram quitações.
+Três abas: **Início**, **Grupos** e **Acertos**.
+
+- **Início:** comandas abertas, até três grupos e atalho para os acertos. Sem
+  comanda aberta, aparece **Começar um rolê**.
+- **Grupos:** cartões com a situação de cada um, **Novo grupo** (monta o grupo ao
+  começar um rolê) e histórico de sessões.
+- **Sessão:** total, **Na mesa** (presença, +1, gente nova), visões **Despesas**
+  e **Saldos**, **+ Nova despesa** e encerramento.
+- **Encerrar:** puxe a aba do canhoto para o lado até vibrar e solte. Com
+  "Reduzir movimento" ligado, aparece um botão.
+- **Acertos:** toque em **Você é** e marque seu nome em cada grupo. A tela mostra
+  só o que te devem e o que você deve, em separado. O app só calcula; nenhum
+  pagamento é executado.
 
 Datas e horários são os do aparelho ao executar cada ação. Não há lançamento
-retroativo: o núcleo exige ordem cronológica na sessão. Valores aceitam vírgula
-ou ponto decimal, até duas casas, sem separador de milhares (ex.: `100,50`).
-O texto é convertido diretamente para centavos inteiros, sem `parseFloat`.
+retroativo: o núcleo exige ordem cronológica no rolê. O valor é digitado como
+numa maquininha (`1`, `0`, `0`, `0`, `0` → R$ 100,00) e vira centavos inteiros
+sem vírgula para interpretar e sem `parseFloat`.
 
 ## Demonstração curta do bar
 
-1. Crie um grupo e cadastre Ana, Bruno, Carla e Diego.
-2. Inicie uma sessão e registre a entrada somente de Ana e Bruno.
-3. Toque em **Adicionar despesa**. Informe descrição e `100,00`, escolha Ana como
-   pagadora e confirme consumidores Ana e Bruno. Salve.
-4. Registre a entrada de Carla e Diego.
-5. Adicione outra despesa de `100,00`, paga por Bruno, com os quatro consumidores.
-6. Abra **Ver resumo financeiro do grupo**. Consumo esperado: Ana R$ 75,00,
-   Bruno R$ 75,00, Carla R$ 25,00, Diego R$ 25,00. Ana e Bruno têm R$ 25,00 a receber;
-   Carla e Diego têm R$ 25,00 a pagar.
-7. Volte à sessão. A primeira despesa continua com duas parcelas de R$ 50,00;
-   a segunda tem quatro parcelas de R$ 25,00.
-8. Registre a saída dos quatro e encerre a sessão. Ela continua acessível no grupo.
+1. **Começar um rolê** → Galera nova → adicione Ana e Bruno → **Abrir a comanda**.
+2. **+ Nova despesa**: `10000` no teclado (R$ 100,00), Ana pagou, Ana e Bruno entram.
+3. Na comanda, abra **Na mesa** e, em "Chamar gente nova", ponha Carla e Diego na mesa.
+4. **+ Nova despesa**: R$ 100,00, Bruno pagou, os quatro entram.
+5. Visão **Saldos**: consumo Ana R$ 75,00, Bruno R$ 75,00, Carla e Diego R$ 25,00;
+   Carla e Diego pagam R$ 25,00 cada.
+6. **Arrastar a aba pra encerrar** → puxe o canhoto. Quem não marcou saída sai junto.
+7. **Acertos do grupo** mostra as transferências e permite mandar no grupo.
 
 O [roteiro completo](../docs/CENARIO_BAR.md) explica os dados e os resultados.
 Você pode usar outros nomes, valores e quantidades sem alterar o código.
@@ -107,7 +108,7 @@ gerado com sucesso. Isso não inclui execução física no iPhone.
 ## Arquitetura e limitações
 
 - `src/app/`: rotas e formulários mobile.
-- `src/components/`: interface reutilizável.
+- `src/components/` e `src/ui/`: interface reutilizável.
 - `src/features/`: estado, ações serializadas e conversão/formatação dos valores.
 - `src/domain/`: regras puras existentes, sem React/Expo/SQLite.
 - `src/data/`: repositório SQLite e reconstrução validada do grupo.

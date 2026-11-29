@@ -1,0 +1,127 @@
+import { router } from 'expo-router';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+
+import { Avatar as AvatarMini } from '@/components/avatar';
+import { LinhaPicotada } from '@/components/linha-picotada';
+import { useGrupos } from '@/features/grupos-contexto';
+import { useQuemSou } from '@/features/quem-sou-contexto';
+import { meuPainel, meusNomes, type MeuAcerto, type MeuPainel } from '@/features/quem-sou';
+import { formatarCentavos, valorInteiro } from '@/features/valores';
+import { Aviso, Botao } from '@/ui/acao';
+import { LinhaLista } from '@/ui/entrada';
+import { Icone } from '@/ui/icone';
+import { Avatar } from '@/ui/pessoa';
+import { Selo } from '@/ui/selo';
+import { Bloco, EstadoDados, Marca, Tela } from '@/ui/tela';
+import { Apoio, Corpo, Editorial, Folio, Meta, Titulo } from '@/ui/texto';
+import { ALVO, color, ESCALA_MAXIMA, radius, space, typography } from '@/ui/tema';
+
+function abrirSeletor() {
+  router.push('/quem-sou');
+}
+
+/** "Você é: Gui" com lápis: abre o seletor. */
+function ChipVoce({ nomes }: { nomes: string | null }) {
+  const texto = nomes ? `Você é: ${nomes}` : 'Quem é você?';
+  return <Pressable accessibilityRole="button" accessibilityLabel={texto} accessibilityHint="Escolhe seu nome em cada grupo"
+    onPress={abrirSeletor} style={({ pressed }) => [estilos.chip, pressed && { opacity: 0.7 }]}>
+    {nomes ? <AvatarMini nome={nomes} /> : null}
+    <Text maxFontSizeMultiplier={ESCALA_MAXIMA.texto} style={[typography.label, estilos.chipTexto]}>{texto}</Text>
+    <Icone nome="editar" cor={color.action} tamanho={16} />
+  </Pressable>;
+}
+
+/** Os dois lados em separado: um grupo nunca desconta do outro. */
+function Resumo({ painel }: { painel: MeuPainel }) {
+  const { teDevemCentavos: devem, voceDeveCentavos: devo } = painel;
+  return <View accessible style={estilos.resumo}>
+    {devem > 0 ? <Editorial linha>{`${valorInteiro(devem)} te devem.`}</Editorial> : null}
+    {devo > 0 ? <Editorial linha>{`${valorInteiro(devo)} você deve.`}</Editorial> : null}
+    <Meta>{devem > 0 && devo > 0 ? 'Cada grupo acerta o seu: um não desconta do outro.' : 'Somando os grupos em que você disse quem é.'}</Meta>
+  </View>;
+}
+
+function LinhaComQuem({ acerto }: { acerto: MeuAcerto }) {
+  const frase = acerto.direcao === 'te-deve' ? `${acerto.nome} te deve` : `Você deve pra ${acerto.nome}`;
+  return <Pressable accessibilityRole="button" accessibilityHint="Abre o acerto deste grupo"
+    accessibilityLabel={`${frase} ${formatarCentavos(acerto.valorCentavos)}, grupo ${acerto.grupo}`}
+    onPress={() => router.push({ pathname: '/grupos/[grupoId]/resumo', params: { grupoId: acerto.grupoId } }, { withAnchor: true })}
+    style={({ pressed }) => [estilos.linha, pressed && { backgroundColor: color.selected }]}>
+    <Avatar nome={acerto.nome} />
+    <View style={estilos.textos}>
+      <Text maxFontSizeMultiplier={ESCALA_MAXIMA.texto} style={[typography.body, estilos.frase]}>{frase}</Text>
+      <Meta>{acerto.grupo}</Meta>
+    </View>
+    <Text maxFontSizeMultiplier={ESCALA_MAXIMA.texto} style={[typography.row, estilos.valor]}>{valorInteiro(acerto.valorCentavos)}</Text>
+  </Pressable>;
+}
+
+/** Só o que envolve você, grupo a grupo. */
+export default function AcertosScreen() {
+  const { grupos, carregando, erro } = useGrupos();
+  const quemSou = useQuemSou();
+  if (carregando || erro || quemSou.carregando) return <EstadoDados />;
+  const painel = meuPainel(grupos, quemSou.escolhas);
+  const nomes = meusNomes(grupos, quemSou.escolhas);
+  const temDespesas = grupos.some((g) => g.despesas.length > 0);
+
+  return <Tela semCabecalho>
+    <Marca />
+    {grupos.length > 0 ? <ChipVoce nomes={nomes} /> : null}
+    <Bloco gap={space.xs}>
+      <Titulo>Acertos</Titulo>
+      <Apoio>Só o que é com você — o resto, cada grupo resolve por conta própria.</Apoio>
+    </Bloco>
+    <Aviso erro={quemSou.erro} />
+
+    {!temDespesas ? <Apoio>Quando houver despesas, os acertos aparecem aqui.</Apoio> : null}
+
+    {temDespesas && painel.gruposComEscolha === 0 ? <Bloco>
+      <Apoio>Diga quem é você para ver o que te devem e o que você deve.</Apoio>
+      <Botao titulo="Escolher meu nome" onPress={abrirSeletor} />
+    </Bloco> : null}
+
+    {painel.acertos.length > 0 ? <>
+      <Resumo painel={painel} />
+      <Bloco gap={space.xs}>
+        <Folio style={{ color: color.muted }}>COM QUEM</Folio>
+        {painel.acertos.map((a, i) => <View key={`${a.grupoId}/${i}`}>
+          {i > 0 ? <LinhaPicotada cor={color.border} /> : null}
+          <LinhaComQuem acerto={a} />
+        </View>)}
+      </Bloco>
+    </> : temDespesas && painel.gruposComEscolha > 0 ? <Bloco>
+      {/* Com grupo sem escolha, ainda não dá para carimbar "Acertado". */}
+      {painel.semEscolha.length === 0 ? <Selo texto="Acertado" /> : null}
+      <Apoio>Nada pendente com você nos grupos escolhidos.</Apoio>
+    </Bloco> : null}
+
+    {painel.semEscolha.length > 0 && painel.gruposComEscolha > 0 ? <Bloco gap={space.xs}>
+      <Folio style={{ color: color.muted }}>FORA DA SOMA</Folio>
+      {painel.semEscolha.map((g) => <LinhaLista key={g.id} rotulo={`Diga quem é você em ${g.nome}`} onPress={abrirSeletor}>
+        <Corpo style={estilos.frase}>{g.nome}</Corpo>
+        <Meta>diga quem é você neste grupo</Meta>
+      </LinhaLista>)}
+    </Bloco> : null}
+
+    <Meta style={estilos.rodape}>São sugestões calculadas pelo app — o pagamento de verdade acontece fora do Racha.</Meta>
+  </Tela>;
+}
+
+const estilos = StyleSheet.create({
+  chip: {
+    flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', maxWidth: '100%', gap: space.sm,
+    minHeight: ALVO, paddingHorizontal: space.md, paddingVertical: space.xs,
+    borderRadius: radius.field, backgroundColor: color.selected,
+  },
+  chipTexto: { color: color.action, flexShrink: 1 },
+  resumo: {
+    gap: space.xs, padding: space.lg, borderRadius: radius.button, borderWidth: 1, borderStyle: 'dashed',
+    borderColor: color.outline, backgroundColor: color.surface, transform: [{ rotate: '-0.5deg' }],
+  },
+  linha: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.md, minHeight: 60 },
+  textos: { flexGrow: 1, flexShrink: 1, flexBasis: 150 },
+  frase: { fontWeight: '700', color: color.ink },
+  valor: { marginLeft: 'auto', color: color.ink },
+  rodape: { marginTop: 'auto' },
+});

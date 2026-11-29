@@ -47,3 +47,41 @@ export function ratearIgualmente(
     valorCentavos: parcelaBase + (indice < resto ? 1 : 0),
   }));
 }
+
+/** Limite de acompanhantes por pessoa; evita erro de digitação virar centenas de cotas. */
+export const MAXIMO_ACOMPANHANTES = 20;
+
+export function validarAcompanhantes(quantidade: number): void {
+  if (!Number.isInteger(quantidade) || quantidade < 0 || quantidade > MAXIMO_ACOMPANHANTES) {
+    throw new RangeError(`Acompanhantes devem ser um inteiro de 0 a ${MAXIMO_ACOMPANHANTES}.`);
+  }
+}
+
+/**
+ * Divide por cotas (pessoa + acompanhantes) e devolve uma parcela por pessoa.
+ * Cada cota vale o mesmo; os centavos restantes seguem a ordem dos
+ * consumidores, no máximo um por cota.
+ */
+export function ratearPorCotas(
+  totalCentavos: number,
+  participantesIds: readonly string[],
+  cotas: readonly number[] = participantesIds.map(() => 1),
+): ParcelaRateio[] {
+  // Reaproveita as validações de total e de lista do rateio igualitário.
+  ratearIgualmente(totalCentavos, participantesIds);
+  if (!Array.isArray(cotas) || cotas.length !== participantesIds.length) {
+    throw new RangeError('Informe as cotas de cada consumidor.');
+  }
+  for (const quantidade of cotas) {
+    if (typeof quantidade !== 'number') throw new RangeError('Cota inválida.');
+    validarAcompanhantes(quantidade - 1);
+  }
+  const totalCotas = cotas.reduce((soma, quantidade) => soma + quantidade, 0);
+  let resto = totalCentavos % totalCotas;
+  const porCota = (totalCentavos - resto) / totalCotas;
+  return participantesIds.map((participanteId, indice) => {
+    const extra = Math.min(resto, cotas[indice]);
+    resto -= extra;
+    return { participanteId, valorCentavos: porCota * cotas[indice] + extra };
+  });
+}

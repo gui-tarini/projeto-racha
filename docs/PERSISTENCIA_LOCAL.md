@@ -108,7 +108,7 @@ as verificações e reproduzir o bar. Para verificar persistência no aparelho:
 4. Abra novamente **o mesmo projeto**, no mesmo aparelho, com o Metro disponível.
 5. Confira os grupos, a sessão, o histórico de presença, os nomes atualizados,
    ambas as despesas, os consumidores originais e os saldos.
-6. Repita após registrar todas as saídas e encerrar a sessão; consulte-a no histórico.
+6. Repita após encerrar a sessão (sem precisar marcar saídas); consulte-a no histórico.
 
 Os dados são locais. Desinstalar o Expo Go/aplicativo ou apagar seus dados pode
 remover o banco. Não há sincronização, exportação, backup ou recuperação entre

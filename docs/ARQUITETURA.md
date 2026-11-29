@@ -1,7 +1,7 @@
 # Arquitetura do Racha
 
 **Versão:** 1.0 — 21/11/2026  
-**Estado:** núcleo, apresentação mobile e persistência local implementados; validação física no iPhone pendente
+**Estado:** núcleo, apresentação mobile (reconstruída do zero em 28/11/2026) e persistência local implementados; validação física no iPhone pendente
 
 **Incremento da Issue #8:** núcleo de grupos, participantes, sessões, despesas e
 saldos implementado em `app/src/domain/`, em memória e independente da UI.
@@ -74,6 +74,57 @@ projeto-racha/
 Não mover arquivos do template sem motivo. `domain/` foi criado na Issue #2;
 `data/` foi adotado na Issue #10 para persistência e validação dos registros locais.
 
+### Telas e navegação — abas inferiores (redesenho, 28/11/2026)
+
+Referência: [handoff](referencia-visual-redesenho/DESIGN_HANDOFF.md). Três abas
+(Expo Router `js-tabs`) e uma pilha raiz para as tarefas curtas.
+
+```text
+(abas)/index                                    # Início: comanda aberta, 3 grupos, atalho dos acertos
+(abas)/grupos/index                             # Grupos
+(abas)/grupos/historico                         # fechados por mês, busca (?grupoId= filtra)
+(abas)/grupos/[grupoId]                         # grupo: pessoas, +1, renomear, sessões
+(abas)/grupos/[grupoId]/resumo                  # quem paga quem do grupo + compartilhar
+(abas)/grupos/[grupoId]/sessoes/[sessaoId]      # sessão: total, mesa, Despesas/Saldos
+(abas)/acertos                                  # só o que envolve você, sem compensar entre grupos
+quem-sou                       (folha/modal)    # seu nome em cada grupo
+novo-role                      (folha/modal)    # começar sessão (e grupo novo)
+despesa                        (folha/modal)    # nova despesa com teclado próprio
+encerrar                       (tela cheia)     # rasgar o canhoto para encerrar
+```
+
+`despesa` e `encerrar` recebem `grupoId` e `sessaoId` como parâmetros.
+
+Camadas da apresentação:
+
+- `src/components/` — peças do Bloco 1 em uso (`comanda-superficie`,
+  `linha-picotada`, `comanda-expansivel`, `valor-dinheiro`, `chip-pessoa`,
+  `avatar`), recuperadas do
+  histórico do Git sem alteração, com `constants/fontes.ts`.
+- `src/ui/` — demais peças visuais. Não conhece SQLite nem regras financeiras.
+- `src/features/` — leitura pronta para a tela, sem React e com testes
+  (`painel.ts`: situação por grupo; `quem-sou.ts`: ponto de vista pessoal;
+  `rasgo.ts`: regra do gesto).
+- `src/domain/` intocado; em `src/data/` só entrou `preferencias.ts`. Mesmo
+  esquema SQLite financeiro.
+
+Decisões deste incremento:
+
+1. Encerrar é um gesto lateral, para qualquer lado (a aba fica na borda e quase
+   não há espaço para a direita). Vibra ao passar da metade; soltar antes não
+   muda nada. Com movimento reduzido, há um botão de confirmação.
+2. Nova dependência: `expo-haptics ~58.0.8` (incluída no Expo Go), pedida pelo
+   handoff para a vibração do corte.
+3. A presença ("Na mesa"), que o mockup não mostrava, ficou numa comanda
+   expansível na tela da sessão.
+4. **"Quem é você"** (aprovado pela equipe): preferência do aparelho, uma pessoa
+   por grupo (`grupoId → participanteId`), em `expo-sqlite/kv-store`
+   (`data/preferencias.ts`), fora de `racha.db`. Não é login. Sem escolha, o
+   grupo mostra "a acertar" e fica fora das somas pessoais; nada é adivinhado.
+   Acertos mostra "te devem" e "você deve" **separados**, sem saldo líquido,
+   porque isso compensaria grupos sem autorização (diferente do mockup).
+5. Saldos em tinta neutra: o texto e o sinal dizem o lado, não a cor.
+
 ## 4. Modelo conceitual mínimo (a validar ao implementar)
 
 - **Grupo**: conjunto de participantes e suas despesas.
@@ -83,6 +134,18 @@ Não mover arquivos do template sem motivo. `domain/` foi criado na Issue #2;
 - **Despesa**: valor, descrição, momento, pagador e participantes do rateio.
 - **Parcela**: valor atribuído a cada participante daquela despesa.
 - **Saldo**: pagamentos efetuados menos parcelas atribuídas, considerando quitações registradas quando esse recurso existir.
+
+**Acompanhante (cotas da própria pessoa, decisão de 28/11/2026):** `Participante`
+tem `acompanhantes` (0 a 20, omitido quando zero). Cada um é uma cota extra na parte
+da pessoa; não entra na lista de presença, não paga e não tem saldo próprio. A
+despesa guarda a foto das `cotas` usadas, então mudar o cadastro não altera contas
+já lançadas, e uma exceção vale só naquela despesa. O residual segue a ordem dos
+consumidores, no máximo um centavo por cota.
+
+Motivo: o cadastro "Acompanhante de Fulano" criava uma pessoa solta, com presença e
+saldo próprios. Registros antigos nesse formato **não são migrados** (isso mudaria
+saldos já calculados). Dados gravados com cotas não abrem em versões anteriores do
+app. Não é o RF-10 completo: não há dependente nomeado com detalhes próprios.
 
 Um dependente futuro será associado a um responsável pelo custo. A regra exata de representação de ambos no saldo será detalhada antes da implementação.
 

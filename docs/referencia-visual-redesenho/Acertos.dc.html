@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>04 — Acertos</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./app.css">
+</head>
+<body>
+<x-dc>
+<helmet></helmet>
+
+<div class="phone-shell">
+
+  <div class="header">
+    <img class="logo-img" src="/_blob/fa3384b9ee9f5b78dbb35c3837a9216a" alt="racha">
+  </div>
+
+  <div class="content">
+
+    <button type="button" class="you-chip">
+      <div class="av">GU</div>
+      <div class="txt">Você é: Gui</div>
+      <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="#3022D8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14.5V18h3.5L18 7.5 14.5 4z"/></svg>
+    </button>
+
+    <div style="display: flex; flex-direction: column; gap: 2px;">
+      <div style="font: 700 30px/34px sans-serif; color: #18153C;">Acertos</div>
+      <div style="font: 400 14px/18px sans-serif; color: #595571;">Só o que é com você — o resto, cada grupo resolve por conta própria.</div>
+    </div>
+
+    <div class="ticket-sentence" style="transform: rotate(-0.5deg);">
+      <div class="big">No fim, sobra R$ 57,00 pra você receber.</div>
+      <div class="small">R$ 75,00 te devem · R$ 18,00 você deve</div>
+    </div>
+
+    <div style="display: flex; flex-direction: column; gap: 4px;">
+      <div style="font: 700 12px/16px ui-monospace, monospace; letter-spacing: 0.5px; color: #766F87; text-transform: uppercase;">Com quem</div>
+
+      <div class="settle-row">
+        <div class="settle-top">
+          <div class="avatar" style="background: #FFD7C2;">LI</div>
+          <div class="settle-names">Lia te deve</div>
+          <div class="settle-val" style="color: #18153C;">R$ 33,00</div>
+        </div>
+        <div class="settle-tag">Turma da laje</div>
+      </div>
+
+      <div class="settle-row">
+        <div class="settle-top">
+          <div class="avatar" style="background: #D8D4E4;">TE</div>
+          <div class="settle-names">Teo te deve</div>
+          <div class="settle-val" style="color: #18153C;">R$ 33,00</div>
+        </div>
+        <div class="settle-tag">Turma da laje</div>
+      </div>
+
+      <div class="settle-row">
+        <div class="settle-top">
+          <div class="avatar" style="background: #BEB6FF;">BI</div>
+          <div class="settle-names">Bia te deve</div>
+          <div class="settle-val" style="color: #18153C;">R$ 9,00</div>
+        </div>
+        <div class="settle-tag">Turma da laje</div>
+      </div>
+
+      <div class="settle-row">
+        <div class="settle-top">
+          <div class="avatar" style="background: #E7FA70;">DU</div>
+          <div class="settle-names">Você deve pro Duda</div>
+          <div class="settle-val" style="color: #18153C;">R$ 18,00</div>
+        </div>
+        <div class="settle-tag">Churrasco dos crias</div>
+      </div>
+
+    </div>
+
+    <div style="margin-top: auto; font: 400 12px/16px sans-serif; color: #766F87;">São sugestões calculadas pelo app — o pagamento de verdade acontece fora do Racha.</div>
+  </div>
+
+  <div class="tabbar">
+    <button type="button" class="tab inactive">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7"/><path d="M5 10v9a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1v-9"/></svg>
+      <div class="lbl">Início</div>
+    </button>
+    <button type="button" class="tab inactive">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="9" width="14" height="12" rx="2"/><path d="M7 9V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-2"/></svg>
+      <div class="lbl">Grupos</div>
+    </button>
+    <button type="button" class="tab active">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h13M13 3l4 4-4 4"/><path d="M21 17H8M8 21l-4-4 4-4"/></svg>
+      <div class="lbl">Acertos</div>
+      <div class="dot"></div>
+    </button>
+  </div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
