@@ -71,6 +71,10 @@ projeto-racha/
         └── data/                 # repositório SQLite e reconstrução validada
 ```
 
+A página pública do projeto fica em `site/` (HTML e CSS estáticos, sem build),
+separada de `app/` para não misturar dependências. Publicação e itens a revisar:
+[README do site](../site/README.md).
+
 Não mover arquivos do template sem motivo. `domain/` foi criado na Issue #2;
 `data/` foi adotado na Issue #10 para persistência e validação dos registros locais.
 

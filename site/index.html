@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Racha — divida a conta do rolê sem planilha nem confusão</title>
+  <meta name="description" content="App mobile para dividir a conta da mesa: quem chegou depois, quem trouxe +1, quem pagou e quem acerta com quem. Projeto de hackathon, com dados guardados no aparelho.">
+  <meta name="theme-color" content="#F6F4EC">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="pt_BR">
+  <meta property="og:title" content="Racha — divida a conta do rolê sem planilha nem confusão">
+  <meta property="og:description" content="Cada um paga o que é seu, mesmo quando a mesa muda no meio da noite.">
+  <meta property="og:url" content="https://gui-tarini.github.io/projeto-racha/">
+  <meta property="og:image" content="https://gui-tarini.github.io/projeto-racha/img/racha-icon.png">
+  <link rel="canonical" href="https://gui-tarini.github.io/projeto-racha/">
+  <link rel="icon" type="image/png" href="img/racha-icon.png">
+  <link rel="apple-touch-icon" href="img/racha-icon.png">
+  <link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+  <a class="pular" href="#conteudo">Pular para o conteúdo</a>
+
+  <header class="topo faixa">
+    <a href="./" class="marca"><img src="img/racha-logo.png" width="136" height="30" alt="Racha"></a>
+    <nav aria-label="Seções da página">
+      <a href="#como-funciona">Como funciona</a>
+      <a href="#destaques">Por dentro</a>
+      <a href="#equipe">Equipe</a>
+    </nav>
+  </header>
+
+  <main id="conteudo">
+    <section class="hero faixa" aria-labelledby="titulo">
+      <div>
+        <p class="folio">Chegou a hora da conta</p>
+        <h1 id="titulo">Racha: a conta da mesa dividida <em>sem planilha e sem climão.</em></h1>
+        <p class="lead">Um chega mais tarde, outro vai embora cedo, alguém trouxe +1 e só uma pessoa passou o cartão. O Racha anota cada gasto com quem consumiu e mostra, no fim, quem acerta com quem.</p>
+        <p class="acoes">
+          <a class="botao primario" href="#como-funciona">Ver como funciona</a>
+          <a class="botao" href="#testar">Testar no iPhone</a>
+          <!-- CONFIGURAR: link do repositório (aparece também nas seções "testar" e "equipe") -->
+          <a class="botao" href="https://github.com/gui-tarini/projeto-racha">Repositório</a>
+        </p>
+      </div>
+      <figure class="cena">
+        <!-- CONFIGURAR: para usar uma foto própria, troque o arquivo, o width/height e o alt. -->
+        <img src="img/mesa.svg" width="640" height="520" alt="Ilustração de uma mesa de bar vista de cima: quatro pessoas apoiam as mãos entre copos, uma porção de comida e uma comanda de papel que circula na hora de fechar a conta.">
+        <figcaption>“Quem pediu essa última porção?”</figcaption>
+      </figure>
+    </section>
+
+    <section id="como-funciona" class="faixa" aria-labelledby="t-como">
+      <p class="folio">Na prática</p>
+      <h2 id="t-como">Uma noite no bar, do primeiro pedido ao acerto</h2>
+
+      <div class="duas">
+        <ol class="passos">
+          <li>
+            <h3>A mesa muda, e tudo bem</h3>
+            <p>Registre quem entrou e quem saiu. A presença só <strong>sugere</strong> quem participa de cada gasto: você confirma ou desmarca antes de lançar.</p>
+          </li>
+          <li>
+            <h3>+1 fica com quem trouxe</h3>
+            <p>Acompanhante é uma <strong>cota a mais na própria pessoa</strong>, sem virar nome solto na lista nem ganhar saldo separado.</p>
+          </li>
+          <li>
+            <h3>Quem paga não é quem consome</h3>
+            <p>Cada despesa guarda quem passou o cartão e quem dividiu. Os centavos que sobram são distribuídos sempre na mesma ordem, e a soma das partes fecha com o total.</p>
+          </li>
+          <li>
+            <h3>Rasga o canhoto e acerta</h3>
+            <p>Puxe a aba para o lado para encerrar a sessão. O Racha mostra quem deve para quem e deixa mandar o resumo no grupo.</p>
+          </li>
+        </ol>
+
+        <article class="comanda" aria-label="Exemplo de comanda com nomes fictícios">
+          <p class="folio">Exemplo · nomes fictícios</p>
+          <p class="nome-comanda">Noite no bar</p>
+
+          <table>
+            <caption>Duas despesas de R$&nbsp;100,00</caption>
+            <thead>
+              <tr><th scope="col">Quem</th><th scope="col">19h10<small>Ana pagou</small></th><th scope="col">19h40<small>Bruno pagou</small></th><th scope="col">Consumiu</th></tr>
+            </thead>
+            <tbody>
+              <tr><th scope="row">Ana</th><td>50,00</td><td>25,00</td><td><strong>75,00</strong></td></tr>
+              <tr><th scope="row">Bruno</th><td>50,00</td><td>25,00</td><td><strong>75,00</strong></td></tr>
+              <tr><th scope="row">Carla</th><td aria-label="não participou">—</td><td>25,00</td><td><strong>25,00</strong></td></tr>
+              <tr><th scope="row">Diego</th><td aria-label="não participou">—</td><td>25,00</td><td><strong>25,00</strong></td></tr>
+            </tbody>
+          </table>
+          <p class="nota">Carla e Diego chegaram às 19h30: a primeira rodada não é deles.</p>
+
+          <div class="picote" aria-hidden="true"></div>
+
+          <p class="rotulo">Acerto sugerido</p>
+          <ul class="acertos">
+            <li><span>Carla paga para Ana</span><strong>R$&nbsp;25,00</strong></li>
+            <li><span>Diego paga para Bruno</span><strong>R$&nbsp;25,00</strong></li>
+          </ul>
+          <p class="nota">O app só calcula. O pagamento acontece fora dele.</p>
+
+          <div class="picote" aria-hidden="true"></div>
+
+          <p class="rotulo">E com +1?</p>
+          <p class="nota">R$&nbsp;100,00 entre Ana, Bruno (+1) e Carla são 4 cotas:</p>
+          <ul class="acertos">
+            <li><span>Ana</span><strong>R$&nbsp;25,00</strong></li>
+            <li><span>Bruno <span class="selo">+1</span></span><strong>R$&nbsp;50,00</strong></li>
+            <li><span>Carla</span><strong>R$&nbsp;25,00</strong></li>
+          </ul>
+        </article>
+      </div>
+    </section>
+
+    <section id="destaques" class="escuro" aria-labelledby="t-destaques">
+      <div class="faixa">
+        <p class="folio">Por dentro</p>
+        <h2 id="t-destaques">Pequeno no tamanho, sério com o dinheiro</h2>
+        <ul class="cartoes">
+          <li>
+            <h3>Centavos inteiros</h3>
+            <p>Nenhum cálculo de dinheiro com número quebrado. R$&nbsp;100,00 por três vira 33,34 + 33,33 + 33,33.</p>
+          </li>
+          <li>
+            <h3>Regras testadas</h3>
+            <p>Rateio, sessões, saldos e acertos são TypeScript independente da tela, com testes automatizados em Node.</p>
+          </li>
+          <li>
+            <h3>Fica no aparelho</h3>
+            <p>Os grupos são salvos em SQLite local. Sem conta e sem servidor — e, por enquanto, sem backup nem sincronização.</p>
+          </li>
+          <li>
+            <h3>Feito para o celular</h3>
+            <p>Teclado de valor como o de maquininha, alvos de toque grandes e saldo explicado em texto, não só em cor.</p>
+          </li>
+        </ul>
+        <p class="stack">Expo SDK 58 · React Native · Expo Router · TypeScript · SQLite</p>
+      </div>
+    </section>
+
+    <section id="testar" class="faixa" aria-labelledby="t-testar">
+      <p class="folio">Para quem avalia</p>
+      <h2 id="t-testar">Testar no iPhone</h2>
+      <p>Ainda não há link de instalação: o app roda pelo <strong>Expo Go</strong>, a partir do código. Você precisa de um computador com Node.js 24.12 ou superior, um iPhone com Expo Go compatível com a SDK 58 e os dois na mesma rede Wi-Fi.</p>
+<pre tabindex="0"><code>git clone https://github.com/gui-tarini/projeto-racha.git
+cd projeto-racha/app
+npm ci
+npx expo start</code></pre>
+      <p>Abra o QR code com a câmera do iPhone. No Windows PowerShell, se os comandos forem bloqueados, use <code>npm.cmd</code> e <code>npx.cmd</code>.</p>
+      <p class="aviso"><strong>Onde estamos:</strong> é um MVP. A validação completa em aparelho físico ainda está pendente. Pix, login, divisão por porcentagem e sincronização entre celulares não fazem parte desta versão.</p>
+    </section>
+
+    <section id="equipe" class="faixa" aria-labelledby="t-equipe">
+      <p class="folio">Quem fez</p>
+      <h2 id="t-equipe">Uma dupla, um prazo curto e muitas contas de mesa</h2>
+      <!-- CONFIGURAR: nomes como cada pessoa quer aparecer, papéis, nome do hackathon e links. -->
+      <ul class="equipe">
+        <li><span class="avatar lilas" aria-hidden="true">GT</span> Guilherme Tarini</li>
+        <li><span class="avatar pessego" aria-hidden="true">PG</span> Paulo H. Gazana</li>
+      </ul>
+      <p>O Racha foi construído para um hackathon por uma dupla iniciante, com uma meta simples: funcionar de verdade em um iPhone antes de prometer qualquer outra coisa.</p>
+      <p class="acoes">
+        <a class="botao primario" href="https://github.com/gui-tarini/projeto-racha">Ver o código no GitHub</a>
+      </p>
+    </section>
+  </main>
+
+  <footer class="faixa">
+    <p>Racha · projeto de hackathon. Calcula saldos e sugere acertos; não movimenta dinheiro.</p>
+  </footer>
+</body>
+</html>
