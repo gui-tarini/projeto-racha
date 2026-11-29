@@ -11,6 +11,12 @@ Contratos e decisões: [Núcleo modular](NUCLEO_MODULAR.md).
 repositório SQLite local. Esquema e decisões: [Persistência local](PERSISTENCIA_LOCAL.md).
 A separação do monólito modular foi preservada.
 
+**Issue #18, núcleo em memória:** histórico separado de pagamentos e ajustes,
+com eventos imutáveis, decisões manuais e projeção de saldos pendentes. Despesas,
+parcelas, saldos originais, SQLite e telas permanecem inalterados nesta etapa.
+Modelo, estados e decisões para revisão antes da integração:
+[Pagamentos e ajustes](PAGAMENTOS_E_AJUSTES.md).
+
 ## 1. Contexto e decisões
 
 O Racha é um aplicativo mobile para divisão de despesas de grupos, viagens, moradias e sessões temporais, com cálculo de saldos e propostas de acerto.
