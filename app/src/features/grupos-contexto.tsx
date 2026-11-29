@@ -2,12 +2,13 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState, ty
 
 import { abrirRepositorio } from '@/data/sqlite';
 import type { Grupo } from '@/domain/modelos';
-import type { DadosEventoAcerto } from '@/domain/modelos-acertos';
+import type { DadosEventoAcerto, HistoricosPorGrupo } from '@/domain/modelos-acertos';
 
 import { GestorGrupos, type EstadoAcertos } from './gestor-grupos';
 
 type Contexto = {
   grupos: readonly Grupo[];
+  historicos: HistoricosPorGrupo;
   carregando: boolean;
   salvando: boolean;
   erro: string | null;
@@ -22,7 +23,7 @@ const ContextoGrupos = createContext<Contexto | null>(null);
 export function GruposProvider({ children }: { children: ReactNode }) {
   const gestor = useRef<GestorGrupos | null>(null);
   const ocupado = useRef(false);
-  const [grupos, setGrupos] = useState<readonly Grupo[]>([]);
+  const [{ grupos, historicos }, setDados] = useState<{ grupos: readonly Grupo[]; historicos: HistoricosPorGrupo }>({ grupos: [], historicos: {} });
   const [carregando, setCarregando] = useState(true);
   const [salvando, setSalvando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
@@ -37,7 +38,7 @@ export function GruposProvider({ children }: { children: ReactNode }) {
         await novoGestor.carregar();
         if (ativo) {
           gestor.current = novoGestor;
-          setGrupos(novoGestor.listar());
+          setDados({ grupos: novoGestor.listar(), historicos: novoGestor.listarHistoricos() });
         }
       } catch (falha) {
         if (ativo) setErro(falha instanceof Error ? falha.message : 'Não foi possível abrir os dados locais.');
@@ -54,7 +55,7 @@ export function GruposProvider({ children }: { children: ReactNode }) {
     setSalvando(true);
     try {
       const grupo = await acao(gestor.current);
-      setGrupos(gestor.current.listar());
+      setDados({ grupos: gestor.current.listar(), historicos: gestor.current.listarHistoricos() });
       return grupo;
     } catch (falha) {
       const detalhe = falha instanceof Error ? falha.message : 'Falha desconhecida.';
@@ -66,7 +67,7 @@ export function GruposProvider({ children }: { children: ReactNode }) {
   }, [carregando, erro]);
 
   return <ContextoGrupos.Provider value={{
-    grupos, carregando, salvando, erro,
+    grupos, historicos, carregando, salvando, erro,
     recarregar: () => {
       if (ocupado.current) return;
       setCarregando(true);

@@ -1,6 +1,6 @@
 # Pagamentos e ajustes — Issue #18
 
-## Estado atual — persistência financeira, 29/11/2026
+## Estado atual — persistência e interface, 29/11/2026
 
 O histórico agora é persistido com o grupo no envelope JSON de formato 2 do
 SQLite. A migração v1 → v2 preserva o JSON original das despesas e acrescenta
@@ -12,18 +12,31 @@ gravações de novas despesas preservam eventos já registrados.
 externos. Reutiliza as mesmas validações e projeção do núcleo, sem novos estados
 ou alterações dos limites. `RepositorioGrupos.registrarAcerto` acrescenta um evento
 e salva atomicamente. `GestorGrupos` e `useGrupos()` expõem `consultarAcertos` e
-`registrarAcerto` para a próxima etapa de interface.
+`registrarAcerto`, agora conectados à interface do resumo do grupo. O contexto
+também publica `historicos` junto com `grupos`, em um único snapshot, para todos
+os indicadores e compartilhamentos.
 
 A confirmação permanece exclusivamente manual. Selecionar participante local não
 autentica o operador. O perdão continua limitado provisoriamente ao residual
 integral de 1 a 99 centavos, com aceite do credor; não há reversão de estados finais.
-Não se alteraram navegação, telas ou os algoritmos das Issues #17 e #19.
+A interface oferece “Já paguei” para o devedor identificado, com valor editável,
+revisão e confirmação da declaração. O credor identificado pode selecionar “Já
+recebi” e confirmar manualmente, ou recusar. O devedor pode cancelar uma declaração
+pendente. Todas as decisões passam por revisão explícita e pela gravação validada.
+Falhas preservam a revisão e os IDs para tentar novamente, sem anunciar sucesso.
+
+Diferenças elegíveis permitem proposta de perdão e decisão exclusiva do credor.
+Histórico financeiro mostra cada evento, valor, envolvidos, autoria declarada,
+data/hora local e motivo do ajuste, separando perdão de dinheiro recebido.
+Trocar grupo ou identidade reinicia os formulários/modos e invalida callbacks da
+identidade anterior. A navegação existente e os algoritmos #17/#19 foram mantidos.
 
 Contrato do formato, transações, exclusão, APIs, limitações e conexão futura:
 [Persistência local — evolução v2](PERSISTENCIA_LOCAL.md#evolução-v2--persistência-financeira-da-issue-18).
 Os registros abaixo descrevem a etapa inicial em memória; as pendências de
-persistência ali listadas foram tratadas nesta etapa. A interface e o teste físico
-no iPhone continuam pendentes.
+persistência ali listadas foram tratadas na etapa anterior. A interface está
+conectada; revisão visual, VoiceOver e teste físico no iPhone continuam pendentes.
+Fluxo e roteiro de teste: [Acerto Flexível](ACERTO_FLEXIVEL.md#interface-financeira-integrada--29112026).
 
 ## Decisão anterior à implementação
 

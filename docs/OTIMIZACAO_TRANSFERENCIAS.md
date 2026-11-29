@@ -213,21 +213,28 @@ o cache. Essa geração ao iniciar o servidor é o comportamento documentado pel
 [Expo Router](https://docs.expo.dev/router/reference/typed-routes/).
 O aviso preexistente `MODULE_TYPELESS_PACKAGE_JSON` permanece nos testes.
 
-## O que ainda depende da Issue #18
+## Integração com a interface das Issues #17 e #18
 
 O otimizador consome o histórico validado e não aplica pagamentos novamente:
 usa apenas `saldoPendenteCentavos` da projeção. A etapa de persistência da #18
 agora fornece migração SQLite v2, gravação atômica de grupo/histórico e controle
-de versão. A conexão às telas continua pendente. A confirmação permanece manual,
+de versão. O resumo do grupo agora conecta esse histórico e oferece os seletores
+“Plano atual” e “Menos transferências”, combinados com Exato/Leve. A interface
+mostra a contagem de referência e a escolhida quando há redução; não afirma mínimo
+global nem expõe detalhes técnicos do algoritmo. O plano atual é o padrão.
+A confirmação permanece manual,
 sem autenticação ou prova bancária; o limite provisório de perdão é 99 centavos
 e estados finais não têm reversão nesta etapa. Contratos e limitações:
 [Pagamentos e ajustes](PAGAMENTOS_E_AJUSTES.md).
 
-A futura UI da Issue #19 deverá distinguir referência/plano selecionado, exato/
-Leve, prova de mínimo e resultado heurístico, sem anunciar pagamento ou quitação.
-Não foi implementada nem testada uma tela nova, nem houve teste físico no iPhone.
-Antes de ativar o domínio na UI, conferir tempo/memória no Hermes do dispositivo,
-legibilidade dos planos e aceites. Nada desta entrega integra outras branches.
+O plano é calculado em `useMemo` a partir do grupo, histórico, modo e estratégia;
+editar um formulário filho não dispara nova busca combinatória. O limite de 16
+ativos e a heurística de grupos maiores continuam os do núcleo original.
+Trocar modo ou plano e compartilhar não produzem eventos. O texto compartilhado
+usa o plano selecionado e seus residuais/excedentes. A aba Acertos mostra a
+referência atual exata e informa que há outras sugestões no resumo do grupo.
+Teste físico no iPhone, tempo/memória no Hermes, texto ampliado e VoiceOver
+continuam pendentes. Não houve alteração do algoritmo nem de outras branches.
 
 Arquivos: `app/src/domain/otimizacao-transferencias.ts`,
 `app/tests/otimizacao-transferencias.test.mjs`, `app/scripts/benchmark-transferencias.mjs`

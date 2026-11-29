@@ -5,7 +5,7 @@ import { Avatar as AvatarMini } from '@/components/avatar';
 import { LinhaPicotada } from '@/components/linha-picotada';
 import { useGrupos } from '@/features/grupos-contexto';
 import { useQuemSou } from '@/features/quem-sou-contexto';
-import { meuPainel, meusNomes, type MeuAcerto, type MeuPainel } from '@/features/quem-sou';
+import { meuPainel, meusNomes, meusRegistros, type MeuAcerto, type MeuPainel } from '@/features/quem-sou';
 import { formatarCentavos, valorInteiro } from '@/features/valores';
 import { Aviso, Botao } from '@/ui/acao';
 import { LinhaLista } from '@/ui/entrada';
@@ -58,10 +58,11 @@ function LinhaComQuem({ acerto }: { acerto: MeuAcerto }) {
 
 /** Só o que envolve você, grupo a grupo. */
 export default function AcertosScreen() {
-  const { grupos, carregando, erro } = useGrupos();
+  const { grupos, historicos, carregando, erro } = useGrupos();
   const quemSou = useQuemSou();
   if (carregando || erro || quemSou.carregando) return <EstadoDados />;
-  const painel = meuPainel(grupos, quemSou.escolhas);
+  const painel = meuPainel(grupos, quemSou.escolhas, historicos);
+  const registros = meusRegistros(grupos, quemSou.escolhas, historicos);
   const nomes = meusNomes(grupos, quemSou.escolhas);
   const temDespesas = grupos.some((g) => g.despesas.length > 0);
 
@@ -85,6 +86,7 @@ export default function AcertosScreen() {
       <Resumo painel={painel} />
       <Bloco gap={space.xs}>
         <Folio style={{ color: color.muted }}>COM QUEM</Folio>
+        <Meta>Plano atual, em valores exatos. No grupo, você pode comparar outras sugestões de transferência.</Meta>
         {painel.acertos.map((a, i) => <View key={`${a.grupoId}/${i}`}>
           {i > 0 ? <LinhaPicotada cor={color.border} /> : null}
           <LinhaComQuem acerto={a} />
@@ -104,7 +106,18 @@ export default function AcertosScreen() {
       </LinhaLista>)}
     </Bloco> : null}
 
-    <Meta style={estilos.rodape}>São sugestões calculadas pelo app — o pagamento de verdade acontece fora do Racha.</Meta>
+    {registros.length > 0 ? <Bloco gap={space.xs}>
+      <Folio>SEUS REGISTROS POR GRUPO</Folio>
+      {registros.map(({ grupo, total, aguardando }) => <LinhaLista key={grupo.id}
+        rotulo={`${grupo.nome}: ${aguardando > 0 ? `${aguardando} aguardando confirmação ou aceite` : `${total} ${total === 1 ? 'operação' : 'operações'} no histórico`}`}
+        dica="Abre as declarações e o histórico financeiro deste grupo"
+        onPress={() => router.push({ pathname: '/grupos/[grupoId]/resumo', params: { grupoId: grupo.id, historico: '1' } }, { withAnchor: true })}>
+        <Corpo>{grupo.nome}</Corpo>
+        <Meta>{aguardando > 0 ? `${aguardando} aguardando confirmação ou aceite` : 'Consultar histórico financeiro'}</Meta>
+      </LinhaLista>)}
+    </Bloco> : null}
+
+    <Meta style={estilos.rodape}>Os valores consideram pagamentos confirmados e perdões aceitos. A confirmação é manual neste aparelho; o dinheiro é transferido fora do Racha.</Meta>
   </Tela>;
 }
 

@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { SuperficieComanda } from '@/components/comanda-superficie';
 import type { Grupo } from '@/domain/modelos';
+import { historicoDaGalera } from '@/features/comanda';
 import { useGrupos } from '@/features/grupos-contexto';
 import { statusDoGrupo } from '@/features/painel';
 import { useQuemSou } from '@/features/quem-sou-contexto';
@@ -41,8 +42,9 @@ function ComandaAberta({ role }: { role: Role }) {
 
 /** Linha de grupo: o que é seu nele (ou, sem "quem é você", o total a acertar). */
 function LinhaGrupo({ grupo }: { grupo: Grupo }) {
+  const { historicos } = useGrupos();
   const { escolhas } = useQuemSou();
-  const situacao = situacaoParaMim(grupo, escolhas);
+  const situacao = situacaoParaMim(grupo, escolhas, historicoDaGalera(grupo, historicos));
   const status = statusDoGrupo(grupo, new Date());
   return <Pressable accessibilityRole="button" accessibilityLabel={`${grupo.nome}, ${status}, ${leituraDaSituacao(situacao)}`}
     onPress={() => router.push({ pathname: '/grupos/[grupoId]', params: { grupoId: grupo.id } }, { withAnchor: true })}

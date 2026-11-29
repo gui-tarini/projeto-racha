@@ -6,7 +6,7 @@
 import { calcularResumoFinanceiro, sugerirAcertos } from '../domain/financeiro.ts';
 import type { ModalidadeAcertoFlexivel } from '../domain/acerto-flexivel.ts';
 import { criarHistoricoAcertos } from '../domain/acertos.ts';
-import type { HistoricoAcertos } from '../domain/modelos-acertos.ts';
+import type { HistoricoAcertos, HistoricosPorGrupo } from '../domain/modelos-acertos.ts';
 import type { Despesa, Grupo, Sessao } from '../domain/modelos.ts';
 import { sugerirAcertosOtimizadosFlexiveis, type EstrategiaOtimizacao } from '../domain/otimizacao-transferencias.ts';
 import { consultarPresentes } from '../domain/sessoes.ts';
@@ -64,6 +64,14 @@ export function contaDaGalera(grupo: Grupo): Conta {
   return montarConta(grupo, grupo.despesas, () => true);
 }
 
+/** Sem mapa, mantém compatibilidade com consultas originais; mapa incompleto é erro. */
+export function historicoDaGalera(grupo: Grupo, historicos?: HistoricosPorGrupo): HistoricoAcertos {
+  if (historicos === undefined) return criarHistoricoAcertos(grupo.id);
+  const historico = historicos[grupo.id];
+  if (!historico || historico.grupoId !== grupo.id) throw new Error('Histórico financeiro do grupo não carregado.');
+  return historico;
+}
+
 /**
  * Quem está na mesa agora. Se o relógio do aparelho voltou para antes do
  * início, consulta no próprio início em vez de quebrar a tela.
@@ -104,8 +112,8 @@ export type AcertoFlexivelExibicao = Readonly<{
 }>;
 
 /**
- * Histórico vazio mantém o comportamento atual da tela, que ainda não grava
- * pagamentos. Quem fornecer histórico deve usar estas propostas pendentes em
+ * Histórico vazio mantém compatibilidade com consultas sem pagamentos.
+ * Quem fornecer histórico deve usar estas propostas pendentes em
  * ambos os modos; Conta.acertos continua sendo a referência original das despesas.
  * A otimização é optativa e sempre precede o arredondamento.
  */
@@ -129,6 +137,20 @@ export function acertosFlexiveisDaGalera(
   ));
 }
 
+/** A sessão é um recorte original; pagamentos não são atribuídos a uma sessão. */
+export function textoParaCompartilharSessao(grupo: Grupo, sessaoId: string, historico: HistoricoAcertos): string {
+  const sessao = grupo.sessoes.find((s) => s.id === sessaoId);
+  if (!sessao) throw new Error('Rolê não encontrado.');
+  const original = contaDoRole(grupo, sessaoId);
+  return [
+    'Referência original da sessão, antes dos pagamentos e ajustes do grupo:',
+    textoParaCompartilhar(sessao.nome, original),
+    'Os acertos são registrados por grupo, sem atribuição a uma sessão. Para pagar agora, confira as pendências abaixo.',
+    textoParaCompartilharAcertoFlexivel(`Pendências atuais de ${grupo.nome}`, contaDaGalera(grupo),
+      acertosFlexiveisDaGalera(grupo, 'exato', historico), 'exato'),
+  ].join('\n\n');
+}
+
 /** Compartilha o modo visual selecionado sem anunciar pagamento nem quitação. */
 export function textoParaCompartilharAcertoFlexivel(
   titulo: string,
@@ -137,7 +159,7 @@ export function textoParaCompartilharAcertoFlexivel(
   modalidade: ModalidadeAcertoFlexivel,
 ): string {
   const linhas = [
-    `${titulo} — total ${formatarCentavos(conta.totalCentavos)}`,
+    `${titulo} — gasto total ${formatarCentavos(conta.totalCentavos)}`,
     modalidade === 'leve' ? 'Sugestões de acerto (modo Leve):' : 'Acertos exatos:',
   ];
   if (acertos.length === 0) linhas.push('Tudo certo: ninguém deve ninguém.');

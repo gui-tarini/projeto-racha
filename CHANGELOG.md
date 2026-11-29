@@ -5,14 +5,43 @@ commit. Horários apresentados em **America/Sao_Paulo (UTC−03:00)**.
 Este registro começa pela integração do Acerto Flexível; não representa todo o
 histórico anterior do projeto.
 
-## Não commitado — persistência financeira da Issue #18
+## Não commitado — interface financeira das Issues #17, #18 e #19
+
+- **Registro desta entrada:** 29/11/2026 às 16:15:38 (UTC−03:00); horário do registro,
+  não de cada edição ou teste.
+- **Implementação:** Codex, assistente de IA, sob solicitação do usuário.
+- **Branch:** `feat/integracao-acerto-flexivel`, baseada em `cc0db1a`.
+- **Estado:** alterações locais para revisão; sem novo commit, merge ou push.
+- **Mensagem proposta:** `feat: conecta pagamentos e acertos flexíveis à interface`.
+
+| Classe | Mudança | Autoria |
+| --- | --- | --- |
+| `feat` | Declaração parcial/integral, confirmação/recusa/cancelamento e perdão com aceite na tela existente do grupo | Codex |
+| `feat` | Histórico financeiro, estados derivados e comparação de planos atual/simplificado com Exato/Leve | Codex |
+| `fix` | Início, Grupos, Acertos e compartilhamento ligados aos saldos pendentes; sessão original identificada explicitamente | Codex |
+| `fix` | Publicação conjunta de grupos/históricos e invalidação de rascunhos ao trocar grupo/identidade | Codex |
+| `test` | Testes de apresentação e fluxos de componentes com SQLite real, incluindo falhas, retomada e navegação | Codex |
+| `docs` | Contratos, roteiro no iPhone, limitações e registro das mudanças | Codex |
+
+Sem novas rotas, dependências, migração, backend, autenticação ou Pix.
+Validação final em 29/11/2026: **278 testes aprovados e zero falhas**, incluindo
+20 novos de apresentação/componentes com SQLite real, TypeScript e lint aprovados.
+Bundle iOS exportado com 1739 módulos. Os testes de componentes substituem APIs
+nativas e hooks de renderização para execução no Node; teste físico, foco real
+do VoiceOver, teclado e geometria no iPhone permanecem pendentes.
+As primeiras verificações apontaram regras de hooks, corrigidas antes da validação
+final, sem desabilitar lint. Roteiro e arquivos em `docs/ACERTO_FLEXIVEL.md`.
+
+## cc0db1a — persistência financeira da Issue #18
 
 - **Registro desta entrada:** 29/11/2026 às 15:34:19 (UTC−03:00); horário da
   documentação desta etapa, não de cada edição ou execução de teste.
 - **Implementação:** Codex, assistente de IA, sob solicitação do usuário.
 - **Branch:** `feat/integracao-acerto-flexivel`, baseada no commit `68acb1e`.
-- **Estado:** alterações locais para revisão; sem novo commit, merge ou push.
-- **Mensagem proposta:** `feat: persiste pagamentos e ajustes por grupo`.
+- **Autor registrado no Git:** Guilherme Tarini.
+- **Data/hora de autoria do commit:** 29/11/2026 às 15:55:10 (UTC−03:00).
+- **Estado:** commit `cc0db1a`, já existente ao iniciar a etapa visual.
+- **Mensagem:** `feat: persiste pagamentos e ajustes por grupo`.
 
 | Classe | Mudança | Autoria |
 | --- | --- | --- |

@@ -1,7 +1,7 @@
-# Acerto Flexível — Issue #17
+# Acerto Flexível — Issues #17, #18 e #19
 
 ## Objetivo e estado atual
-Esta primeira entrega implementa o motor puro de propostas em `app/src/domain/acerto-flexivel.ts` **e a integração à tela Quem paga quem**. **Os valores exatos permanecem inalterados** e este módulo não registra pagamento, quitação, crédito, perdão nem transferência bancária. Os núcleos posteriores de [pagamentos e ajustes (#18)](PAGAMENTOS_E_AJUSTES.md) e [otimização (#19)](OTIMIZACAO_TRANSFERENCIAS.md) estão disponíveis. A etapa de persistência da #18 acrescenta SQLite v2 e API no contexto; conectar pagamentos/saldos pendentes às telas e apresentar planos da #19 continua pendente. O registro da integração abaixo descreve o estado anterior a essa etapa.
+O motor puro em `app/src/domain/acerto-flexivel.ts` mantém as sugestões Exato/Leve sem modificar dívidas. A interface agora conecta o histórico SQLite v2 da [Issue #18](PAGAMENTOS_E_AJUSTES.md) a declarações, confirmações, ajustes e estados, e permite comparar os planos da [Issue #19](OTIMIZACAO_TRANSFERENCIAS.md). **Arredondar, otimizar e compartilhar continuam sem registrar pagamentos ou perdão.** A validação física no iPhone permanece pendente. Os registros históricos abaixo descrevem as etapas anteriores; o estado atual está na seção “Interface financeira integrada”.
 
 ## Contrato
 ```ts
@@ -275,3 +275,175 @@ Adicionados ao diretório de trabalho (ainda não incluídos no índice):
 - `docs/ACERTO_FLEXIVEL.md`
 - `docs/PAGAMENTOS_E_AJUSTES.md`
 - `docs/OTIMIZACAO_TRANSFERENCIAS.md`
+
+## Interface financeira integrada — 29/11/2026
+
+Base desta etapa: commit `cc0db1a`, na `feat/integracao-acerto-flexivel`.
+Sem novas rotas, dependências, migrações, backend, autenticação ou Pix.
+Criação de grupos/sessões, despesas, cotas de acompanhantes, presença, histórico
+de sessões e a identificação local foram preservados.
+
+### Onde ficam as ações
+
+O resumo existente em `(abas)/grupos/[grupoId]/resumo` concentra as ações. O
+cabeçalho indica quem você representa e abre o seletor “Quem é você?” já existente.
+Sem escolha, os valores e o histórico continuam consultáveis, mas ações com
+autoria não são oferecidas. A escolha local não autentica ninguém.
+
+- **Já paguei:** aparece nas sugestões em que você é devedor. Abre valor editável,
+  saldo original nas despesas, saldo pendente no grupo e limite transferível.
+  “Revisar pagamento” não grava; “Confirmar declaração” grava como aguardando
+  confirmação. Não exige documento ou comprovante.
+- **Já recebi:** nas declarações pendentes, somente o recebedor escolhido pode
+  confirmar manualmente ou recusar. Ambas as ações têm uma revisão antes da
+  decisão final. O devedor pode cancelar a declaração enquanto pendente.
+- **Pequena diferença:** o devedor pode propor perdão do residual elegível de
+  até 99 centavos. A revisão mostra o valor original e os pagamentos enviados
+  confirmados. Somente o credor aceita ou recusa; aceite aparece como perdão,
+  nunca como dinheiro recebido.
+- **Histórico financeiro:** comanda expansível do grupo, com cada declaração e
+  decisão, participantes, valor, autor declarado, motivo e data/hora no fuso do
+  aparelho. Permanece consultável depois de quitar.
+
+Falha de escrita mantém o formulário/revisão, os IDs e o saldo anterior. A tentativa
+seguinte usa os mesmos IDs. Toque duplo é bloqueado pelo mecanismo existente.
+Trocar grupo ou identidade reinicia formulários, Exato e Plano atual; callbacks
+anteriores são invalidados. Decisões finais não têm desfazer nesta versão, e a
+revisão informa isso. Conta alterada enquanto há declaração pendente pode impedir
+sua confirmação; o erro é mostrado, sem baixa indevida, mantendo recusa/cancelamento.
+
+### Valores, planos e estados
+
+Exato mostra centavos; Leve arredonda ao real mais próximo com exato consultável,
+residual ou excedente explícito. Excedente é opcional e exige concordância entre
+os envolvidos. Quando a recomendação supera o exato, o formulário começa pelo
+exato: não cria pagamento acima da dívida nem crédito por arredondamento.
+É possível editar até o saldo transferível validado pelo domínio, inclusive para
+pagamento parcial. As rotas de sugestões não são dívidas bilaterais permanentes.
+
+“Plano atual” é a referência e o padrão. “Menos transferências” consulta o
+otimizador existente e informa, por exemplo, “De 3 para 2 transferências”. Se não
+houver redução, informa a mesma quantidade; não promete ótimo global. Os dois
+planos aceitam Exato/Leve e usam o histórico efetivo. O compartilhamento respeita
+a escolha, chama o total original de **gasto total** e explicita as diferenças.
+
+Estados do grupo e de cada pessoa são derivados dos saldos e operações:
+
+| Condição | Estado |
+| --- | --- |
+| Há saldo, sem efetivação ou declaração/proposta pendente | Pendente |
+| Há saldo e declaração/proposta pendente, ainda sem efetivação relevante | Aguardando confirmação |
+| Há saldo e pagamentos confirmados ou ajustes aceitos no histórico relevante | Parcialmente pago |
+| Saldo zerado, sem ajuste aceito relevante | Quitado |
+| Saldo zerado, com ajuste aceito relevante | Quitado com ajuste |
+
+“Parcialmente pago” descreve o grupo/histórico acumulado, não uma despesa ou
+transferência bilateral fixa. Novas despesas podem reabrir a pendência ou inverter
+o lado. Declarações ainda não decididas continuam visíveis mesmo se outro acerto
+zerar o saldo: não são contabilizadas outra vez nem apagadas por isso.
+
+### Consistência e preservação da navegação
+
+O contexto publica grupos e históricos no mesmo snapshot após salvar. Início,
+Grupos, Acertos e resumo usam o saldo pendente; contas de grupos diferentes
+continuam separadas. A aba Acertos conserva o filtro pessoal e acrescenta acesso
+aos registros de grupos com operações, inclusive quitados. Sua lista “Com quem”
+explica que usa o plano atual exato; outras sugestões ficam no resumo do grupo.
+
+**Sessão:** os saldos desse recorte continuam mostrando as despesas originais,
+pois pagamentos são registrados por grupo. A tela e o leitor de tela identificam
+isso expressamente e oferecem acesso ao saldo pendente do grupo. Compartilhar a
+sessão mantém o retrato original identificado e acrescenta a pendência atual.
+Distribuir pagamentos entre sessões exigiria uma regra nova e não foi presumido.
+O total da comanda aberta continua sendo gasto total, não saldo pendente.
+
+### Roteiro manual no iPhone
+
+Dentro de `app/`, iniciar `npx.cmd expo start` e abrir no Expo Go.
+
+1. Usar um grupo com dívida exata de R$ 33,33. No resumo, escolher o devedor em
+   “Quem é você?”. Conferir Exato/Leve e a diferença de R$ 0,33.
+2. Tocar “Já paguei”, informar R$ 20,00 e revisar. Voltar não deve gravar nada.
+   Confirmar declaração deve mostrar “Aguardando confirmação”, ainda com R$ 33,33.
+3. Trocar para o recebedor pelo seletor existente, retornar e tocar “Já recebi”.
+   Confirmar manualmente: o saldo deve cair para R$ 13,33 nas abas e no resumo.
+4. Fechar/reabrir o app e consultar o histórico. Conferir valor, estado, nomes,
+   autoria declarada e data/hora; verificar também escolha local do participante.
+5. Em uma dívida equivalente, declarar e confirmar R$ 33,00. Propor os R$ 0,33
+   restantes como perdão; só o aceite do credor deve produzir “Quitado com ajuste”.
+6. Testar recusa, cancelamento e recusa de perdão em operações novas. Não devem
+   reduzir saldos; declarações finais não devem oferecer confirmação novamente.
+7. Comparar os planos num grupo com múltiplos credores/devedores. Alternar Exato/
+   Leve, compartilhar e conferir centavos, diferenças e contagem de transferências.
+8. Criar nova despesa após pagamento e conferir atualização das abas; a sessão
+   deve identificar seu saldo original e levar ao saldo pendente do grupo.
+9. Com VoiceOver, verificar campo, botões, seleção dos modos/planos, avisos e
+   expansão do histórico. Testar texto ampliado, teclado, movimento reduzido,
+   nomes longos, voltar, troca de grupo/identidade e encerramento de sessão.
+
+Este roteiro ainda não foi executado em iPhone nesta etapa.
+
+### Arquivos da etapa visual
+
+Telas modificadas, sem alterar seus caminhos:
+
+- `app/src/app/(abas)/index.tsx`
+- `app/src/app/(abas)/grupos/index.tsx`
+- `app/src/app/(abas)/acertos.tsx`
+- `app/src/app/(abas)/grupos/[grupoId]/resumo.tsx`
+- `app/src/app/(abas)/grupos/[grupoId]/sessoes/[sessaoId]/index.tsx`
+
+Criados:
+
+- `app/src/components/pagamento-acerto.tsx`
+- `app/src/components/decisao-acerto.tsx`
+- `app/src/components/historico-acertos.tsx`
+- `app/src/features/acertos-apresentacao.ts`
+- `app/tests/acertos-apresentacao.test.mjs`
+- `app/tests/acertos-telas.test.mjs`
+- `app/tests/fixtures/componentes.mjs`
+
+Outros modificados:
+
+- `app/src/features/grupos-contexto.tsx` e `gestor-grupos.ts`: snapshot de históricos junto com grupos.
+- `app/src/features/comanda.ts`, `painel.ts` e `quem-sou.ts`: leitura pendente e compartilhamento.
+- `app/src/domain/acertos.ts`: limite transferível extraído da validação existente para uso compartilhado com o formulário, sem mudar a política financeira.
+- `app/src/domain/modelos-acertos.ts`: tipo de mapa de históricos por grupo, sem alterar o formato persistido.
+- `app/src/ui/recibo.tsx`: excedente depende de concordância explícita na apresentação.
+- `app/tests/acerto-flexivel.test.mjs`: mensagem agora identifica “gasto total”.
+- `docs/ARQUITETURA.md`, `PAGAMENTOS_E_AJUSTES.md`, `PERSISTENCIA_LOCAL.md`, `OTIMIZACAO_TRANSFERENCIAS.md`, este documento e `CHANGELOG.md`.
+
+### Validação automatizada da etapa visual
+
+Os testes de apresentação verificam estados, limites, permissões, origem dos
+saldos, histórico, grupos separados e compartilhamento. Os testes de componentes
+executam o código e os handlers reais das telas, ligados ao gestor e SQLite real.
+`fixtures/componentes.mjs` substitui APIs nativas, navegação e os hooks de
+renderização para a execução no Node: não é um simulador nativo nem o reconciliador
+React, e não valida geometria, foco real do VoiceOver, teclado ou animações no iOS.
+Os testes anteriores de domínio, persistência, migração e acessibilidade do botão
+continuam na suíte completa.
+
+As primeiras verificações identificaram regras de hooks no resumo; foram corrigidas
+sem desabilitar lint ou checagem de tipos. O formulário é reiniciado por chave
+ao trocar grupo/identidade, em vez de atualizar refs ou estado durante renderização.
+Validação final em 29/11/2026, Windows, Node v26.13.1, dentro de `app/`:
+
+| Comando | Resultado |
+| --- | --- |
+| `npm.cmd test` | **278 testes aprovados, zero falhas**; 20 novos (8 de apresentação e 12 de componentes/fluxos) |
+| `npx.cmd tsc --noEmit` | Aprovado |
+| `npm.cmd run lint` | Aprovado, sem desabilitar regras |
+| `npx.cmd expo export --platform ios --output-dir .expo/validacao-acertos-interface` | Bundle iOS gerado, 1739 módulos; saída ignorada pelo Git |
+| `git diff --check` | Aprovado |
+
+Conferência de escopo: HEAD permanece em `cc0db1a`, `main` em `3bab0a7` e
+`feat/acerto-flexivel` em `5b3b0ec`; índice vazio e nenhuma operação de merge.
+Nenhuma rota foi criada. Layouts, criação de grupo/sessão, despesas, encerramento,
+seletor de identidade, banco v2, dependências, tokens/assets, botão com ícones e
+seleção acessível e algoritmos das Issues #17/#19 permaneceram preservados.
+
+Avisos existentes `MODULE_TYPELESS_PACKAGE_JSON` nos testes e `NO_COLOR` no Metro
+não impediram execução. Empacotamento iOS não substitui o roteiro físico acima:
+layout, foco do VoiceOver, teclado, animações e desempenho no dispositivo ainda
+precisam dessa revisão. Não houve commit, push, merge ou fechamento de Issues.

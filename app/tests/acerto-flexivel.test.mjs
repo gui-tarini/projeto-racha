@@ -363,7 +363,7 @@ test('compartilha arredondamento para cima como opcional, com exato e excedente 
     const texto = textoParaCompartilharAcertoFlexivel('Minha galera', conta, propostas, 'leve');
     const valorExato = `${Math.trunc(exato / 100)},${String(exato % 100).padStart(2, '0')}`;
     assert.equal(texto, [
-      `Minha galera — total R$ ${valorExato}`,
+      `Minha galera — gasto total R$ ${valorExato}`,
       'Sugestões de acerto (modo Leve):',
       `• Pessoa 2 → Pessoa 1: R$ ${recomendado}`,
       `  Exato: R$ ${valorExato}; excedente sugerido de R$ ${excedente} acima da dívida; opcional, somente se a pessoa concordar.`,

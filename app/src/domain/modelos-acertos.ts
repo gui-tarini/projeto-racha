@@ -37,6 +37,8 @@ export type HistoricoAcertos = Readonly<{
   eventos: readonly EventoAcerto[];
 }>;
 
+export type HistoricosPorGrupo = Readonly<Record<string, HistoricoAcertos>>;
+
 type OperacaoBase = ValoresOperacao & Readonly<{
   id: string;
   grupoId: string;

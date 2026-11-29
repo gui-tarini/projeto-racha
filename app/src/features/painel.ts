@@ -4,8 +4,9 @@
  * testar no Node.
  */
 import type { Grupo } from '../domain/modelos.ts';
+import type { HistoricoAcertos } from '../domain/modelos-acertos.ts';
+import { criarHistoricoAcertos, sugerirAcertosPendentes } from '../domain/acertos.ts';
 import { somarCentavos } from '../domain/validacoes.ts';
-import { contaDaGalera } from './comanda.ts';
 
 export type SituacaoGrupo =
   | Readonly<{ tipo: 'sem-despesas' }>
@@ -17,9 +18,9 @@ function totalDe(acertos: readonly Readonly<{ valorCentavos: number }>[]): numbe
 }
 
 /** Quanto ainda precisa trocar de mãos dentro do grupo. */
-export function situacaoDoGrupo(grupo: Grupo): SituacaoGrupo {
+export function situacaoDoGrupo(grupo: Grupo, historico: HistoricoAcertos = criarHistoricoAcertos(grupo.id)): SituacaoGrupo {
   if (grupo.despesas.length === 0) return { tipo: 'sem-despesas' };
-  const valorCentavos = totalDe(contaDaGalera(grupo).acertos);
+  const valorCentavos = totalDe(sugerirAcertosPendentes(grupo, historico));
   return valorCentavos === 0 ? { tipo: 'acertado' } : { tipo: 'pendente', valorCentavos };
 }
 

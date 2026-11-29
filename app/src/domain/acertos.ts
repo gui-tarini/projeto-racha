@@ -89,11 +89,22 @@ function projetarSaldos(grupo: Grupo, efetivas: readonly OperacaoAcerto[]): read
   return Object.freeze(resumo);
 }
 
+/** Mesmo limite usado no registro: não é uma dívida bilateral por despesa. */
+export function saldoTransferivelEntre(
+  saldos: readonly SaldoPendenteParticipante[], deParticipanteId: string, paraParticipanteId: string,
+): number {
+  if (deParticipanteId === paraParticipanteId) throw new Error('Origem e destino devem ser distintos.');
+  const origem = saldos.find((item) => item.participanteId === deParticipanteId);
+  const destino = saldos.find((item) => item.participanteId === paraParticipanteId);
+  if (!origem || !destino) throw new Error('Participante não encontrado nos saldos do grupo.');
+  if (!Number.isSafeInteger(origem.saldoPendenteCentavos) || !Number.isSafeInteger(destino.saldoPendenteCentavos)) {
+    throw new RangeError('Saldo pendente inválido.');
+  }
+  return Math.max(0, Math.min(-origem.saldoPendenteCentavos, destino.saldoPendenteCentavos));
+}
+
 function validarLimite(grupo: Grupo, operacao: OperacaoAcerto, efetivas: readonly OperacaoAcerto[]): void {
-  const resumo = projetarSaldos(grupo, efetivas);
-  const origem = resumo.find((item) => item.participanteId === operacao.deParticipanteId)!;
-  const destino = resumo.find((item) => item.participanteId === operacao.paraParticipanteId)!;
-  const transferivel = Math.max(0, Math.min(-origem.saldoPendenteCentavos, destino.saldoPendenteCentavos));
+  const transferivel = saldoTransferivelEntre(projetarSaldos(grupo, efetivas), operacao.deParticipanteId, operacao.paraParticipanteId);
   if (operacao.valorCentavos > transferivel) throw new RangeError('O valor supera o saldo transferível disponível.');
   if (operacao.tipo === 'ajuste'
     && (operacao.valorCentavos !== transferivel || transferivel > LIMITE_PERDAO_CENTAVOS)) {

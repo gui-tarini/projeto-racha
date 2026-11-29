@@ -69,7 +69,7 @@ export function LinhaAcertoFlexivel({ acerto }: { acerto: AcertoFlexivelExibicao
   const detalhe = acerto.diferencaPendenteCentavos > 0
     ? `Faltariam ${formatarCentavos(acerto.diferencaPendenteCentavos)} se pagar a sugestão`
     : acerto.excedenteSugeridoCentavos > 0
-      ? `Sugestão ${formatarCentavos(acerto.excedenteSugeridoCentavos)} acima da dívida; opcional`
+      ? `Sugestão ${formatarCentavos(acerto.excedenteSugeridoCentavos)} acima da dívida; opcional, só com concordância entre vocês`
       : 'Sem diferença';
   return <View accessible accessibilityLabel={`${acerto.de} para ${acerto.para}. Sugestão ${formatarCentavos(acerto.valorRecomendadoCentavos)}. Dívida exata ${formatarCentavos(acerto.valorExatoCentavos)}. ${detalhe}.`}
     style={estilos.acertoFlexivel}>

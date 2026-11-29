@@ -4,10 +4,12 @@
  * é lido sozinho: o que você deve num não desconta do que te devem em outro.
  * Sem React, para testar no Node.
  */
-import { sugerirAcertos } from '../domain/financeiro.ts';
+import { consultarOperacoesAcerto, sugerirAcertosPendentes } from '../domain/acertos.ts';
+import type { HistoricoAcertos, HistoricosPorGrupo } from '../domain/modelos-acertos.ts';
 import type { Grupo, Participante } from '../domain/modelos.ts';
 import { somarCentavos } from '../domain/validacoes.ts';
 import { situacaoDoGrupo, type SituacaoGrupo } from './painel.ts';
+import { historicoDaGalera } from './comanda.ts';
 
 /** ID do grupo → ID do participante que é você nele. */
 export type Escolhas = Readonly<Record<string, string>>;
@@ -52,9 +54,9 @@ export type MeuAcerto = Readonly<{
   valorCentavos: number;
 }>;
 
-function meusAcertosNoGrupo(grupo: Grupo, eu: string): MeuAcerto[] {
+function meusAcertosNoGrupo(grupo: Grupo, eu: string, historico: HistoricoAcertos): MeuAcerto[] {
   const nome = (id: string) => grupo.participantes.find((p) => p.id === id)?.nome ?? '—';
-  return sugerirAcertos(grupo)
+  return sugerirAcertosPendentes(grupo, historico)
     .filter((a) => a.deParticipanteId === eu || a.paraParticipanteId === eu)
     .map((a) => {
       const recebo = a.paraParticipanteId === eu;
@@ -77,10 +79,10 @@ export type MeuPainel = Readonly<{
   semEscolha: readonly Grupo[];
 }>;
 
-export function meuPainel(grupos: readonly Grupo[], escolhas: Escolhas): MeuPainel {
+export function meuPainel(grupos: readonly Grupo[], escolhas: Escolhas, historicos?: HistoricosPorGrupo): MeuPainel {
   const acertos = grupos.flatMap((g) => {
     const eu = euNoGrupo(g, escolhas);
-    return eu ? meusAcertosNoGrupo(g, eu.id) : [];
+    return eu ? meusAcertosNoGrupo(g, eu.id, historicoDaGalera(g, historicos)) : [];
   });
   const soma = (direcao: MeuAcerto['direcao']) => acertos.filter((a) => a.direcao === direcao)
     .reduce((total, a) => somarCentavos(total, a.valorCentavos), 0);
@@ -93,6 +95,18 @@ export function meuPainel(grupos: readonly Grupo[], escolhas: Escolhas): MeuPain
   });
 }
 
+/** Mantém acesso às declarações e ao histórico mesmo depois de zerar os saldos. */
+export function meusRegistros(grupos: readonly Grupo[], escolhas: Escolhas, historicos: HistoricosPorGrupo) {
+  return grupos.flatMap((grupo) => {
+    const eu = euNoGrupo(grupo, escolhas);
+    if (!eu) return [];
+    const operacoes = consultarOperacoesAcerto(grupo, historicoDaGalera(grupo, historicos))
+      .filter((o) => o.deParticipanteId === eu.id || o.paraParticipanteId === eu.id);
+    if (operacoes.length === 0) return [];
+    return [{ grupo, total: operacoes.length, aguardando: operacoes.filter((o) => o.estado === 'declarado' || o.estado === 'proposto').length }];
+  });
+}
+
 export type SituacaoParaMim =
   | SituacaoGrupo
   | Readonly<{ tipo: 'receber' | 'pagar'; valorCentavos: number }>
@@ -100,11 +114,11 @@ export type SituacaoParaMim =
   | Readonly<{ tipo: 'voce-zerado' }>;
 
 /** O que mostrar no cartão do grupo. Sem escolha, vale a situação do grupo. */
-export function situacaoParaMim(grupo: Grupo, escolhas: Escolhas): SituacaoParaMim {
-  const geral = situacaoDoGrupo(grupo);
+export function situacaoParaMim(grupo: Grupo, escolhas: Escolhas, historico: HistoricoAcertos = historicoDaGalera(grupo)): SituacaoParaMim {
+  const geral = situacaoDoGrupo(grupo, historico);
   const eu = euNoGrupo(grupo, escolhas);
   if (!eu || geral.tipo !== 'pendente') return geral;
-  const meus = meusAcertosNoGrupo(grupo, eu.id);
+  const meus = meusAcertosNoGrupo(grupo, eu.id, historico);
   if (meus.length === 0) return { tipo: 'voce-zerado' };
   // Num mesmo grupo a pessoa só recebe ou só paga.
   const valorCentavos = meus.reduce((total, a) => somarCentavos(total, a.valorCentavos), 0);

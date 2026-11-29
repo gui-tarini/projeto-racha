@@ -7,7 +7,7 @@ import { LinhaPicotada } from '@/components/linha-picotada';
 import { cadastrarParticipante, definirAcompanhantes } from '@/domain/grupos';
 import type { Grupo, Sessao } from '@/domain/modelos';
 import { registrarEntrada, registrarSaida } from '@/domain/sessoes';
-import { contaDoRole, presentesAgora, textoParaCompartilhar, type Conta, type LinhaSaldo } from '@/features/comanda';
+import { contaDoRole, historicoDaGalera, presentesAgora, textoParaCompartilharSessao, type Conta, type LinhaSaldo } from '@/features/comanda';
 import { useGrupos } from '@/features/grupos-contexto';
 import { criarId } from '@/features/identificadores';
 import { limparNome, nomeRepetido, resumoPessoas } from '@/features/pessoas';
@@ -69,12 +69,12 @@ function leituraSaldo(linha: LinhaSaldo) {
   const valor = formatarCentavos(Math.abs(linha.saldoCentavos));
   const situacao = linha.saldoCentavos > 0 ? `tem ${valor} a receber`
     : linha.saldoCentavos < 0 ? `tem ${valor} a pagar` : 'está zerado';
-  return `${linha.nome} ${situacao}. Pagou ${formatarCentavos(linha.pagoCentavos)}, consumiu ${formatarCentavos(linha.consumoCentavos)}.`;
+  return `Saldo original das despesas desta sessão: ${linha.nome} ${situacao}. Pagou ${formatarCentavos(linha.pagoCentavos)}, consumiu ${formatarCentavos(linha.consumoCentavos)}. Pagamentos posteriores são acertados no grupo.`;
 }
 
 function Saldos({ conta }: { conta: Conta }) {
   return <Bloco gap={space.xs}>
-    <Meta>Quem pagou mais do que consumiu aparece aqui com o que tem a receber.</Meta>
+    <Meta>Saldo original das despesas desta sessão, antes dos pagamentos e ajustes do grupo. Para saber o que ainda falta pagar, veja o saldo pendente do grupo.</Meta>
     {conta.saldos.length === 0 ? <Apoio>Ninguém nesta sessão ainda.</Apoio> : conta.saldos.map((linha, i) => <View key={linha.participanteId}>
       {i > 0 ? <LinhaPicotada cor={color.border} /> : null}
       <LinhaRecibo nome={linha.nome} acompanhantes={linha.acompanhantes} titulo={linha.nome}
@@ -139,7 +139,9 @@ function NaMesa({ grupo, sessao, presentes }: { grupo: Grupo; sessao: Sessao; pr
 }
 
 function Comanda({ grupo, sessao }: { grupo: Grupo; sessao: Sessao }) {
-  const { salvando } = useGrupos();
+  const { salvando, historicos } = useGrupos();
+  const compartilhamento = useAcao();
+  const historico = historicoDaGalera(grupo, historicos);
   const [visao, setVisao] = useState<Visao>('despesas');
   const aberta = sessao.fimEm === null;
   const conta = contaDoRole(grupo, sessao.id);
@@ -161,7 +163,8 @@ function Comanda({ grupo, sessao }: { grupo: Grupo; sessao: Sessao }) {
       icone={<Icone nome="puxar" cor={color.action} tamanho={18} />}
       onPress={() => router.push({ pathname: '/encerrar', params: parametros })} />
   </> : <>
-    <Botao titulo="Mandar a conta no grupo" onPress={() => void Share.share({ message: textoParaCompartilhar(sessao.nome, conta) })} />
+    <Botao titulo="Mandar a conta no grupo" carregando={compartilhamento.executando} tituloCarregando="Abrindo…"
+      onPress={() => void compartilhamento.executar(() => Share.share({ message: textoParaCompartilharSessao(grupo, sessao.id, historico) }))} />
     <Botao titulo="Acertos do grupo" variante="secundario"
       onPress={() => router.push({ pathname: '/grupos/[grupoId]/resumo', params: { grupoId: grupo.id } })} />
   </>;
@@ -179,11 +182,15 @@ function Comanda({ grupo, sessao }: { grupo: Grupo; sessao: Sessao }) {
     </View>
 
     {erroPresenca ? <Aviso erro={`${erroPresenca} Confira a data e hora do aparelho.`} /> : null}
+    <Aviso erro={compartilhamento.erro} />
     {aberta && !erroPresenca ? <NaMesa grupo={grupo} sessao={sessao} presentes={presentes} /> : null}
 
     <Bloco>
       <Segmentado opcoes={VISOES} valor={visao} onChange={setVisao} />
-      {visao === 'despesas' ? <Despesas grupo={grupo} conta={conta} /> : <Saldos conta={conta} />}
+      {visao === 'despesas' ? <Despesas grupo={grupo} conta={conta} /> : <>
+        <Saldos conta={conta} />
+        <Link titulo="Ver saldo pendente do grupo" onPress={() => router.push({ pathname: '/grupos/[grupoId]/resumo', params: { grupoId: grupo.id } })} />
+      </>}
     </Bloco>
   </Tela>;
 }

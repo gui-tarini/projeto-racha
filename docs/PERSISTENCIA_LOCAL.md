@@ -250,7 +250,7 @@ política futura de exclusão/arquivamento precisará tratar despesas e históri
 conjuntamente. Os gatilhos protegem operações comuns e versões antigas, não são
 segurança contra quem controla o arquivo SQLite e pode remover essas proteções.
 
-### Integração para telas futuras
+### Integração com as telas
 
 `GestorGrupos.carregar()` recupera os históricos junto com os grupos. No
 `useGrupos()`, as novas funções são:
@@ -275,12 +275,17 @@ derivados, não informados pela tela. Usar `dadosEvento.tipo` não pula as autor
 do domínio. Somente o recebedor declara confirmação/recusa; somente o devedor
 cancela declaração pendente; somente o credor aceita/recusa perdão.
 
-As telas atuais continuam sem registro de pagamentos e sem usar essa projeção.
-Na próxima etapa será preciso conectar formulários, autoria local, confirmações
-manuais, histórico, estados de quitação e tratamento de erros. Os resumos pessoais,
-painéis, sugestões e compartilhamento que hoje leem saldos das despesas precisarão
-usar os pendentes de forma coerente. Na API de apresentação, pode-se passar o
-`historico` recuperado a `acertosFlexiveisDaGalera`; o otimizador também o aceita.
+Na etapa visual seguinte, agora implementada, o contexto publica `historicos`
+junto com `grupos` em um único estado React. O resumo usa esse histórico nos
+formulários, confirmações, ajustes, estados e lista de eventos. Início/Grupos e
+Acertos leem os mesmos saldos pendentes; não deduzem quitação de uma declaração.
+Otimização e arredondamento continuam apenas como sugestões.
+
+O recorte de despesas de uma sessão permanece original, com rótulo explícito e
+link para o saldo pendente do grupo. Não se distribuem pagamentos do grupo entre
+sessões sem uma regra aprovada. Compartilhar uma sessão inclui a referência
+original identificada e as pendências atuais do grupo. Não houve nova migração
+ou alteração do formato v2 nesta etapa visual.
 
 ### Limitações
 

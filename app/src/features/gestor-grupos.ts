@@ -1,7 +1,7 @@
 import type { RegistroGrupo, RepositorioGrupos } from '../data/repositorio-grupos.ts';
 import { calcularSaldosPendentes, consultarOperacoesAcerto } from '../domain/acertos.ts';
 import { criarGrupo } from '../domain/grupos.ts';
-import type { DadosEventoAcerto, HistoricoAcertos, OperacaoAcerto, SaldoPendenteParticipante } from '../domain/modelos-acertos.ts';
+import type { DadosEventoAcerto, HistoricoAcertos, HistoricosPorGrupo, OperacaoAcerto, SaldoPendenteParticipante } from '../domain/modelos-acertos.ts';
 import type { Grupo } from '../domain/modelos.ts';
 
 export type EstadoAcertos = Readonly<{
@@ -28,6 +28,10 @@ export class GestorGrupos {
 
   listar(): readonly Grupo[] {
     return Object.freeze(this.registros.map((item) => item.grupo));
+  }
+
+  listarHistoricos(): HistoricosPorGrupo {
+    return Object.freeze(Object.fromEntries(this.registros.map((item) => [item.grupo.id, item.historico])));
   }
 
   private obterRegistro(id: string): RegistroGrupo {

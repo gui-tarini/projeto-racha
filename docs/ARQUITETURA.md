@@ -17,11 +17,15 @@ O núcleo de pagamentos/ajustes (#18) mantém histórico separado do domínio de
 o otimizador (#19) consome saldos pendentes, com busca exata limitada a 16 ativos
 e heurística acima desse limite. A adaptação de sugestões aceita esse histórico
 e a estratégia, sem modificar os saldos originais das despesas. A tela mantém
-o plano atual e ainda usa histórico vazio enquanto sua interface não está conectada.
+o plano atual e oferece a comparação com sugestões de menos transferências.
 A etapa de persistência da #18 grava grupo e histórico no mesmo JSON versionado
 (SQLite v2), migra bancos v1 sem alterar despesas e disponibiliza consultas e
-eventos no gestor/contexto. A interface da #18 e a comparação visual de planos
-da #19 continuam pendentes; esta etapa não modifica telas nem navegação.
+eventos no gestor/contexto. A interface agora permite declarar, confirmar, recusar
+e cancelar pagamentos, propor/decidir perdão e consultar eventos no resumo do grupo.
+Início, Grupos e Acertos usam as mesmas pendências persistidas; o contexto publica
+grupos e históricos no mesmo snapshot. Sessões mantêm o recorte original das
+despesas, explicitamente identificado, com acesso ao saldo atual do grupo.
+Abas e rotas existentes foram preservadas. Validação física no iPhone pendente.
 Contratos: [Acerto Flexível](ACERTO_FLEXIVEL.md),
 [Pagamentos e ajustes](PAGAMENTOS_E_AJUSTES.md),
 [Otimização de transferências](OTIMIZACAO_TRANSFERENCIAS.md).
