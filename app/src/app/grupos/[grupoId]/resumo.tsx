@@ -6,6 +6,7 @@ import type { ModalidadeAcertoFlexivel } from '@/domain/acerto-flexivel';
 import type { Grupo } from '@/domain/modelos';
 import { acertosFlexiveisDaGalera, contaDaGalera, textoParaCompartilharAcertoFlexivel } from '@/features/comanda';
 import { useGrupos } from '@/features/grupos-contexto';
+import { useAcao } from '@/features/use-acao';
 import { Aviso, Botao } from '@/ui/acao';
 import { DinheiroDestaque } from '@/ui/dinheiro';
 import { Divisoria } from '@/ui/entrada';
@@ -20,13 +21,17 @@ import { space } from '@/ui/tema';
  */
 function Acertos({ grupo }: { grupo: Grupo }) {
   const [modalidade, setModalidade] = useState<ModalidadeAcertoFlexivel>('exato');
+  const compartilhamento = useAcao();
   const conta = contaDaGalera(grupo);
   const propostas = acertosFlexiveisDaGalera(grupo, modalidade);
   const rolesComGasto = new Set(conta.despesas.map((d) => d.sessaoId)).size;
   const abertos = grupo.sessoes.filter((s) => s.fimEm === null).length;
 
   return <Tela rodape={conta.despesas.length > 0 ? <Botao titulo="Mandar no grupo"
-    onPress={() => void Share.share({ message: textoParaCompartilharAcertoFlexivel(grupo.nome, conta, propostas, modalidade) })} /> : undefined}>
+    carregando={compartilhamento.executando} tituloCarregando="Abrindo…"
+    onPress={() => void compartilhamento.executar(() => Share.share({
+      message: textoParaCompartilharAcertoFlexivel(grupo.nome, conta, propostas, modalidade),
+    }))} /> : undefined}>
     <Bloco gap={space.xs}>
       <Folio>QUEM PAGA QUEM</Folio>
       <Editorial>{grupo.nome}</Editorial>
@@ -40,6 +45,7 @@ function Acertos({ grupo }: { grupo: Grupo }) {
     </Recibo>
 
     {abertos > 0 ? <Aviso mensagem={`Tem ${abertos === 1 ? 'um rolê aberto' : `${abertos} rolês abertos`}: o acerto ainda pode mudar.`} /> : null}
+    <Aviso erro={compartilhamento.erro} />
 
     {conta.despesas.length === 0 ? <Apoio>Sem gastos ainda. Quando alguém lançar, a conta aparece aqui.</Apoio> : <>
       <Bloco gap={space.xs}>
@@ -47,8 +53,10 @@ function Acertos({ grupo }: { grupo: Grupo }) {
         {conta.acertos.length > 0 ? <Bloco gap={space.xs}>
           <Meta>Como prefere ver os acertos?</Meta>
           <Botao titulo="Exato — com centavos" compacto variante={modalidade === 'exato' ? 'primario' : 'secundario'}
+            selecionado={modalidade === 'exato'} dica="Mostra os valores exatos das dívidas."
             onPress={() => setModalidade('exato')} />
           <Botao titulo="Leve — valores arredondados" compacto variante={modalidade === 'leve' ? 'primario' : 'secundario'}
+            selecionado={modalidade === 'leve'} dica="Mostra propostas opcionais, com a dívida exata e as diferenças."
             onPress={() => setModalidade('leve')} />
         </Bloco> : null}
         {conta.acertos.length === 0 ? <Apoio>Tudo certo: ninguém deve ninguém.</Apoio>
@@ -72,5 +80,5 @@ export default function AcertosScreen() {
   const { grupos, carregando, erro } = useGrupos();
   if (carregando || erro) return <EstadoDados />;
   const grupo = grupos.find((g) => g.id === grupoId);
-  return grupo ? <Acertos grupo={grupo} /> : <NaoEncontrado oque="Esta galera" />;
+  return grupo ? <Acertos key={grupo.id} grupo={grupo} /> : <NaoEncontrado oque="Esta galera" />;
 }

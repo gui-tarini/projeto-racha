@@ -61,7 +61,7 @@ export function Saldo({ linha }: { linha: LinhaSaldo }) {
 /** "Ana → Bia R$ 25,00": o acerto em uma linha de leitura imediata. */
 export function LinhaAcerto({ acerto }: { acerto: Acerto }) {
   return <View accessible accessibilityLabel={`${acerto.de} paga ${formatarCentavos(acerto.valorCentavos)} para ${acerto.para}`} style={estilos.acerto}>
-    <Text maxFontSizeMultiplier={ESCALA_MAXIMA.texto} style={estilos.acertoNomes}>
+    <Text maxFontSizeMultiplier={ESCALA_MAXIMA.texto} style={[estilos.acertoNomes, estilos.linhaValorTexto]}>
       {acerto.de} <Text style={{ color: color.action }}>→</Text> {acerto.para}
     </Text>
     <Dinheiro centavos={acerto.valorCentavos} style={estilos.valorDireita} />
@@ -90,7 +90,7 @@ export function LinhaAcertoFlexivel({ acerto }: { acerto: AcertoFlexivelExibicao
     </View>
     <View style={estilos.valorDireita}>
       <Text maxFontSizeMultiplier={ESCALA_MAXIMA.texto} style={[typography.meta, { color: color.muted }]}>Sugestão</Text>
-      <Dinheiro centavos={acerto.valorRecomendadoCentavos} />
+      <Dinheiro centavos={acerto.valorRecomendadoCentavos} style={typography.section} />
     </View>
   </View>;
 }
@@ -108,5 +108,5 @@ const estilos = StyleSheet.create({
   saldo: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: space.md, rowGap: space.xs, paddingVertical: space.sm },
   acerto: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: space.md, rowGap: space.xs, minHeight: 56 },
   acertoFlexivel: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: space.md, rowGap: space.xs, minHeight: 72, paddingVertical: space.sm },
-  acertoNomes: { ...typography.body, fontSize: 18, fontWeight: '700', color: color.ink, flexGrow: 1, flexShrink: 1, flexBasis: 160 },
+  acertoNomes: { ...typography.body, fontSize: 18, fontWeight: '700', color: color.ink, flexShrink: 1 },
 });

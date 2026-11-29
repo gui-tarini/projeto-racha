@@ -131,12 +131,15 @@ export function textoParaCompartilharAcertoFlexivel(
   if (acertos.length === 0) linhas.push('Tudo certo: ninguém deve ninguém.');
   for (const acerto of acertos) {
     linhas.push(`• ${acerto.de} → ${acerto.para}: ${formatarCentavos(acerto.valorRecomendadoCentavos)}`);
-    if (modalidade === 'leve' && acerto.diferencaPendenteCentavos > 0) {
-      linhas.push(`  Exato: ${formatarCentavos(acerto.valorExatoCentavos)}; faltariam ${formatarCentavos(acerto.diferencaPendenteCentavos)}.`);
-    } else if (modalidade === 'leve' && acerto.excedenteSugeridoCentavos > 0) {
-      linhas.push(`  Exato: ${formatarCentavos(acerto.valorExatoCentavos)}; sugestão ${formatarCentavos(acerto.excedenteSugeridoCentavos)} acima da dívida.`);
+    if (modalidade === 'leve') {
+      const detalhe = acerto.diferencaPendenteCentavos > 0
+        ? `faltariam ${formatarCentavos(acerto.diferencaPendenteCentavos)} se pagasse a sugestão.`
+        : acerto.excedenteSugeridoCentavos > 0
+          ? `excedente sugerido de ${formatarCentavos(acerto.excedenteSugeridoCentavos)} acima da dívida; opcional, somente se a pessoa concordar.`
+          : 'sem diferença.';
+      linhas.push(`  Exato: ${formatarCentavos(acerto.valorExatoCentavos)}; ${detalhe}`);
     }
   }
-  linhas.push('São apenas sugestões. Nenhum pagamento ou perdão foi registrado pelo Racha.');
+  linhas.push('São apenas sugestões. Nenhum pagamento, quitação, crédito ou perdão foi registrado pelo Racha.');
   return linhas.join('\n');
 }

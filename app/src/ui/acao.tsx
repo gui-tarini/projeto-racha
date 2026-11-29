@@ -19,15 +19,15 @@ const CORES: Record<Variante, { fundo: string; texto: string; pressionado: strin
  * o retorno é só de cor, então vale igual com movimento reduzido.
  */
 export function Botao({ titulo, onPress, variante = 'primario', desabilitado = false, carregando = false,
-  tituloCarregando = 'Salvando…', dica, style, compacto = false }: {
+  tituloCarregando = 'Salvando…', dica, style, compacto = false, selecionado }: {
   titulo: string; onPress: () => void; variante?: Variante; desabilitado?: boolean; carregando?: boolean;
-  tituloCarregando?: string; dica?: string; style?: StyleProp<ViewStyle>; compacto?: boolean;
+  tituloCarregando?: string; dica?: string; style?: StyleProp<ViewStyle>; compacto?: boolean; selecionado?: boolean;
 }) {
   const semMovimento = useReducedMotion();
   const cores = CORES[variante];
   const bloqueado = desabilitado || carregando;
   return <Pressable accessibilityRole="button" accessibilityLabel={carregando ? tituloCarregando : titulo} accessibilityHint={dica}
-    accessibilityState={{ disabled: bloqueado, busy: carregando }} disabled={bloqueado}
+    accessibilityState={{ disabled: bloqueado, busy: carregando, selected: selecionado }} disabled={bloqueado}
     onPress={() => { Keyboard.dismiss(); onPress(); }}
     style={({ pressed }) => [estilos.botao, compacto && estilos.compacto,
       { backgroundColor: pressed ? cores.pressionado : cores.fundo, borderColor: cores.borda ?? 'transparent' },

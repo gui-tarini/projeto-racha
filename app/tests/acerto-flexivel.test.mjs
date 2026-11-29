@@ -153,11 +153,16 @@ test('respeita conservação e limites em milhares de valores e perto do máximo
       assert.ok(item.valorRecomendadoCentavos > 0);
       assert.ok(item.diferencaPendenteCentavos >= 0 && item.diferencaPendenteCentavos < 50);
       assert.ok(item.excedenteSugeridoCentavos >= 0 && item.excedenteSugeridoCentavos <= 50);
+      assert.equal(Math.min(item.diferencaPendenteCentavos, item.excedenteSugeridoCentavos), 0);
       assert.equal(BigInt(item.valorRecomendadoCentavos) + BigInt(item.diferencaPendenteCentavos),
         BigInt(exato) + BigInt(item.excedenteSugeridoCentavos));
       if (modalidade === 'exato' || exato < 50) {
         assert.equal(item.valorRecomendadoCentavos, exato);
-      } else if (item.valorRecomendadoCentavos !== exato) {
+      } else if (item.valorRecomendadoCentavos === exato && exato % 100 !== 0) {
+        // Fora das dívidas pequenas, só um overflow ao subir justifica manter centavos.
+        assert.ok(exato % 100 >= 50);
+        assert.ok(BigInt(exato) - BigInt(exato) % 100n + 100n > BigInt(Number.MAX_SAFE_INTEGER));
+      } else {
         assert.equal(item.valorRecomendadoCentavos % 100, 0);
       }
     });
@@ -321,14 +326,103 @@ test('compartilhamento respeita o modo e não anuncia quitação', () => {
   const leves = acertosFlexiveisDaGalera(grupo, 'leve');
   const textoLeve = textoParaCompartilharAcertoFlexivel('Minha galera', conta, leves, 'leve');
   assert.match(textoLeve, /Sugestões de acerto/);
-  assert.match(textoLeve, /R\\$ 33,00/);
-  assert.match(textoLeve, /R\\$ 33,33/);
+  assert.match(textoLeve, /R\$ 33,00/);
+  assert.match(textoLeve, /R\$ 33,33/);
   assert.match(textoLeve, /faltariam/i);
-  assert.match(textoLeve, /Nenhum pagamento ou perdão foi registrado/);
-  assert.ok(textoLeve.includes('\\n'));
-  assert.equal(textoLeve.includes('\\\\n'), false);
+  assert.match(textoLeve, /Nenhum pagamento, quitação, crédito ou perdão foi registrado/);
+  assert.ok(textoLeve.includes('\n'));
+  assert.equal(textoLeve.includes('\\n'), false);
   const exatos = acertosFlexiveisDaGalera(grupo, 'exato');
   const textoExato = textoParaCompartilharAcertoFlexivel('Minha galera', conta, exatos, 'exato');
   assert.match(textoExato, /Acertos exatos/);
   assert.doesNotMatch(textoExato, /faltariam|acima da dívida/);
+});
+
+test('arredonda no último real seguro e mantém exato somente quando subir causaria overflow', () => {
+  for (const [exato, recomendado, pendente, excedente] of [
+    [9007199254740849, 9007199254740800, 49, 0],
+    [9007199254740850, 9007199254740900, 0, 50],
+    [9007199254740949, 9007199254740900, 49, 0],
+    [9007199254740950, 9007199254740950, 0, 0],
+    [Number.MAX_SAFE_INTEGER, Number.MAX_SAFE_INTEGER, 0, 0],
+  ]) {
+    const [resultado] = sugerirPagamentosFlexiveis([transferencia(exato)], 'leve');
+    assert.equal(resultado.valorRecomendadoCentavos, recomendado);
+    assert.equal(resultado.diferencaPendenteCentavos, pendente);
+    assert.equal(resultado.excedenteSugeridoCentavos, excedente);
+    assert.ok(Number.isSafeInteger(resultado.valorRecomendadoCentavos));
+  }
+});
+
+test('compartilha arredondamento para cima como opcional, com exato e excedente explícitos', () => {
+  for (const [exato, recomendado, excedente] of [[3350, '34,00', '0,50'], [3399, '34,00', '0,01'], [50, '1,00', '0,50']]) {
+    const grupo = registrarDespesa(criarContexto(2), dadosDespesa({ valorCentavos: exato, consumidoresIds: ['p2'] }));
+    const antes = JSON.stringify(grupo);
+    const conta = contaDaGalera(grupo);
+    const propostas = acertosFlexiveisDaGalera(grupo, 'leve');
+    const texto = textoParaCompartilharAcertoFlexivel('Minha galera', conta, propostas, 'leve');
+    const valorExato = `${Math.trunc(exato / 100)},${String(exato % 100).padStart(2, '0')}`;
+    assert.equal(texto, [
+      `Minha galera — total R$ ${valorExato}`,
+      'Sugestões de acerto (modo Leve):',
+      `• Pessoa 2 → Pessoa 1: R$ ${recomendado}`,
+      `  Exato: R$ ${valorExato}; excedente sugerido de R$ ${excedente} acima da dívida; opcional, somente se a pessoa concordar.`,
+      'São apenas sugestões. Nenhum pagamento, quitação, crédito ou perdão foi registrado pelo Racha.',
+    ].join('\n'));
+    assert.equal(propostas[0].diferencaPendenteCentavos, 0);
+    assert.equal(JSON.stringify(grupo), antes);
+  }
+});
+
+test('compartilha o valor exato e sem diferença quando o modo leve não altera a dívida', () => {
+  for (const [valorCentavos, valorFormatado] of [
+    [1, '0,01'], [49, '0,49'], [100, '1,00'], [Number.MAX_SAFE_INTEGER, '90.071.992.547.409,91'],
+  ]) {
+    const grupo = registrarDespesa(criarContexto(2), dadosDespesa({ valorCentavos, consumidoresIds: ['p2'] }));
+    const conta = contaDaGalera(grupo);
+    const propostas = acertosFlexiveisDaGalera(grupo, 'leve');
+    const texto = textoParaCompartilharAcertoFlexivel('Galera', conta, propostas, 'leve');
+    assert.ok(texto.includes(`• Pessoa 2 → Pessoa 1: R$ ${valorFormatado}`));
+    assert.ok(texto.includes(`Exato: R$ ${valorFormatado}; sem diferença.`));
+    assert.doesNotMatch(texto, /faltariam|acima da dívida/);
+  }
+});
+
+test('compartilhamento sem dívidas não inventa transferências nos modos exato e leve', () => {
+  const grupo = criarContexto();
+  const conta = contaDaGalera(grupo);
+  for (const modalidade of ['exato', 'leve']) {
+    const propostas = acertosFlexiveisDaGalera(grupo, modalidade);
+    const texto = textoParaCompartilharAcertoFlexivel('Galera', conta, propostas, modalidade);
+    assert.deepEqual(propostas, []);
+    assert.match(texto, /Tudo certo: ninguém deve ninguém/);
+    assert.doesNotMatch(texto, /•|faltariam|acima da dívida/);
+    assert.match(texto, /Nenhum pagamento, quitação, crédito ou perdão foi registrado/);
+  }
+});
+
+test('mantém pendência e excedente de transferências distintas sem compensá-los ou mudar saldos', () => {
+  let grupo = registrarDespesa(criarContexto(3), dadosDespesa({
+    valorCentavos: 3349, consumidoresIds: ['p2'],
+  }));
+  grupo = registrarDespesa(grupo, dadosDespesa({ id: 'segunda', valorCentavos: 3350, consumidoresIds: ['p3'] }));
+  const antes = JSON.stringify(grupo);
+  const resumo = calcularResumoFinanceiro(grupo);
+  const exatas = sugerirAcertos(grupo);
+  const conta = contaDaGalera(grupo);
+  const propostas = acertosFlexiveisDaGalera(grupo, 'leve');
+  assert.deepEqual(propostas, [
+    { de: 'Pessoa 2', para: 'Pessoa 1', valorExatoCentavos: 3349, valorRecomendadoCentavos: 3300,
+      diferencaPendenteCentavos: 49, excedenteSugeridoCentavos: 0 },
+    { de: 'Pessoa 3', para: 'Pessoa 1', valorExatoCentavos: 3350, valorRecomendadoCentavos: 3400,
+      diferencaPendenteCentavos: 0, excedenteSugeridoCentavos: 50 },
+  ]);
+  const texto = textoParaCompartilharAcertoFlexivel('Galera', conta, propostas, 'leve');
+  assert.ok(texto.includes('Exato: R$ 33,49; faltariam R$ 0,49 se pagasse a sugestão.'));
+  assert.ok(texto.includes('Exato: R$ 33,50; excedente sugerido de R$ 0,50 acima da dívida; opcional'));
+  assert.ok(Object.isFrozen(propostas) && propostas.every(Object.isFrozen));
+  assert.deepEqual(acertosFlexiveisDaGalera(grupo, 'exato').map((a) => a.valorRecomendadoCentavos), [3349, 3350]);
+  assert.deepEqual(sugerirAcertos(grupo), exatas);
+  assert.deepEqual(calcularResumoFinanceiro(grupo), resumo);
+  assert.equal(JSON.stringify(grupo), antes);
 });
