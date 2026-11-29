@@ -1,13 +1,15 @@
+import { useState } from 'react';
 import { useLocalSearchParams } from 'expo-router';
 import { Share } from 'react-native';
 
+import type { ModalidadeAcertoFlexivel } from '@/domain/acerto-flexivel';
 import type { Grupo } from '@/domain/modelos';
-import { contaDaGalera, textoParaCompartilhar } from '@/features/comanda';
+import { acertosFlexiveisDaGalera, contaDaGalera, textoParaCompartilharAcertoFlexivel } from '@/features/comanda';
 import { useGrupos } from '@/features/grupos-contexto';
 import { Aviso, Botao } from '@/ui/acao';
 import { DinheiroDestaque } from '@/ui/dinheiro';
 import { Divisoria } from '@/ui/entrada';
-import { LinhaAcerto, Picotado, Recibo, Saldo } from '@/ui/recibo';
+import { LinhaAcerto, LinhaAcertoFlexivel, Picotado, Recibo, Saldo } from '@/ui/recibo';
 import { Bloco, EstadoDados, NaoEncontrado, Tela } from '@/ui/tela';
 import { Apoio, Editorial, Folio, Meta, Secao } from '@/ui/texto';
 import { space } from '@/ui/tema';
@@ -17,12 +19,14 @@ import { space } from '@/ui/tema';
  * saber; os saldos explicam a conta logo abaixo. Nada é pago pelo app.
  */
 function Acertos({ grupo }: { grupo: Grupo }) {
+  const [modalidade, setModalidade] = useState<ModalidadeAcertoFlexivel>('exato');
   const conta = contaDaGalera(grupo);
+  const propostas = acertosFlexiveisDaGalera(grupo, modalidade);
   const rolesComGasto = new Set(conta.despesas.map((d) => d.sessaoId)).size;
   const abertos = grupo.sessoes.filter((s) => s.fimEm === null).length;
 
   return <Tela rodape={conta.despesas.length > 0 ? <Botao titulo="Mandar no grupo"
-    onPress={() => void Share.share({ message: textoParaCompartilhar(grupo.nome, conta) })} /> : undefined}>
+    onPress={() => void Share.share({ message: textoParaCompartilharAcertoFlexivel(grupo.nome, conta, propostas, modalidade) })} /> : undefined}>
     <Bloco gap={space.xs}>
       <Folio>QUEM PAGA QUEM</Folio>
       <Editorial>{grupo.nome}</Editorial>
@@ -40,9 +44,20 @@ function Acertos({ grupo }: { grupo: Grupo }) {
     {conta.despesas.length === 0 ? <Apoio>Sem gastos ainda. Quando alguém lançar, a conta aparece aqui.</Apoio> : <>
       <Bloco gap={space.xs}>
         <Secao>Transferências</Secao>
+        {conta.acertos.length > 0 ? <Bloco gap={space.xs}>
+          <Meta>Como prefere ver os acertos?</Meta>
+          <Botao titulo="Exato — com centavos" compacto variante={modalidade === 'exato' ? 'primario' : 'secundario'}
+            onPress={() => setModalidade('exato')} />
+          <Botao titulo="Leve — valores arredondados" compacto variante={modalidade === 'leve' ? 'primario' : 'secundario'}
+            onPress={() => setModalidade('leve')} />
+        </Bloco> : null}
         {conta.acertos.length === 0 ? <Apoio>Tudo certo: ninguém deve ninguém.</Apoio>
-          : conta.acertos.map((a, i) => <LinhaAcerto key={i} acerto={a} />)}
-        <Meta>O Racha só calcula. Marcar como pago e Pix ficam com vocês.</Meta>
+          : modalidade === 'exato'
+            ? conta.acertos.map((a, i) => <LinhaAcerto key={i} acerto={a} />)
+            : propostas.map((a, i) => <LinhaAcertoFlexivel key={i} acerto={a} />)}
+        <Meta>{modalidade === 'leve'
+          ? 'Valores arredondados são só sugestões. O valor exato continua valendo; centavos acima ou abaixo não são pagos nem perdoados automaticamente.'
+          : 'O Racha só calcula. Marcar como pago e Pix ficam com vocês.'}</Meta>
       </Bloco>
       <Bloco gap={space.xs}>
         <Secao>Saldo de cada um</Secao>
