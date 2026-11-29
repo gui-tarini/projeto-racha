@@ -5,12 +5,36 @@ commit. Horários apresentados em **America/Sao_Paulo (UTC−03:00)**.
 Este registro começa pela integração do Acerto Flexível; não representa todo o
 histórico anterior do projeto.
 
-## Não commitado — auditoria das Issues #17, #18 e #19
+## Recebimentos, escolha de usuário no Início e seletor de planos
+
+- **Registro** em 29/11/2026 às 17:28:39 (UTC−03:00).
+- **Autoria** de Codex, assistente de IA, sob solicitação do usuário.
+- **Branch** `feat/integracao-acerto-flexivel`, a partir de `c7268a4`.
+- **Autor do commit** Guilherme Tarini.
+- **Mensagem do commit** `feat: integra recebimentos e seleção global de participante`.
+
+| Classe | Mudança |
+| --- | --- |
+| `feat` | Recebimento manual pelo credor com revisão de valor e saldo, autoria própria e histórico compatível com SQLite v2. |
+| `feat` | Atalho para preencher o valor exato em “Já recebi”, inclusive no modo Leve. Incluído por Codex em 29/11/2026 às 17:33 (UTC−03:00). |
+| `fix` | “Já recebi” usa o teclado de despesas, que posiciona a vírgula automaticamente. Incluído por Codex em 29/11/2026 às 17:35 (UTC−03:00). |
+| `feat` | Seleção de participante no Início, compartilhada entre as telas do app. Incluída por Codex em 29/11/2026 às 17:47 (UTC−03:00). |
+| `fix` | Prioridade à confirmação ou recusa de uma declaração aberta. A opção de otimização aparece quando economiza transferências. |
+| `test` | Dez casos novos de interface e SQLite para os dois fluxos, queda de saldo, recuperação, duplicidade e volta ao plano atual. |
+| `docs` | Contrato do evento, evidências do reteste e roteiro no iPhone. |
+
+297 testes aprovados, zero falhas, após incluir a seleção global.
+TypeScript, lint e exportação iOS passaram. O reteste físico desta revisão
+permanece pendente. [Relatório da auditoria](docs/AUDITORIA_ACERTO_FLEXIVEL.md).
+
+## c7268a4 — auditoria das Issues #17, #18 e #19
 
 - **Registro** em 29/11/2026 às 16:46:17 (UTC−03:00).
 - **Autoria** de Codex, assistente de IA, sob solicitação do usuário.
 - **Branch** `feat/integracao-acerto-flexivel`, a partir de `6a0dcbf`.
-- **Mensagem proposta** `fix: corrige pendências identificadas na auditoria dos acertos`.
+- **Autor registrado no Git** Guilherme Tarini.
+- **Data/hora de autoria do commit** em 29/11/2026 às 17:00:22 (UTC−03:00).
+- **Mensagem** `fix: corrige pendências identificadas na auditoria dos acertos`.
 
 | Classe | Mudança |
 | --- | --- |

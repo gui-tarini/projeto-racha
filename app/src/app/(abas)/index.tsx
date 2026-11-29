@@ -1,13 +1,15 @@
 import { router } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { ComandaExpansivel } from '@/components/comanda-expansivel';
 import { SuperficieComanda } from '@/components/comanda-superficie';
+import { SeletorQuemSou } from '@/components/seletor-quem-sou';
 import type { Grupo } from '@/domain/modelos';
 import { historicoDaGalera } from '@/features/comanda';
 import { useGrupos } from '@/features/grupos-contexto';
 import { statusDoGrupo } from '@/features/painel';
 import { useQuemSou } from '@/features/quem-sou-contexto';
-import { situacaoParaMim } from '@/features/quem-sou';
+import { nomesDisponiveis, situacaoParaMim } from '@/features/quem-sou';
 import { rolesAbertos, turmasRecentes, type Role } from '@/features/roles';
 import { formatarCentavos } from '@/features/valores';
 import { Botao, Link } from '@/ui/acao';
@@ -67,13 +69,19 @@ function contexto(abertos: readonly Role[], temGrupos: boolean): string {
 
 export default function InicioScreen() {
   const { grupos, carregando, erro } = useGrupos();
+  const identidade = useQuemSou();
   if (carregando || erro) return <EstadoDados />;
 
   const abertos = rolesAbertos(grupos);
   const recentes = turmasRecentes(grupos).slice(0, GRUPOS_NO_INICIO);
+  const nomes = nomesDisponiveis(grupos);
 
   return <Tela semCabecalho>
     <Marca />
+    {!identidade.carregando && (nomes.length > 0 || identidade.nome) ? <ComandaExpansivel discreta
+      titulo={identidade.nome ? `Você é: ${identidade.nome}` : 'Quem é você?'}>
+      <SeletorQuemSou nomes={nomes} />
+    </ComandaExpansivel> : null}
     <Bloco gap={space.xs}>
       <Secao>E aí!</Secao>
       <Apoio>{contexto(abertos, grupos.length > 0)}</Apoio>

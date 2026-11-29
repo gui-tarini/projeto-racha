@@ -17,7 +17,7 @@ function EventosDoGrupo({ grupo, historico }: { grupo: Grupo; historico: Histori
     const data = formatarDataHora(evento.ocorridoEm);
     return <View key={evento.id}>
       {i > 0 ? <Divisoria /> : null}
-      <View accessible accessibilityLabel={`${evento.rotulo}. ${evento.de} para ${evento.para}: ${formatarCentavos(evento.valorCentavos)}. Declarado por ${evento.autor}, ${data}.${evento.motivo ? ` Motivo: ${evento.motivo}` : ''}`}>
+      <View accessible accessibilityLabel={`${evento.rotulo}. ${evento.de} para ${evento.para}: ${formatarCentavos(evento.valorCentavos)}. Informado por ${evento.autor}, ${data}.${evento.motivo ? ` Motivo: ${evento.motivo}` : ''}`}>
         <Bloco gap={space.xs}>
           <Corpo>{evento.rotulo}</Corpo>
           <Meta>{`${evento.de} → ${evento.para} · ${formatarCentavos(evento.valorCentavos)}`}</Meta>

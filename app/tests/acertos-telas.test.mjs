@@ -3,9 +3,10 @@ import test from 'node:test';
 
 import { criarRepositorioGrupos } from '../src/data/repositorio-grupos.ts';
 import { registrarDespesa } from '../src/domain/despesas.ts';
-import { encerrarSessao } from '../src/domain/sessoes.ts';
+import { cadastrarParticipante, criarGrupo } from '../src/domain/grupos.ts';
+import { encerrarSessao, iniciarSessao } from '../src/domain/sessoes.ts';
 import { GestorGrupos } from '../src/features/gestor-grupos.ts';
-import { escolher } from '../src/features/quem-sou.ts';
+import { escolher, escolhasDaIdentidade, gravarIdentidade, lerIdentidade } from '../src/features/quem-sou.ts';
 import { componentes } from './fixtures/componentes.mjs';
 import { criarContexto, dadosDespesa } from './fixtures/nucleo.mjs';
 import { abrirBancoNode } from './fixtures/sqlite-node.mjs';
@@ -21,7 +22,7 @@ async function cenario(t, { valor = 3333, identidade = 'p2', grupos: outros = []
   for (const outro of outros) await repo.salvar(outro, null);
   let gestor = new GestorGrupos(repo);
   await gestor.carregar();
-  let escolhas = identidade ? { teste: identidade } : {};
+  let preferencia = lerIdentidade(JSON.stringify(identidade ? { teste: identidade } : {}));
   let salvando = false;
   let falhar = false;
   const chamadas = [];
@@ -38,7 +39,10 @@ async function cenario(t, { valor = 3333, identidade = 'p2', grupos: outros = []
         try { return await gestor.registrarAcerto(id, dados); } finally { salvando = false; }
       },
     }),
-    quemSou: () => ({ escolhas, carregando: false, erro: null, marcar: (id, pessoa) => { escolhas = escolher(escolhas, id, pessoa); } }),
+    quemSou: () => ({
+      escolhas: escolhasDaIdentidade(gestor.listar(), preferencia), nome: preferencia.nome, carregando: false, erro: null,
+      selecionar: (nome) => { preferencia = lerIdentidade(gravarIdentidade(nome)); },
+    }),
   });
   const renderizar = () => ui.renderizar();
   async function apertar(rotulo) {
@@ -56,13 +60,49 @@ async function cenario(t, { valor = 3333, identidade = 'p2', grupos: outros = []
   return {
     ui, parametros, chamadas, repo, apertar, declarar,
     estado: () => gestor.consultarAcertos(parametros.grupoId),
-    identidade: (id, grupoId = 'teste') => { escolhas = escolher(escolhas, grupoId, id); renderizar(); },
+    identidade: (id, grupoId = 'teste') => {
+      preferencia = { nome: null, escolhasAntigas: escolher(escolhasDaIdentidade(gestor.listar(), preferencia), grupoId, id) };
+      renderizar();
+    },
     falhar: (valor) => { falhar = valor; },
     reiniciar: async () => { gestor = new GestorGrupos(await criarRepositorioGrupos(banco)); await gestor.carregar(); renderizar(); },
     despesa: async (dados) => { await gestor.atualizar('teste', (g) => registrarDespesa(g, dadosDespesa(dados))); renderizar(); },
     encerrar: async () => { await gestor.atualizar('teste', (g) => encerrarSessao(g, 'encontro', '2032-06-15T20:00:00Z')); renderizar(); },
   };
 }
+
+test('seleção no Início vale nas abas e nas ações de acerto de grupos com IDs locais distintos', async (t) => {
+  let outro = criarGrupo({ id: 'outro', nome: 'Outro grupo' });
+  outro = cadastrarParticipante(outro, { id: 'outra-pessoa-1', nome: 'Pessoa 1' });
+  outro = cadastrarParticipante(outro, { id: 'outra-pessoa-2', nome: 'Pessoa 2' });
+  outro = iniciarSessao(outro, { id: 'encontro', nome: 'Segundo encontro', inicioEm: '2032-06-15T18:00:00Z' });
+  outro = registrarDespesa(outro, dadosDespesa({ valorCentavos: 4200, pagadorId: 'outra-pessoa-2', consumidoresIds: ['outra-pessoa-1'] }));
+  const c = await cenario(t, { identidade: null, grupos: [outro] });
+  c.ui.abrir('app/(abas)/index.tsx');
+  const seletor = c.ui.todos().find((no) => no.props.accessibilityState?.expanded === false && c.ui.texto(no).includes('Quem é você?'));
+  assert.ok(seletor);
+  seletor.props.onPress();
+  c.ui.renderizar();
+  assert.equal(c.ui.todos().filter((no) => no.props.accessibilityRole === 'radio' && no.props.accessibilityLabel === 'Pessoa 1').length, 1);
+  await c.apertar('Pessoa 1');
+  assert.equal(c.ui.botao('Pessoa 1').props.accessibilityState.checked, true);
+  for (const aba of ['index.tsx', 'grupos/index.tsx']) {
+    c.ui.abrir(`app/(abas)/${aba}`);
+    const rotulos = c.ui.todos().map((no) => no.props.accessibilityLabel ?? '');
+    assert.ok(rotulos.some((rotulo) => /Encontro de teste,.*R\$ 33,33 a receber/.test(rotulo)));
+    assert.ok(rotulos.some((rotulo) => /Outro grupo,.*R\$ 42,00 a pagar/.test(rotulo)));
+  }
+  c.ui.abrir('app/(abas)/acertos.tsx');
+  assert.ok(c.ui.botao('Você é: Pessoa 1'));
+  assert.match(c.ui.texto(), /33,33.*te devem/);
+  assert.match(c.ui.texto(), /42,00.*você deve/);
+  c.ui.abrir(RESUMO);
+  assert.ok(c.ui.botao('Já recebi'));
+  c.parametros.grupoId = 'outro';
+  c.ui.renderizar();
+  await c.declarar('20,00');
+  assert.equal(c.chamadas[0].autorId, 'outra-pessoa-1');
+});
 
 test('fluxo nas telas reais: declarar parcial, escolher recebedor, confirmar e atualizar Início/Grupos/Acertos', async (t) => {
   const c = await cenario(t);
@@ -265,13 +305,20 @@ test('mudar grupo ou identidade descarta rascunho, reinicia modos e invalida cal
   assert.equal(c.ui.campo(), undefined);
 });
 
-test('interface compara plano atual/simplificado, alterna exato/leve e compartilha sem gravar', async (t) => {
+function grupoComReducao() {
   let grupo = criarContexto(4);
   for (const [id, valorCentavos, pagadorId, consumidor] of [
     ['a', 2033, 'p3', 'p1'], ['b', 1000, 'p3', 'p2'], ['c', 2033, 'p4', 'p2'],
   ]) grupo = registrarDespesa(grupo, dadosDespesa({ id, valorCentavos, pagadorId, consumidoresIds: [consumidor] }));
-  const c = await cenario(t, { grupo });
+  return grupo;
+}
+
+test('interface compara plano atual/simplificado, alterna exato/leve e compartilha sem gravar', async (t) => {
+  const c = await cenario(t, { grupo: grupoComReducao() });
   c.ui.abrir(RESUMO);
+  const saldos = c.estado().saldosPendentes;
+  assert.equal(c.ui.botao('Plano atual').props.accessibilityState.selected, true);
+  assert.match(c.ui.texto(), /Economia de 1 transferência/);
   await c.apertar('Menos transferências');
   assert.equal(c.ui.botao('Menos transferências').props.accessibilityState.selected, true);
   assert.match(c.ui.texto(), /De 3 para 2 transferências/);
@@ -279,11 +326,170 @@ test('interface compara plano atual/simplificado, alterna exato/leve e compartil
   assert.match(c.ui.texto(), /Faltariam/);
   assert.doesNotMatch(c.ui.texto(), /globalmente ótimo|otimalidade|heurístico/);
   await c.apertar('Mandar no grupo');
-  assert.match(c.ui.mensagens.at(-1), /Plano simplificado: 2 transferências; plano atual: 3/);
+  assert.match(c.ui.mensagens.at(-1), /Plano simplificado: 2 transferências\. Plano atual: 3/);
   assert.match(c.ui.mensagens.at(-1), /Exato: R\$ 20,33/);
   assert.equal(c.estado().historico.eventos.length, 0);
+  assert.deepEqual(c.estado().saldosPendentes, saldos);
   await c.apertar('Plano atual');
   assert.equal(c.ui.botao('Plano atual').props.accessibilityState.selected, true);
+});
+
+function temOtimizacao(ui) {
+  return ui.todos().some((no) => no.props.accessibilityRole === 'tab' && ui.texto(no) === 'Menos transferências');
+}
+
+function teclaDoValor(c, rotulo) {
+  const tecla = c.ui.todos().find((no) => no.props.accessibilityRole === 'keyboardkey' && no.props.accessibilityLabel === rotulo);
+  assert.ok(tecla, `Tecla de valor encontrada: ${rotulo}`);
+  return tecla.props;
+}
+
+function digitarRecebimento(c, digitos) {
+  for (const digito of digitos) teclaDoValor(c, digito).onPress();
+  c.ui.renderizar();
+}
+
+async function revisarRecebimento(c, digitos) {
+  await c.apertar('Já recebi');
+  assert.equal(c.ui.campo(), undefined);
+  digitarRecebimento(c, digitos);
+  await c.apertar('Revisar recebimento');
+}
+
+test('credor registra R$ 30 de R$ 50, as abas refletem R$ 20 e um segundo recebimento quita o saldo', async (t) => {
+  const c = await cenario(t, { valor: 5000, identidade: 'p1' });
+  c.ui.abrir(RESUMO);
+  assert.equal(temOtimizacao(c.ui), false);
+  assert.doesNotMatch(c.ui.texto(), /mesma quantidade/);
+  assert.throws(() => c.ui.botao('Já paguei'));
+  await revisarRecebimento(c, '3000');
+  assert.equal(c.chamadas.length, 0);
+  assert.match(c.ui.texto(), /Pessoa 1 informa que recebeu R\$ 30,00 de Pessoa 2/);
+  assert.match(c.ui.texto(), /passará de R\$ 50,00 para R\$ 20,00/);
+  await c.apertar('Registrar recebimento manual');
+  assert.equal(c.estado().saldosPendentes[0].saldoPendenteCentavos, 2000);
+  assert.match(c.ui.texto(), /Parcialmente pago/);
+  await c.reiniciar();
+  for (const tela of ['app/(abas)/index.tsx', 'app/(abas)/grupos/index.tsx', 'app/(abas)/acertos.tsx']) {
+    c.ui.abrir(tela);
+    assert.match(c.ui.texto(), /20,00/, tela);
+  }
+  c.parametros.historico = '1';
+  c.ui.abrir(RESUMO);
+  assert.match(c.ui.texto(), /Recebimento registrado pelo credor/);
+  assert.match(c.ui.texto(), /informado por Pessoa 1/);
+  await revisarRecebimento(c, '2000');
+  await c.apertar('Registrar recebimento manual');
+  assert.match(c.ui.texto(), /Quitado/);
+  assert.equal(temOtimizacao(c.ui), false);
+  assert.ok(c.estado().saldosPendentes.every((s) => s.saldoPendenteCentavos === 0));
+  assert.deepEqual(c.chamadas.map(({ tipo, autorId }) => [tipo, autorId]), [
+    ['recebimento_registrado', 'p1'], ['recebimento_registrado', 'p1'],
+  ]);
+  await c.despesa({ id: 'nova', valorCentavos: 500, consumidoresIds: ['p2'] });
+  assert.equal(c.estado().saldosPendentes[0].saldoPendenteCentavos, 500);
+});
+
+test('atalho do credor preenche o valor exato mesmo no modo Leve e exige revisão', async (t) => {
+  const c = await cenario(t, { valor: 123450, identidade: 'p1' });
+  c.ui.abrir(RESUMO);
+  await c.apertar('Leve — valores arredondados');
+  assert.match(c.ui.texto(), /1\.235,00/);
+  await c.apertar('Já recebi');
+  assert.match(c.ui.texto(), /Valor recebido R\$\s0,00/);
+  await c.apertar('Usar valor exato de R$ 1.234,50');
+  assert.match(c.ui.texto(), /Valor recebido R\$\s1\.234,50/);
+  teclaDoValor(c, 'Apagar último dígito').onPress();
+  c.ui.renderizar();
+  assert.match(c.ui.texto(), /Valor recebido R\$\s123,45/);
+  digitarRecebimento(c, '0');
+  await c.apertar('Revisar recebimento');
+  assert.match(c.ui.texto(), /recebeu R\$ 1\.234,50/);
+  assert.equal(c.chamadas.length, 0);
+  await c.apertar('Registrar recebimento manual');
+  assert.equal(c.chamadas[0].valorCentavos, 123450);
+  assert.equal(c.estado().saldosPendentes[0].saldoPendenteCentavos, 0);
+});
+
+test('credor decide a declaração de R$ 30 antes de poder registrar um recebimento separado', async (t) => {
+  const c = await cenario(t, { valor: 5000 });
+  c.ui.abrir(RESUMO);
+  await c.declarar('30,00');
+  c.identidade('p1');
+  assert.ok(c.ui.texto().indexOf('Declarações e ajustes para conferir') < c.ui.texto().indexOf('Transferências'));
+  assert.equal(c.ui.todos().filter((no) => no.props.accessibilityLabel === 'Já recebi').length, 1);
+  assert.match(c.ui.texto(), /Confira a declaração acima/);
+  await c.apertar('Já recebi');
+  assert.equal(c.ui.campo(), undefined);
+  await c.apertar('Confirmar recebimento');
+  assert.deepEqual(c.chamadas.map((dados) => dados.tipo), ['pagamento_declarado', 'pagamento_confirmado']);
+  assert.equal(c.estado().saldosPendentes[0].saldoPendenteCentavos, 2000);
+  assert.ok(c.ui.botao('Já recebi'));
+});
+
+test('recebimento direto rejeita excesso e mantém a revisão se a gravação falhar', async (t) => {
+  const c = await cenario(t, { valor: 5000, identidade: 'p1' });
+  c.ui.abrir(RESUMO);
+  await revisarRecebimento(c, '5001');
+  assert.match(c.ui.texto(), /Valor recebido R\$\s50,01/);
+  assert.match(c.ui.texto(), /supera o saldo transferível/);
+  assert.equal(c.chamadas.length, 0);
+  teclaDoValor(c, 'Apagar último dígito').onLongPress();
+  digitarRecebimento(c, '3000');
+  await c.apertar('Revisar recebimento');
+  c.falhar(true);
+  await c.apertar('Registrar recebimento manual');
+  assert.match(c.ui.texto(), /Falha de escrita simulada/);
+  assert.equal(c.estado().saldosPendentes[0].saldoPendenteCentavos, 5000);
+  assert.equal(c.estado().historico.eventos.length, 0);
+  c.falhar(false);
+  await c.apertar('Registrar recebimento manual');
+  assert.equal(c.chamadas[0].id, c.chamadas[1].id);
+  assert.equal(c.estado().saldosPendentes[0].saldoPendenteCentavos, 2000);
+});
+
+test('trocar identidade invalida a revisão do credor e libera somente a ação de devedor', async (t) => {
+  const c = await cenario(t, { identidade: 'p1' });
+  c.ui.abrir(RESUMO);
+  await revisarRecebimento(c, '2000');
+  const confirmar = c.ui.botao('Registrar recebimento manual');
+  c.identidade('p2');
+  assert.ok(c.ui.botao('Já paguei'));
+  assert.throws(() => c.ui.botao('Já recebi'));
+  confirmar.props.onPress();
+  await new Promise(setImmediate);
+  assert.equal(c.chamadas.length, 0);
+});
+
+test('pagamento que elimina a economia volta ao plano atual e mantém Leve', async (t) => {
+  const c = await cenario(t, { grupo: grupoComReducao(), identidade: 'p4' });
+  c.ui.abrir(RESUMO);
+  await c.apertar('Menos transferências');
+  await c.apertar('Leve — valores arredondados');
+  assert.equal(temOtimizacao(c.ui), true);
+  await revisarRecebimento(c, '2033');
+  await c.apertar('Registrar recebimento manual');
+  assert.equal(temOtimizacao(c.ui), false);
+  assert.equal(c.ui.botao('Leve — valores arredondados').props.accessibilityState.selected, true);
+  await c.apertar('Mandar no grupo');
+  assert.doesNotMatch(c.ui.mensagens.at(-1), /Plano simplificado/);
+  assert.equal(c.estado().historico.eventos.length, 1);
+  await c.despesa({ id: 'reabre', valorCentavos: 2033, pagadorId: 'p4', consumidoresIds: ['p1'] });
+  assert.equal(c.ui.botao('Plano atual').props.accessibilityState.selected, true);
+  assert.equal(c.estado().historico.eventos.length, 1);
+});
+
+test('nova despesa elimina a economia sem gerar acerto e o seletor volta no plano atual se houver novo ganho', async (t) => {
+  const c = await cenario(t, { grupo: grupoComReducao(), identidade: null });
+  c.ui.abrir(RESUMO);
+  await c.apertar('Menos transferências');
+  await c.despesa({ id: 'acrescimo', valorCentavos: 500, pagadorId: 'p3', consumidoresIds: ['p1'] });
+  assert.equal(temOtimizacao(c.ui), false);
+  await c.apertar('Mandar no grupo');
+  assert.doesNotMatch(c.ui.mensagens.at(-1), /Plano simplificado/);
+  await c.despesa({ id: 'compensa', valorCentavos: 500, pagadorId: 'p1', consumidoresIds: ['p3'] });
+  assert.equal(c.ui.botao('Plano atual').props.accessibilityState.selected, true);
+  assert.equal(c.estado().historico.eventos.length, 0);
 });
 
 test('nova despesa e compartilhamento de sessão distinguem gasto original de pendência atual', async (t) => {

@@ -1,6 +1,11 @@
 # Persistência local e integração mobile — Issue #10
 
 **Estado atual — 29/11/2026:** esquema v2 com histórico financeiro da Issue #18.
+
+O recebimento registrado diretamente pelo credor é um novo tipo de evento na
+lista existente do SQLite v2. Bancos v2 anteriores abrem sem migração. Após
+gravar o novo evento, é preciso uma versão do aplicativo que reconheça
+`recebimento_registrado` para ler o histórico. [Contrato de pagamentos](PAGAMENTOS_E_AJUSTES.md).
 O esquema v1 abaixo é a referência dos bancos antigos. O contrato atual e a
 migração estão na seção "Evolução v2"; as seções de entrega da Issue #10 registram
 o incremento original.

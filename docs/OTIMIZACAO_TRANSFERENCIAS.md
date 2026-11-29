@@ -227,9 +227,12 @@ sem autenticação ou prova bancária; o limite provisório de perdão é 99 cen
 e estados finais não têm reversão nesta etapa. Contratos e limitações:
 [Pagamentos e ajustes](PAGAMENTOS_E_AJUSTES.md).
 
-O plano é calculado em `useMemo` a partir do grupo, histórico, modo e estratégia;
-editar um formulário filho não dispara nova busca combinatória. O limite de 16
-ativos e a heurística de grupos maiores continuam os do núcleo original.
+A tela calcula os dois planos exatos em `useMemo` a partir dos saldos pendentes.
+Mostra o seletor somente quando a redução é estritamente positiva, com a
+quantidade economizada e o plano atual selecionado por padrão. Se pagamento ou
+despesa eliminar a vantagem, volta ao plano atual. O seletor retorna com o
+plano atual escolhido quando houver nova vantagem. Exato e Leve reaproveitam
+a mesma comparação. O limite de 16 ativos e a heurística continuam os do núcleo.
 Trocar modo ou plano e compartilhar não produzem eventos. O texto compartilhado
 usa o plano selecionado e seus residuais/excedentes. A aba Acertos mostra a
 referência atual exata e informa que há outras sugestões no resumo do grupo.

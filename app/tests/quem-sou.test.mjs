@@ -4,7 +4,7 @@ import test from 'node:test';
 import { registrarDespesa } from '../src/domain/despesas.ts';
 import { cadastrarParticipante, criarGrupo } from '../src/domain/grupos.ts';
 import { iniciarSessao } from '../src/domain/sessoes.ts';
-import { escolher, euNoGrupo, lerEscolhas, meuPainel, meusNomes, situacaoParaMim } from '../src/features/quem-sou.ts';
+import { escolher, escolhasDaIdentidade, euNoGrupo, gravarIdentidade, lerEscolhas, lerIdentidade, meuPainel, meusNomes, nomesDisponiveis, situacaoParaMim } from '../src/features/quem-sou.ts';
 
 const T0 = '2026-11-26T12:00:00.000Z';
 
@@ -52,6 +52,27 @@ test('meu painel separa o que te devem do que você deve, sem compensar grupos',
   assert.deepEqual(meuPainel(grupos, {}).acertos, []);
   // Grupo sem despesas não pede escolha.
   assert.deepEqual(meuPainel([grupo('vazio')], {}).semEscolha, []);
+});
+
+test('identidade global sobrevive à serialização e resolve somente correspondências únicas', () => {
+  const primeiro = grupo('g');
+  let segundo = criarGrupo({ id: 'h', nome: 'Outros' });
+  segundo = cadastrarParticipante(segundo, { id: 'gui-em-h', nome: '  GUI  ' });
+  const semGui = criarGrupo({ id: 'i', nome: 'Sem Gui' });
+  const comHomonimos = cadastrarParticipante(grupo('j'), { id: 'outro-gui', nome: 'gui' });
+  const grupos = [primeiro, segundo, semGui, comHomonimos];
+  const suaIdentidade = lerIdentidade(gravarIdentidade('Gui'));
+  assert.deepEqual(nomesDisponiveis(grupos), ['Gui', 'Lia', 'Teo']);
+  assert.deepEqual(escolhasDaIdentidade(grupos, suaIdentidade), { g: 'gui', h: 'gui-em-h' });
+  assert.deepEqual(escolhasDaIdentidade(grupos, lerIdentidade(gravarIdentidade(null))), {});
+});
+
+test('preferência antiga por grupo continua legível até escolher um nome para o app', () => {
+  const grupos = [grupo('g'), grupo('h')];
+  const antiga = lerIdentidade('{"g":"gui","h":"lia"}');
+  assert.equal(antiga.nome, null);
+  assert.deepEqual(escolhasDaIdentidade(grupos, antiga), { g: 'gui', h: 'lia' });
+  assert.deepEqual(escolhasDaIdentidade(grupos, lerIdentidade(gravarIdentidade('Gui'))), { g: 'gui', h: 'gui' });
 });
 
 test('situação do cartão muda com o ponto de vista', () => {

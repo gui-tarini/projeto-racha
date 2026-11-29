@@ -8,19 +8,13 @@ export type Tecla = '0' | '1' | '2' | '3' | '4' | '5' | '6' | '7' | '8' | '9' | 
 /** 11 dígitos: até R$ 999.999.999,99, bem abaixo do limite de inteiro seguro. */
 export const MAXIMO_DIGITOS = 11;
 
-function quantidadeDigitos(centavos: number): number {
-  return centavos === 0 ? 0 : String(centavos).length;
-}
-
 /** Aplica uma tecla e devolve o novo valor; tecla que estouraria o limite é ignorada. */
-export function digitarValor(centavos: number, tecla: Tecla): number {
+export function digitarValor(centavos: number, tecla: Tecla, maximoCentavos = 10 ** MAXIMO_DIGITOS - 1): number {
   if (!Number.isSafeInteger(centavos) || centavos < 0) throw new RangeError('Valor atual inválido.');
   if (tecla === 'limpar') return 0;
   if (tecla === 'apagar') return Math.floor(centavos / 10);
-  const novos = tecla.length;
-  if (centavos === 0 && /^0+$/.test(tecla)) return 0;
-  if (quantidadeDigitos(centavos) + novos > MAXIMO_DIGITOS) return centavos;
-  return centavos * 10 ** novos + Number(tecla);
+  const candidato = centavos * 10 ** tecla.length + Number(tecla);
+  return Number.isSafeInteger(candidato) && candidato <= maximoCentavos ? candidato : centavos;
 }
 
 /** Rótulo falado de cada tecla. */

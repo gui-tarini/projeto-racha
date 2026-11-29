@@ -28,6 +28,7 @@ function lerDadosEvento(valor: unknown): DadosEventoAcerto {
   };
   switch (dado.tipo) {
     case 'pagamento_declarado':
+    case 'recebimento_registrado':
     case 'ajuste_proposto': {
       if (typeof dado.valorCentavos !== 'number' || !Number.isSafeInteger(dado.valorCentavos) || dado.valorCentavos <= 0) {
         throw new RangeError('O valor deve ser um inteiro seguro positivo em centavos.');
@@ -36,9 +37,9 @@ function lerDadosEvento(valor: unknown): DadosEventoAcerto {
         deParticipanteId: texto(dado.deParticipanteId, 'Origem'),
         paraParticipanteId: texto(dado.paraParticipanteId, 'Destino'), valorCentavos: dado.valorCentavos,
       };
-      return dado.tipo === 'pagamento_declarado'
-        ? Object.freeze({ ...base, ...valores, tipo: dado.tipo })
-        : Object.freeze({ ...base, ...valores, tipo: dado.tipo, motivo: texto(dado.motivo, 'Motivo do ajuste') });
+      return dado.tipo === 'ajuste_proposto'
+        ? Object.freeze({ ...base, ...valores, tipo: dado.tipo, motivo: texto(dado.motivo, 'Motivo do ajuste') })
+        : Object.freeze({ ...base, ...valores, tipo: dado.tipo });
     }
     case 'pagamento_confirmado':
     case 'pagamento_recusado':
@@ -112,27 +113,42 @@ function validarLimite(grupo: Grupo, operacao: OperacaoAcerto, efetivas: readonl
   }
 }
 
+/** Confere a operação aberta pelo par, independentemente do valor declarado. */
+export function temDeclaracaoPendente(operacoes: Iterable<OperacaoAcerto>, de: string, para: string): boolean {
+  for (const operacao of operacoes) {
+    if (operacao.estado === 'declarado' && operacao.deParticipanteId === de && operacao.paraParticipanteId === para) return true;
+  }
+  return false;
+}
+
 /** Atualiza somente estruturas locais da reconstrução, nunca os objetos recebidos. */
 function aplicarEvento(
   grupo: Grupo, evento: EventoAcerto, operacoes: Map<string, OperacaoAcerto>, efetivas: OperacaoAcerto[],
 ): void {
   obterParticipante(grupo, evento.autorId);
-  if (evento.tipo === 'pagamento_declarado' || evento.tipo === 'ajuste_proposto') {
+  if (evento.tipo === 'pagamento_declarado' || evento.tipo === 'recebimento_registrado' || evento.tipo === 'ajuste_proposto') {
     if (operacoes.has(evento.operacaoId)) throw new Error('ID de operação duplicado.');
     obterParticipante(grupo, evento.deParticipanteId);
     obterParticipante(grupo, evento.paraParticipanteId);
     if (evento.deParticipanteId === evento.paraParticipanteId) throw new Error('Origem e destino devem ser distintos.');
-    if (evento.autorId !== evento.deParticipanteId) throw new Error('Somente o devedor pode declarar ou propor esta operação.');
+    const direto = evento.tipo === 'recebimento_registrado';
+    if (direto) {
+      if (evento.autorId !== evento.paraParticipanteId) throw new Error('Somente o credor pode registrar o recebimento.');
+      if (temDeclaracaoPendente(operacoes.values(), evento.deParticipanteId, evento.paraParticipanteId)) {
+        throw new Error('Confirme ou recuse a declaração existente antes de registrar outro recebimento deste devedor.');
+      }
+    } else if (evento.autorId !== evento.deParticipanteId) throw new Error('Somente o devedor pode declarar ou propor esta operação.');
     const base = {
       id: evento.operacaoId, grupoId: evento.grupoId, deParticipanteId: evento.deParticipanteId,
       paraParticipanteId: evento.paraParticipanteId, valorCentavos: evento.valorCentavos,
       criadaEm: evento.ocorridoEm, atualizadaEm: evento.ocorridoEm,
     };
-    const operacao: OperacaoAcerto = evento.tipo === 'pagamento_declarado'
-      ? Object.freeze({ ...base, tipo: 'pagamento', estado: 'declarado' })
-      : Object.freeze({ ...base, tipo: 'ajuste', estado: 'proposto', motivo: evento.motivo });
+    const operacao: OperacaoAcerto = evento.tipo === 'ajuste_proposto'
+      ? Object.freeze({ ...base, tipo: 'ajuste', estado: 'proposto', motivo: evento.motivo })
+      : Object.freeze({ ...base, tipo: 'pagamento', estado: direto ? 'confirmado' : 'declarado' });
     validarLimite(grupo, operacao, efetivas);
     operacoes.set(operacao.id, operacao);
+    if (direto) efetivas.push(operacao);
     return;
   }
   const anterior = operacoes.get(evento.operacaoId);

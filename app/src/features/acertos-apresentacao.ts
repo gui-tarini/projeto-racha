@@ -1,14 +1,15 @@
 import { calcularSaldosPendentes, consultarOperacoesAcerto, LIMITE_PERDAO_CENTAVOS, saldoTransferivelEntre } from '../domain/acertos.ts';
 import type { DadosEventoAcerto, HistoricoAcertos, OperacaoAcerto, SaldoPendenteParticipante } from '../domain/modelos-acertos.ts';
-import type { Grupo } from '../domain/modelos.ts';
-import { sugerirAcertosOtimizadosFlexiveis, type EstrategiaOtimizacao } from '../domain/otimizacao-transferencias.ts';
-import type { ModalidadeAcertoFlexivel } from '../domain/acerto-flexivel.ts';
+import type { Grupo, SugestaoTransferencia } from '../domain/modelos.ts';
+import { sugerirAcertosOtimizados, type EstrategiaOtimizacao } from '../domain/otimizacao-transferencias.ts';
+import { sugerirPagamentosFlexiveis, type ModalidadeAcertoFlexivel } from '../domain/acerto-flexivel.ts';
 import { contaDaGalera, type AcertoFlexivelExibicao } from './comanda.ts';
 import { formatarCentavos, reaisParaCentavos } from './valores.ts';
 
 export type EstadoFinanceiro = 'Pendente' | 'Aguardando confirmação' | 'Parcialmente pago' | 'Quitado' | 'Quitado com ajuste';
 export type TransferenciaDisponivel = AcertoFlexivelExibicao & Readonly<{ deParticipanteId: string; paraParticipanteId: string }>;
-export type TipoDecisao = Exclude<DadosEventoAcerto['tipo'], 'pagamento_declarado' | 'ajuste_proposto'>;
+export type TipoRegistroPagamento = 'pagamento_declarado' | 'recebimento_registrado';
+export type TipoDecisao = Exclude<DadosEventoAcerto['tipo'], TipoRegistroPagamento | 'ajuste_proposto'>;
 
 /** Estado do grupo (ou da pessoa), sempre sobre saldos efetivos, sem arredondamento. */
 export function estadoFinanceiro(
@@ -32,15 +33,19 @@ export function painelDeAcertos(grupo: Grupo, historico: HistoricoAcertos) {
 
 /** O plano atual continua disponível. Auto tem o limite fixo do núcleo da #19. */
 export function planoDeAcertos(grupo: Grupo, historico: HistoricoAcertos, modo: ModalidadeAcertoFlexivel, estrategia: EstrategiaOtimizacao) {
-  const { plano, sugestoes } = sugerirAcertosOtimizadosFlexiveis(grupo, historico, modo, estrategia);
+  const plano = sugerirAcertosOtimizados(grupo, historico, estrategia);
+  return Object.freeze({ plano, propostas: apresentarTransferencias(grupo, plano.transferencias, modo) });
+}
+
+export function apresentarTransferencias(grupo: Grupo, transferencias: readonly SugestaoTransferencia[], modo: ModalidadeAcertoFlexivel): readonly TransferenciaDisponivel[] {
+  const sugestoes = sugerirPagamentosFlexiveis(transferencias, modo);
   const nome = (id: string) => grupo.participantes.find((p) => p.id === id)?.nome ?? '—';
-  const propostas: readonly TransferenciaDisponivel[] = Object.freeze(sugestoes.map((s) => Object.freeze({
+  return Object.freeze(sugestoes.map((s) => Object.freeze({
     deParticipanteId: s.deParticipanteId, paraParticipanteId: s.paraParticipanteId,
     de: nome(s.deParticipanteId), para: nome(s.paraParticipanteId),
     valorExatoCentavos: s.valorExatoCentavos, valorRecomendadoCentavos: s.valorRecomendadoCentavos,
     diferencaPendenteCentavos: s.diferencaPendenteCentavos, excedenteSugeridoCentavos: s.excedenteSugeridoCentavos,
   })));
-  return Object.freeze({ plano, propostas });
 }
 
 /** Excedente opcional da proposta não vira crédito: o formulário começa no exato. */
@@ -48,8 +53,13 @@ export function valorInicialPagamento(transferencia: TransferenciaDisponivel): s
   return formatarCentavos(Math.min(transferencia.valorRecomendadoCentavos, transferencia.valorExatoCentavos)).replace(/[^\d,]/g, '');
 }
 
-export function valorDoPagamento(saldos: readonly SaldoPendenteParticipante[], transferencia: TransferenciaDisponivel, autorId: string, texto: string): number {
-  if (autorId !== transferencia.deParticipanteId) throw new Error('Escolha o devedor em “Quem é você?” antes de declarar.');
+export function valorDoPagamento(
+  saldos: readonly SaldoPendenteParticipante[], transferencia: TransferenciaDisponivel,
+  autorId: string, texto: string, tipo: TipoRegistroPagamento = 'pagamento_declarado',
+): number {
+  if (tipo === 'recebimento_registrado') {
+    if (autorId !== transferencia.paraParticipanteId) throw new Error('Escolha o credor em “Quem é você?” antes de registrar.');
+  } else if (autorId !== transferencia.deParticipanteId) throw new Error('Escolha o devedor em “Quem é você?” antes de declarar.');
   const valor = reaisParaCentavos(texto);
   if (valor <= 0) throw new Error('Informe um pagamento maior que zero.');
   const limite = saldoTransferivelEntre(saldos, transferencia.deParticipanteId, transferencia.paraParticipanteId);
@@ -80,8 +90,9 @@ export function formatarDataHora(instante: string): string {
 }
 
 export const ROTULOS_EVENTOS: Record<DadosEventoAcerto['tipo'], string> = {
-  pagamento_declarado: 'Pagamento declarado — aguardando confirmação',
-  pagamento_confirmado: 'Recebimento confirmado manualmente',
+  pagamento_declarado: 'Pagamento declarado pelo devedor, aguardando confirmação',
+  pagamento_confirmado: 'Declaração confirmada pelo credor',
+  recebimento_registrado: 'Recebimento registrado pelo credor',
   pagamento_recusado: 'Declaração de pagamento recusada',
   pagamento_cancelado: 'Declaração de pagamento cancelada',
   ajuste_proposto: 'Perdão proposto — aguardando aceite',

@@ -16,7 +16,7 @@ type ValoresOperacao = Readonly<{
 }>;
 
 export type DadosEventoAcerto = IdentificacaoEvento & (
-  | (ValoresOperacao & Readonly<{ tipo: 'pagamento_declarado' }>)
+  | (ValoresOperacao & Readonly<{ tipo: 'pagamento_declarado' | 'recebimento_registrado' }>)
   | (ValoresOperacao & Readonly<{ tipo: 'ajuste_proposto'; motivo: string }>)
   | Readonly<{
       tipo: 'pagamento_confirmado' | 'pagamento_recusado' | 'pagamento_cancelado'

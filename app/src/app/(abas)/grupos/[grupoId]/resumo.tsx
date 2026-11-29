@@ -3,13 +3,15 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { Share } from 'react-native';
 
 import type { ModalidadeAcertoFlexivel } from '@/domain/acerto-flexivel';
+import { temDeclaracaoPendente } from '@/domain/acertos';
 import type { DadosEventoAcerto } from '@/domain/modelos-acertos';
 import type { Grupo } from '@/domain/modelos';
+import { otimizarTransferencias } from '@/domain/otimizacao-transferencias';
 import { ComandaExpansivel } from '@/components/comanda-expansivel';
 import { OperacaoPendente, PropostaAjuste } from '@/components/decisao-acerto';
 import { HistoricoAcertosGrupo } from '@/components/historico-acertos';
 import { PagamentoAcerto } from '@/components/pagamento-acerto';
-import { estadoFinanceiro, painelDeAcertos, planoDeAcertos, podeProporAjuste, ROTULOS_EVENTOS } from '@/features/acertos-apresentacao';
+import { apresentarTransferencias, estadoFinanceiro, painelDeAcertos, podeProporAjuste, ROTULOS_EVENTOS } from '@/features/acertos-apresentacao';
 import { historicoDaGalera, textoParaCompartilharAcertoFlexivel } from '@/features/comanda';
 import { useGrupos } from '@/features/grupos-contexto';
 import { textoAcompanhantes } from '@/features/pessoas';
@@ -41,7 +43,13 @@ function Acertos({ grupo, abrirHistorico }: { grupo: Grupo; abrirHistorico: bool
   const compartilhamento = useAcao();
   const historico = historicoDaGalera(grupo, historicos);
   const { conta, saldos, operacoes, estado } = useMemo(() => painelDeAcertos(grupo, historico), [grupo, historico]);
-  const { plano, propostas } = useMemo(() => planoDeAcertos(grupo, historico, modalidade, estrategia), [grupo, historico, modalidade, estrategia]);
+  const plano = useMemo(() => otimizarTransferencias(grupo.id, saldos), [grupo.id, saldos]);
+  const economia = plano.transferenciasAtuais.length - plano.transferencias.length;
+  const otimizado = estrategia === 'auto' && economia > 0;
+  if (estrategia === 'auto' && !otimizado) setEstrategia('atual');
+  const transferencias = otimizado ? plano.transferencias : plano.transferenciasAtuais;
+  const propostas = useMemo(() => apresentarTransferencias(grupo, transferencias, modalidade), [grupo, transferencias, modalidade]);
+  const autorId = quemSou.carregando ? undefined : eu?.id;
   const pendentes = operacoes.filter((o) => o.estado === 'declarado' || o.estado === 'proposto');
   const escopo = useRef({ ativo: true });
   useEffect(() => {
@@ -65,7 +73,7 @@ function Acertos({ grupo, abrirHistorico }: { grupo: Grupo; abrirHistorico: bool
     carregando={compartilhamento.executando} tituloCarregando="Abrindo…"
     onPress={() => void compartilhamento.executar(() => Share.share({
       message: textoParaCompartilharAcertoFlexivel(grupo.nome, conta, propostas, modalidade)
-        + (estrategia === 'auto' ? `\nPlano simplificado: ${plano.transferencias.length} transferências; plano atual: ${plano.transferenciasAtuais.length}.` : ''),
+        + (otimizado ? `\nPlano simplificado: ${plano.transferencias.length} transferências. Plano atual: ${plano.transferenciasAtuais.length}.` : ''),
     }))} /> : undefined}>
     <Bloco gap={space.xs}>
       <Folio>QUEM PAGA QUEM</Folio>
@@ -81,7 +89,9 @@ function Acertos({ grupo, abrirHistorico }: { grupo: Grupo; abrirHistorico: bool
     </Recibo>
 
     <Bloco gap={space.xs}>
-      <Meta>{eu && !quemSou.carregando ? `Você é: ${eu.nome} neste grupo.` : 'Escolha quem você representa neste grupo para registrar ou decidir acertos.'}</Meta>
+      <Meta>{autorId ? `Você é: ${eu?.nome} neste grupo.` : quemSou.nome
+        ? `O nome ${quemSou.nome} precisa corresponder a uma única pessoa deste grupo para registrar acertos.`
+        : 'Escolha seu nome no aplicativo para registrar ou decidir acertos.'}</Meta>
       <Link titulo={eu ? 'Trocar quem é você' : 'Escolher meu nome'} onPress={() => router.push('/quem-sou')} />
       <Meta>A escolha vale só neste aparelho e não é login. Declarações e confirmações são manuais.</Meta>
       <Aviso erro={quemSou.erro} />
@@ -92,14 +102,21 @@ function Acertos({ grupo, abrirHistorico }: { grupo: Grupo; abrirHistorico: bool
     <Aviso mensagem={mensagem} />
 
     {conta.despesas.length === 0 ? <Apoio>Sem gastos ainda. Quando alguém lançar, a conta aparece aqui.</Apoio> : <>
+      {pendentes.length > 0 ? <Bloco>
+        <Secao>Declarações e ajustes para conferir</Secao>
+        <Meta>Uma declaração ou proposta sozinha não reduz o saldo. Se a conta mudar, confira os valores antes de decidir.</Meta>
+        {pendentes.map((o) => <OperacaoPendente key={o.id} grupo={grupo} operacao={o}
+          autorId={autorId} bloqueado={salvando} onRegistrar={registrar} />)}
+      </Bloco> : null}
+
       <Bloco gap={space.xs}>
         <Secao>Transferências</Secao>
         {propostas.length > 0 ? <Bloco gap={space.xs}>
-          <Segmentado opcoes={[{ valor: 'atual', rotulo: 'Plano atual' }, { valor: 'auto', rotulo: 'Menos transferências' }] as const}
-            valor={estrategia} onChange={setEstrategia} />
-          {estrategia === 'auto' ? <Meta>{plano.transferencias.length < plano.transferenciasAtuais.length
-            ? `De ${plano.transferenciasAtuais.length} para ${plano.transferencias.length} transferências, mantendo todos os centavos.`
-            : 'O plano atual já usa a mesma quantidade de transferências que esta sugestão.'}</Meta> : null}
+          {economia > 0 ? <>
+            <Segmentado opcoes={[{ valor: 'atual', rotulo: 'Plano atual' }, { valor: 'auto', rotulo: 'Menos transferências' }] as const}
+              valor={otimizado ? 'auto' : 'atual'} onChange={setEstrategia} />
+            <Meta>{`De ${plano.transferenciasAtuais.length} para ${plano.transferencias.length} transferências. Economia de ${economia} ${economia === 1 ? 'transferência' : 'transferências'}.`}</Meta>
+          </> : null}
           <Meta>Como prefere ver os acertos?</Meta>
           <Botao titulo="Exato — com centavos" compacto variante={modalidade === 'exato' ? 'primario' : 'secundario'}
             selecionado={modalidade === 'exato'} dica="Mostra os valores exatos das dívidas."
@@ -108,29 +125,27 @@ function Acertos({ grupo, abrirHistorico }: { grupo: Grupo; abrirHistorico: bool
             selecionado={modalidade === 'leve'} dica="Mostra propostas opcionais, com a dívida exata e as diferenças."
             onPress={() => setModalidade('leve')} />
         </Bloco> : null}
-        {propostas.length === 0 ? <Apoio>Nenhum saldo pendente neste grupo.</Apoio> : propostas.map((a) => <Bloco
-          key={`${grupo.id}/${eu?.id ?? 'sem-escolha'}/${a.deParticipanteId}/${a.paraParticipanteId}`} gap={space.sm}>
-          <Divisoria />
-          {modalidade === 'exato' ? <LinhaAcerto acerto={{ de: a.de, para: a.para, valorCentavos: a.valorExatoCentavos }} /> : <LinhaAcertoFlexivel acerto={a} />}
-          {eu?.id === a.deParticipanteId && !quemSou.carregando ? <>
-            {operacoes.some((o) => o.estado === 'declarado' && o.deParticipanteId === a.deParticipanteId && o.paraParticipanteId === a.paraParticipanteId)
-              ? <Meta>Já há pagamento aguardando confirmação entre vocês. Confira o histórico antes de declarar outro.</Meta> : null}
-            <PagamentoAcerto transferencia={a} saldos={saldos} autorId={eu.id} bloqueado={salvando} onRegistrar={registrar} />
-            {podeProporAjuste(saldos, operacoes, a, eu.id) ? <PropostaAjuste transferencia={a} saldos={saldos} autorId={eu.id}
-              bloqueado={salvando} onRegistrar={registrar} /> : null}
-          </> : eu?.id === a.paraParticipanteId ? <Meta>Quando o pagamento for declarado, você poderá confirmar ou recusar o recebimento abaixo.</Meta> : null}
-        </Bloco>)}
+        {propostas.length === 0 ? <Apoio>Nenhum saldo pendente neste grupo.</Apoio> : propostas.map((a) => {
+          const declaracaoPendente = temDeclaracaoPendente(pendentes, a.deParticipanteId, a.paraParticipanteId);
+          return <Bloco key={`${a.deParticipanteId}/${a.paraParticipanteId}`} gap={space.sm}>
+            <Divisoria />
+            {modalidade === 'exato' ? <LinhaAcerto acerto={{ de: a.de, para: a.para, valorCentavos: a.valorExatoCentavos }} /> : <LinhaAcertoFlexivel acerto={a} />}
+            {autorId === a.deParticipanteId ? <>
+              {declaracaoPendente ? <Meta>Já há pagamento aguardando confirmação entre vocês. Confira a declaração antes de registrar outro pagamento.</Meta> : null}
+              <PagamentoAcerto transferencia={a} saldos={saldos} autorId={autorId} bloqueado={salvando} onRegistrar={registrar} />
+              {podeProporAjuste(saldos, operacoes, a, autorId) ? <PropostaAjuste transferencia={a} saldos={saldos} autorId={autorId}
+                bloqueado={salvando} onRegistrar={registrar} /> : null}
+            </> : null}
+            {autorId === a.paraParticipanteId && declaracaoPendente
+              ? <Meta>Confira a declaração acima antes de registrar outro recebimento deste devedor.</Meta> : null}
+            {autorId === a.paraParticipanteId && !declaracaoPendente
+              ? <PagamentoAcerto transferencia={a} saldos={saldos} autorId={autorId} tipo="recebimento_registrado" bloqueado={salvando} onRegistrar={registrar} /> : null}
+          </Bloco>;
+        })}
         <Meta>{modalidade === 'leve'
           ? 'Valores arredondados são só sugestões. O valor exato continua valendo; centavos acima ou abaixo não são pagos nem perdoados automaticamente.'
           : 'São sugestões sobre os saldos pendentes. O dinheiro é transferido fora do Racha; declarar não confirma recebimento.'}</Meta>
       </Bloco>
-
-      {pendentes.length > 0 ? <Bloco>
-        <Secao>Declarações e ajustes para conferir</Secao>
-        <Meta>Uma declaração ou proposta sozinha não reduz o saldo. Se a conta mudar, confira os valores antes de decidir.</Meta>
-        {pendentes.map((o) => <OperacaoPendente key={`${o.id}/${eu?.id ?? 'sem-escolha'}`} grupo={grupo} operacao={o}
-          autorId={quemSou.carregando ? undefined : eu?.id} bloqueado={salvando} onRegistrar={registrar} />)}
-      </Bloco> : null}
 
       <HistoricoAcertosGrupo key={`${grupo.id}/${abrirHistorico}`} grupo={grupo} historico={historico} abertaInicial={abrirHistorico} />
       <Bloco gap={space.xs}>
@@ -143,7 +158,7 @@ function Acertos({ grupo, abrirHistorico }: { grupo: Grupo; abrirHistorico: bool
             resumo={<Meta>{`${lado} · ${estadoFinanceiro(saldos, operacoes, saldo.participanteId)}${original.acompanhantes > 0 ? ` · ${textoAcompanhantes(original.acompanhantes)} nas despesas` : ''}`}</Meta>}>
             <Meta>{`Nas despesas: pagou ${formatarCentavos(original.pagoCentavos)} · consumiu ${formatarCentavos(original.consumoCentavos)}.`}</Meta>
             <Meta>{`Saldo original: ${formatarCentavos(Math.abs(saldo.saldoDespesasCentavos))} ${saldo.saldoDespesasCentavos > 0 ? 'a receber' : saldo.saldoDespesasCentavos < 0 ? 'a pagar' : '(zerado)'}.`}</Meta>
-            <Meta>{`Pagamentos confirmados: enviou ${formatarCentavos(saldo.pagamentosEnviadosCentavos)} · recebeu ${formatarCentavos(saldo.pagamentosRecebidosCentavos)}.`}</Meta>
+            <Meta>{`Pagamentos efetivados no app: enviou ${formatarCentavos(saldo.pagamentosEnviadosCentavos)} · recebeu ${formatarCentavos(saldo.pagamentosRecebidosCentavos)}.`}</Meta>
             <Meta>{`Perdão aceito: recebeu ${formatarCentavos(saldo.perdaoRecebidoCentavos)} · concedeu ${formatarCentavos(saldo.perdaoConcedidoCentavos)}. Não é dinheiro recebido.`}</Meta>
           </ComandaExpansivel>;
         })}

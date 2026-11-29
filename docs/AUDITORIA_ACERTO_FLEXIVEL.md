@@ -1,6 +1,45 @@
 # Auditoria das Issues #17, #18 e #19
 
-**29/11/2026 · Recomendação: aguardar o teste no iPhone antes do merge.** A suíte final passou nas verificações de domínio, interface e persistência no Windows. A equipe ainda precisa confirmar a experiência nativa, a reabertura do banco pelo Expo no aparelho e a responsividade com histórico longo. As correções descritas aqui estão na cópia de trabalho.
+**29/11/2026 · Recomendação: validar os ajustes no iPhone antes do merge.** A suíte atual passou nas verificações de domínio, interface e persistência no Windows. A validação física desta revisão deve cobrir o fluxo novo, a reabertura do banco pelo Expo e a responsividade com histórico longo.
+
+## Reteste após os ajustes de UX
+
+Os testes manuais relatados pela equipe identificaram duas lacunas na versão auditada. O seletor aparecia sem economia e o credor dependia de uma declaração anterior. As correções abaixo estão na cópia de trabalho da `feat/integracao-acerto-flexivel`, a partir de `c7268a4`. As seções seguintes conservam as evidências da auditoria anterior.
+
+| Verificação | Resultado automatizado |
+| --- | --- |
+| Planos com redução, empate e saldo zerado | Aprovado. O seletor só aparece com ganho, mostra a economia e abre no plano atual. O cenário cruzado reduz de três para duas transferências. |
+| Perda de vantagem após pagamento ou despesa | Aprovado. Volta ao plano atual, preserva Exato/Leve e só registra a operação que motivou a mudança. |
+| Dois fluxos de pagamento | Aprovado. Em R$ 50,00, o credor registra R$ 30,00 e depois os R$ 20,00 restantes. No fluxo do devedor, a confirmação da declaração de R$ 30,00 deixa R$ 20,00. |
+| Declaração aberta e duplicidade | Aprovado. A decisão aparece antes das transferências. O banco rejeita o recebimento direto enquanto o par tiver declaração pendente. Após a decisão, operações distintas podem ter o mesmo valor. IDs repetidos e nova decisão de operação final são rejeitados. |
+| Identidade, saldo e falhas | Aprovado. A autoria deve ser a do credor para o novo evento. Excesso, zero, negativo e centavo fracionário são rejeitados. O rollback preserva o saldo e a revisão. Uma nova despesa recalcula a pendência. |
+| Compatibilidade e reabertura | Aprovado no SQLite do Node. O envelope v2 recebe o novo evento e preserva os eventos anteriores e as despesas. Fechar e reabrir o arquivo mantém saldo e autoria. |
+| Driver Expo, VoiceOver, inspeção visual e tempo no iPhone | Pendente para esta revisão. A exportação iOS gera o bundle. |
+
+Em `app/`, `npm.cmd test` passou com **292 testes, 0 falhas e 0 ignorados**, incluindo 10 casos novos. `npx.cmd tsc --noEmit` e `npm.cmd run lint` saíram com código 0. `npx.cmd expo export --platform ios --output-dir .expo/validacao-recebimento-credor` gerou bytecode Hermes com 1.739 módulos. Os testes das telas substituem as APIs nativas e usam SQLite real no Node.
+
+### Roteiro adicional no iPhone
+
+Abra **Quem é você?** no Início e escolha seu nome uma vez. Em dois grupos
+com o mesmo nome cadastrado, confira os saldos pessoais em Grupos e Acertos
+e as ações disponíveis nos resumos. Feche e reabra o aplicativo para conferir
+a seleção. O teste de interface cobre a seleção em dois grupos com IDs locais
+diferentes. A suíte final passou com 297 testes, TypeScript, lint e exportação
+iOS em `.expo/validacao-identidade-global`.
+
+1. Em um grupo de teste, lance R$ 50,00 pagos por Ana e consumidos apenas por Beto. Escolha Ana em **Quem é você?**. Em **Já recebi**, digite R$ 30,00, confira os dois nomes e o saldo de R$ 50,00 para R$ 20,00, e confirme. Verifique o valor nas abas. Feche e reabra o app, confira a autoria no histórico e registre os R$ 20,00 restantes.
+2. Repita a dívida em outro grupo. Como Beto, declare R$ 30,00. Como Ana, confira que a decisão aparece antes das sugestões e que **Já recebi** abre a confirmação da declaração. Confirme e verifique R$ 20,00 pendentes e os dois eventos no histórico.
+3. Use o caso de quatro pessoas do roteiro original. Alterne Exato/Leve e confirme a economia de uma transferência. Escolha Davi, abra **Menos transferências** e registre o recebimento integral de R$ 20,00 de Ana. O seletor deve sumir e o resumo deve mostrar as transferências restantes do plano atual.
+4. Repita a revisão e a confirmação com VoiceOver e texto ampliado. Confira o campo, o valor, a ordem de leitura e o retorno ao resumo após salvar. Em grupo com muitas despesas e eventos, observe a abertura da tela e a troca de plano.
+
+A identidade e a conferência de pagamentos continuam sendo manuais. O app protege contra reutilização do mesmo evento e bloqueia o caminho direto quando existe declaração aberta do par. Registros com IDs distintos dependem da conferência no histórico para evitar registrar de novo um recebimento real. O leitor antigo rejeita o evento novo após sua primeira gravação, embora ambos usem o esquema SQLite v2.
+
+### Arquivos dos ajustes de UX
+
+- Tela `app/src/app/(abas)/grupos/[grupoId]/resumo.tsx`, componentes `app/src/components/pagamento-acerto.tsx` e `app/src/components/historico-acertos.tsx`.
+- Contrato e projeção em `app/src/domain/modelos-acertos.ts`, `app/src/domain/acertos.ts` e `app/src/features/acertos-apresentacao.ts`.
+- Testes em `app/tests/acertos-telas.test.mjs` e `app/tests/persistencia-acertos.test.mjs`.
+- Documentação em `CHANGELOG.md`, `docs/ACERTO_FLEXIVEL.md`, `docs/ARQUITETURA.md`, `docs/AUDITORIA_ACERTO_FLEXIVEL.md`, `docs/OTIMIZACAO_TRANSFERENCIAS.md`, `docs/PAGAMENTOS_E_AJUSTES.md` e `docs/PERSISTENCIA_LOCAL.md`.
 
 ## Referências e comparação com a main
 

@@ -288,7 +288,9 @@ de sessões e a identificação local foram preservados.
 ### Onde ficam as ações
 
 O resumo existente em `(abas)/grupos/[grupoId]/resumo` concentra as ações. O
-cabeçalho indica quem você representa e abre o seletor “Quem é você?” já existente.
+cabeçalho indica quem você representa e dá acesso à mesma seleção “Quem é
+você?” da tela Início. O nome selecionado vale em cada grupo em que corresponde
+a uma única pessoa cadastrada.
 Sem escolha, os valores e o histórico continuam consultáveis, mas ações com
 autoria não são oferecidas. A escolha local não autentica ninguém.
 
@@ -296,9 +298,11 @@ autoria não são oferecidas. A escolha local não autentica ninguém.
   saldo original nas despesas, saldo pendente no grupo e limite transferível.
   “Revisar pagamento” não grava; “Confirmar declaração” grava como aguardando
   confirmação. Não exige documento ou comprovante.
-- **Já recebi:** nas declarações pendentes, somente o recebedor escolhido pode
-  confirmar manualmente ou recusar. Ambas as ações têm uma revisão antes da
-  decisão final. O devedor pode cancelar a declaração enquanto pendente.
+- **Já recebi:** o credor pode informar o valor diretamente na transferência.
+  A revisão mostra os envolvidos e o saldo antes e depois. O saldo muda após
+  salvar com sucesso. Se houver uma declaração pendente entre os dois, ela
+  aparece acima das transferências para o credor confirmar ou recusar. O devedor
+  pode cancelar sua declaração enquanto estiver pendente.
 - **Pequena diferença:** o devedor pode propor perdão do residual elegível de
   até 99 centavos. A revisão mostra o valor original e os pagamentos enviados
   confirmados. Somente o credor aceita ou recusa; aceite aparece como perdão,
@@ -323,11 +327,11 @@ exato: não cria pagamento acima da dívida nem crédito por arredondamento.
 É possível editar até o saldo transferível validado pelo domínio, inclusive para
 pagamento parcial. As rotas de sugestões não são dívidas bilaterais permanentes.
 
-“Plano atual” é a referência e o padrão. “Menos transferências” consulta o
-otimizador existente e informa, por exemplo, “De 3 para 2 transferências”. Se não
-houver redução, informa a mesma quantidade; não promete ótimo global. Os dois
-planos aceitam Exato/Leve e usam o histórico efetivo. O compartilhamento respeita
-a escolha, chama o total original de **gasto total** e explicita as diferenças.
+“Plano atual” é a referência e o padrão. Quando o otimizador produz menos
+transferências, o seletor mostra a opção e quantas serão economizadas. Se a
+vantagem desaparecer após uma atualização, a tela volta ao plano atual e
+recolhe o seletor. Exato e Leve usam o mesmo plano exato como base. O
+compartilhamento respeita a escolha e explicita diferenças de arredondamento.
 
 Estados do grupo e de cada pessoa são derivados dos saldos e operações:
 

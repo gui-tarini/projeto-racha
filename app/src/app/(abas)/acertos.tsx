@@ -23,7 +23,7 @@ function abrirSeletor() {
 /** "Você é: Gui" com lápis: abre o seletor. */
 function ChipVoce({ nomes }: { nomes: string | null }) {
   const texto = nomes ? `Você é: ${nomes}` : 'Quem é você?';
-  return <Pressable accessibilityRole="button" accessibilityLabel={texto} accessibilityHint="Escolhe seu nome em cada grupo"
+  return <Pressable accessibilityRole="button" accessibilityLabel={texto} accessibilityHint="Abre a seleção do seu nome no aplicativo"
     onPress={abrirSeletor} style={({ pressed }) => [estilos.chip, pressed && { opacity: 0.7 }]}>
     {nomes ? <AvatarMini nome={nomes} /> : null}
     <Text maxFontSizeMultiplier={ESCALA_MAXIMA.texto} style={[typography.label, estilos.chipTexto]}>{texto}</Text>
@@ -37,7 +37,7 @@ function Resumo({ painel }: { painel: MeuPainel }) {
   return <View accessible style={estilos.resumo}>
     {devem > 0 ? <Editorial linha>{`${valorInteiro(devem)} te devem.`}</Editorial> : null}
     {devo > 0 ? <Editorial linha>{`${valorInteiro(devo)} você deve.`}</Editorial> : null}
-    <Meta>{devem > 0 && devo > 0 ? 'Cada grupo acerta o seu: um não desconta do outro.' : 'Somando os grupos em que você disse quem é.'}</Meta>
+    <Meta>{devem > 0 && devo > 0 ? 'Cada grupo acerta o seu: um não desconta do outro.' : 'Somando os grupos em que seu nome está associado.'}</Meta>
   </View>;
 }
 
@@ -64,7 +64,7 @@ export default function AcertosScreen() {
   const painel = meuPainel(grupos, quemSou.escolhas, historicos);
   const registros = meusRegistros(grupos, quemSou.escolhas, historicos);
   const temDecisaoPendente = registros.some((r) => r.aguardando > 0);
-  const nomes = meusNomes(grupos, quemSou.escolhas);
+  const nomes = quemSou.nome ?? meusNomes(grupos, quemSou.escolhas);
   const temDespesas = grupos.some((g) => g.despesas.length > 0);
 
   return <Tela semCabecalho>
@@ -79,7 +79,7 @@ export default function AcertosScreen() {
     {!temDespesas ? <Apoio>Quando houver despesas, os acertos aparecem aqui.</Apoio> : null}
 
     {temDespesas && painel.gruposComEscolha === 0 ? <Bloco>
-      <Apoio>Diga quem é você para ver o que te devem e o que você deve.</Apoio>
+      <Apoio>{quemSou.nome ? 'Seu nome ainda não está associado aos grupos com gastos.' : 'Escolha seu nome para ver o que te devem e o que você deve.'}</Apoio>
       <Botao titulo="Escolher meu nome" onPress={abrirSeletor} />
     </Bloco> : null}
 
@@ -102,9 +102,9 @@ export default function AcertosScreen() {
 
     {painel.semEscolha.length > 0 && painel.gruposComEscolha > 0 ? <Bloco gap={space.xs}>
       <Folio style={{ color: color.muted }}>FORA DA SOMA</Folio>
-      {painel.semEscolha.map((g) => <LinhaLista key={g.id} rotulo={`Diga quem é você em ${g.nome}`} onPress={abrirSeletor}>
+      {painel.semEscolha.map((g) => <LinhaLista key={g.id} rotulo={`${g.nome}, sem vínculo com a seleção atual`} dica="Abre a seleção do seu nome" onPress={abrirSeletor}>
         <Corpo style={estilos.frase}>{g.nome}</Corpo>
-        <Meta>diga quem é você neste grupo</Meta>
+        <Meta>Sem vínculo com a seleção atual</Meta>
       </LinhaLista>)}
     </Bloco> : null}
 

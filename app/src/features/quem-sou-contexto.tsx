@@ -1,23 +1,27 @@
-import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 
 import { gravarPreferencia, lerPreferencia } from '@/data/preferencias';
 
-import { escolher, lerEscolhas, type Escolhas } from './quem-sou';
+import { useGrupos } from './grupos-contexto';
+import { escolhasDaIdentidade, gravarIdentidade, lerIdentidade, type Escolhas, type PreferenciaIdentidade } from './quem-sou';
 
 const CHAVE = 'quem-sou';
 
 type Contexto = {
   escolhas: Escolhas;
+  nome: string | null;
   carregando: boolean;
   erro: string | null;
-  marcar: (grupoId: string, participanteId: string | null) => void;
+  selecionar: (nome: string | null) => void;
 };
 const ContextoQuemSou = createContext<Contexto | null>(null);
 
 export function QuemSouProvider({ children }: { children: ReactNode }) {
-  const atual = useRef<Escolhas>({});
+  const { grupos } = useGrupos();
   const fila = useRef<Promise<unknown>>(Promise.resolve());
-  const [escolhas, setEscolhas] = useState<Escolhas>({});
+  const ultimaAlteracao = useRef(0);
+  const [preferencia, setPreferencia] = useState<PreferenciaIdentidade>({ nome: null, escolhasAntigas: {} });
+  const escolhas = useMemo(() => escolhasDaIdentidade(grupos, preferencia), [grupos, preferencia]);
   const [carregando, setCarregando] = useState(true);
   const [erro, setErro] = useState<string | null>(null);
 
@@ -26,26 +30,27 @@ export function QuemSouProvider({ children }: { children: ReactNode }) {
     lerPreferencia(CHAVE)
       .then((texto) => {
         if (!ativo) return;
-        atual.current = lerEscolhas(texto);
-        setEscolhas(atual.current);
+        setPreferencia(lerIdentidade(texto));
       })
       .catch(() => { if (ativo) setErro('Não foi possível ler quem é você neste aparelho.'); })
       .finally(() => { if (ativo) setCarregando(false); });
     return () => { ativo = false; };
   }, []);
 
-  function marcar(grupoId: string, participanteId: string | null) {
-    const proximas = escolher(atual.current, grupoId, participanteId);
-    atual.current = proximas;
-    setEscolhas(proximas);
+  function selecionar(nome: string | null) {
+    if (carregando) return;
+    const revisao = ++ultimaAlteracao.current;
+    setPreferencia({ nome, escolhasAntigas: {} });
     setErro(null);
     // Em fila: a última escolha é sempre a última gravada.
     fila.current = fila.current
-      .then(() => gravarPreferencia(CHAVE, JSON.stringify(proximas)))
-      .catch(() => setErro('A escolha vale agora, mas não foi salva no aparelho.'));
+      .then(() => gravarPreferencia(CHAVE, gravarIdentidade(nome)))
+      .catch(() => {
+        if (revisao === ultimaAlteracao.current) setErro('A escolha vale agora, mas não foi salva no aparelho.');
+      });
   }
 
-  return <ContextoQuemSou.Provider value={{ escolhas, carregando, erro, marcar }}>{children}</ContextoQuemSou.Provider>;
+  return <ContextoQuemSou.Provider value={{ escolhas, nome: preferencia.nome, carregando, erro, selecionar }}>{children}</ContextoQuemSou.Provider>;
 }
 
 export function useQuemSou(): Contexto {

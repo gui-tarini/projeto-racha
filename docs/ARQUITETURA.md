@@ -17,11 +17,12 @@ O núcleo de pagamentos/ajustes (#18) mantém histórico separado do domínio de
 o otimizador (#19) consome saldos pendentes, com busca exata limitada a 16 ativos
 e heurística acima desse limite. A adaptação de sugestões aceita esse histórico
 e a estratégia, sem modificar os saldos originais das despesas. A tela mantém
-o plano atual e oferece a comparação com sugestões de menos transferências.
+o plano atual como padrão e oferece a opção de otimização quando há redução.
 A etapa de persistência da #18 grava grupo e histórico no mesmo JSON versionado
 (SQLite v2), migra bancos v1 sem alterar despesas e disponibiliza consultas e
-eventos no gestor/contexto. A interface agora permite declarar, confirmar, recusar
-e cancelar pagamentos, propor/decidir perdão e consultar eventos no resumo do grupo.
+eventos no gestor/contexto. No resumo, devedores declaram pagamentos, credores
+decidem declarações ou registram diretamente o recebimento. O mesmo histórico
+guarda recusas, cancelamentos e decisões de perdão.
 Início, Grupos e Acertos usam as mesmas pendências persistidas; o contexto publica
 grupos e históricos no mesmo snapshot. Sessões mantêm o recorte original das
 despesas, explicitamente identificado, com acesso ao saldo atual do grupo.
@@ -110,7 +111,7 @@ Referência: [handoff](referencia-visual-redesenho/DESIGN_HANDOFF.md). Três aba
 (abas)/grupos/[grupoId]/resumo                  # quem paga quem do grupo + compartilhar
 (abas)/grupos/[grupoId]/sessoes/[sessaoId]      # sessão: total, mesa, Despesas/Saldos
 (abas)/acertos                                  # só o que envolve você, sem compensar entre grupos
-quem-sou                       (folha/modal)    # seu nome em cada grupo
+quem-sou                       (folha/modal)    # atalho para a mesma seleção de nome do Início
 novo-role                      (folha/modal)    # começar sessão (e grupo novo)
 despesa                        (folha/modal)    # nova despesa com teclado próprio
 encerrar                       (tela cheia)     # rasgar o canhoto para encerrar
@@ -140,12 +141,14 @@ Decisões deste incremento:
    handoff para a vibração do corte.
 3. A presença ("Na mesa"), que o mockup não mostrava, ficou numa comanda
    expansível na tela da sessão.
-4. **"Quem é você"** (aprovado pela equipe): preferência do aparelho, uma pessoa
-   por grupo (`grupoId → participanteId`), em `expo-sqlite/kv-store`
-   (`data/preferencias.ts`), fora de `racha.db`. Não é login. Sem escolha, o
-   grupo mostra "a acertar" e fica fora das somas pessoais; nada é adivinhado.
-   Acertos mostra "te devem" e "você deve" **separados**, sem saldo líquido,
-   porque isso compensaria grupos sem autorização (diferente do mockup).
+4. **“Quem é você?”** é uma preferência do aparelho escolhida no Início e
+   compartilhada por todas as telas. O contexto associa o nome aos IDs locais
+   dos grupos em que existe uma única correspondência, ignorando caixa e
+   espaços extras. Grupos sem vínculo mostram o total a acertar e ficam fora
+   das somas pessoais. A preferência fica em `expo-sqlite/kv-store`, fora de
+   `racha.db`. Seleções antigas por grupo são lidas até a primeira escolha
+   global. A identificação é manual. Acertos mantém “te devem” e “você deve”
+   separados para preservar os saldos de cada grupo.
 5. Saldos em tinta neutra: o texto e o sinal dizem o lado, não a cor.
 
 ## 4. Modelo conceitual mínimo (a validar ao implementar)

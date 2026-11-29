@@ -19,11 +19,16 @@ os indicadores e compartilhamentos.
 A confirmação permanece exclusivamente manual. Selecionar participante local não
 autentica o operador. O perdão continua limitado provisoriamente ao residual
 integral de 1 a 99 centavos, com aceite do credor; não há reversão de estados finais.
-A interface oferece “Já paguei” para o devedor identificado, com valor editável,
-revisão e confirmação da declaração. O credor identificado pode selecionar “Já
-recebi” e confirmar manualmente, ou recusar. O devedor pode cancelar uma declaração
-pendente. Todas as decisões passam por revisão explícita e pela gravação validada.
-Falhas preservam a revisão e os IDs para tentar novamente, sem anunciar sucesso.
+A interface oferece “Já paguei” para o devedor identificado, com valor editável e
+revisão da declaração. O credor pode confirmar ou recusar a declaração existente.
+O devedor pode cancelá-la enquanto estiver pendente. Na transferência sem
+declaração pendente entre o par, o credor pode usar “Já recebi” e digitar no
+teclado do app, que coloca a vírgula automaticamente. Para R$ 30,00, digite
+3000. O atalho “Usar valor exato” preenche os centavos da transferência,
+inclusive no modo Leve. Depois, pode ajustar o valor e conferir
+a origem, o destino e o saldo antes e depois. Confirmar grava um
+recebimento manual que reduz o saldo imediatamente. Falhas preservam a revisão
+e os IDs para uma nova tentativa.
 
 Diferenças elegíveis permitem proposta de perdão e decisão exclusiva do credor.
 Histórico financeiro mostra cada evento, valor, envolvidos, autoria declarada,
@@ -64,6 +69,7 @@ trocar valor ou participantes. IDs e instantes são fornecidos pelo chamador.
 | --- | --- | --- | --- |
 | `pagamento_declarado` | `declarado` | Devedor/origem | Nenhum |
 | `pagamento_confirmado` | `confirmado` | Credor/destino | Reduz dívida e crédito pelo valor confirmado |
+| `recebimento_registrado` | `confirmado` | Credor/destino | Cria operação final e reduz dívida e crédito pelo valor informado |
 | `pagamento_recusado` | `recusado` | Credor/destino | Nenhum |
 | `pagamento_cancelado` | `cancelado` | Devedor/origem | Nenhum |
 | `ajuste_proposto` | `proposto` | Devedor/origem | Nenhum |
@@ -75,6 +81,14 @@ não podem ser confirmados/aceitos novamente, cancelados ou revertidos. Uma futu
 reversão exigirá evento compensatório e política própria; não apagará o passado.
 A projeção de operações permite consultar os estados atuais; os eventos preservam
 todas as declarações e decisões, incluindo recusas e cancelamentos.
+
+`recebimento_registrado` usa os campos dos eventos de criação. Origem e destino
+identificam o devedor e o credor, e o autor deve ser o mesmo participante do destino.
+O evento cria uma operação final em uma única gravação. O histórico diferencia
+recebimento informado pelo credor de declaração do devedor seguida de confirmação.
+O envelope SQLite v2 inclui o novo tipo na mesma lista de eventos e os históricos
+anteriores são reconstruídos com as mesmas regras. Uma versão anterior do app
+rejeita a leitura de um grupo que já contém o tipo novo.
 
 **Autoria local não é autenticação.** O núcleo compara o autor informado com o
 participante autorizado pela regra, mas qualquer operador do aparelho pode
@@ -92,6 +106,11 @@ bancária ou verificação de identidade. O aplicativo não movimenta dinheiro.
   O limite é conferido na declaração **e novamente na confirmação**. Declarações
   não reservam saldo; duas declarações podem concorrer e uma delas ficar sem
   saldo para confirmação depois da outra.
+- Enquanto existir declaração de pagamento aberta do mesmo devedor para o mesmo
+  credor, a interface apresenta primeiro a decisão, e o domínio bloqueia
+  um recebimento direto entre os dois. O bloqueio independe do valor. Depois de
+  decidir todas as declarações desse par, um recebimento distinto de mesmo
+  valor pode ser informado se houver saldo transferível. A conferência é manual.
 - **Decisão provisória para revisão de produto:** perdão somente do residual
   transferível completo, entre 1 e 99 centavos. Não permite fragmentar uma dívida
   grande em pequenos perdões. O limite é conferido na proposta e no aceite.

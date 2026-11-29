@@ -28,6 +28,11 @@ function decisao(tipo = 'pagamento_confirmado', dados = {}) {
   return { id: 'decisao', operacaoId: 'pagamento', tipo, autorId: 'p1', ocorridoEm: '2032-06-15T20:10:00Z', ...dados };
 }
 
+function recebimento(valorCentavos = 3000, dados = {}) {
+  return declaracao(valorCentavos, { tipo: 'recebimento_registrado', id: 'recebido', operacaoId: 'direto',
+    autorId: 'p1', ocorridoEm: '2032-06-15T21:00:00Z', ...dados });
+}
+
 const registrar = (repo, registro, dados) => repo.registrarAcerto(registro.grupo.id, dados, registro.versao);
 const pendentes = (registro) => calcularSaldosPendentes(registro.grupo, registro.historico).map((s) => s.saldoPendenteCentavos);
 const operacoes = (registro) => consultarOperacoesAcerto(registro.grupo, registro.historico);
@@ -359,6 +364,85 @@ test('fechar e reabrir o arquivo recupera grupo, eventos e estados sem reaplicar
     unlinkSync(caminho);
     rmdirSync(pasta);
   }
+});
+
+test('recebimento direto respeita autoria, centavos, IDs e estado final no SQLite', async (t) => {
+  let { repo, registro } = await preparar(t, divida(5000, 3));
+  for (const [dados, erro] of [
+    [recebimento(3000, { autorId: 'p2' }), /Somente o credor/],
+    [recebimento(3000, { autorId: 'p3' }), /Somente o credor/],
+    [recebimento(0), /inteiro seguro positivo/],
+    [recebimento(-1), /inteiro seguro positivo/],
+    [recebimento(1.5), /inteiro seguro positivo/],
+    [recebimento(5001), /supera o saldo transferível/],
+  ]) await assert.rejects(registrar(repo, registro, dados), erro);
+  assert.deepEqual((await repo.listar())[0], registro);
+  registro = await registrar(repo, registro, recebimento());
+  assert.deepEqual(pendentes(registro), [2000, -2000, 0]);
+  await assert.rejects(registrar(repo, registro, recebimento()), /evento duplicado/);
+  await assert.rejects(registrar(repo, registro, recebimento(1000, { id: 'novo' })), /operação duplicado/);
+  await assert.rejects(registrar(repo, registro, decisao('pagamento_confirmado', {
+    operacaoId: 'direto', ocorridoEm: '2032-06-15T21:10:00Z',
+  })), /decisão final/);
+  assert.deepEqual((await repo.listar())[0], registro);
+});
+
+test('declaração pendente bloqueia recebimento do mesmo par por qualquer valor e valores iguais continuam possíveis depois de decidir', async (t) => {
+  let { repo, registro } = await preparar(t, divida(9000));
+  registro = await registrar(repo, registro, declaracao(3000));
+  for (const valor of [3000, 2999]) {
+    await assert.rejects(registrar(repo, registro, recebimento(valor)), /Confirme ou recuse a declaração/);
+  }
+  assert.deepEqual((await repo.listar())[0], registro);
+  registro = await registrar(repo, registro, decisao());
+  registro = await registrar(repo, registro, recebimento());
+  assert.deepEqual(pendentes(registro), [3000, -3000]);
+  assert.deepEqual(operacoes(registro).map((operacao) => operacao.estado), ['confirmado', 'confirmado']);
+});
+
+test('recebimento direto em banco v2 antigo preserva eventos e continua efetivo depois de reabrir o arquivo', async () => {
+  const pasta = mkdtempSync(join(tmpdir(), 'racha-recebimentos-'));
+  const caminho = join(pasta, 'teste.db');
+  let banco = abrirBancoNode(caminho);
+  try {
+    let repo = await criarRepositorioGrupos(banco);
+    let registro = await repo.salvar(divida(5000), null);
+    registro = await registrar(repo, registro, declaracao(1000));
+    registro = await registrar(repo, registro, decisao());
+    const eventosAntigos = registro.historico.eventos;
+    const despesas = registro.grupo.despesas;
+    banco.nativo.close();
+    banco = abrirBancoNode(caminho);
+    repo = await criarRepositorioGrupos(banco);
+    [registro] = await repo.listar();
+    assert.deepEqual(registro.historico.eventos, eventosAntigos);
+    registro = await registrar(repo, registro, recebimento());
+    banco.nativo.close();
+    banco = abrirBancoNode(caminho);
+    const [recuperado] = await (await criarRepositorioGrupos(banco)).listar();
+    assert.equal((await banco.getAllAsync('PRAGMA user_version'))[0].user_version, 2);
+    assert.deepEqual(recuperado, registro);
+    assert.deepEqual(recuperado.grupo.despesas, despesas);
+    assert.deepEqual(recuperado.historico.eventos.slice(0, 2), eventosAntigos);
+    assert.equal(recuperado.historico.eventos[2].autorId, 'p1');
+    assert.deepEqual(pendentes(recuperado), [1000, -1000]);
+  } finally {
+    banco.nativo.close();
+    unlinkSync(caminho);
+    rmdirSync(pasta);
+  }
+});
+
+test('rollback de recebimento direto mantém saldo e revisão anteriores', async (t) => {
+  const { banco, repo, registro } = await preparar(t, divida(5000));
+  const executar = banco.runAsync;
+  banco.runAsync = async (...args) => { await executar(...args); throw new Error('Falha após UPDATE'); };
+  await assert.rejects(registrar(repo, registro, recebimento()), /Falha após UPDATE/);
+  const [recuperado] = await repo.listar();
+  assert.deepEqual(recuperado, registro);
+  assert.deepEqual(pendentes(recuperado), [5000, -5000]);
+  banco.runAsync = executar;
+  assert.deepEqual(pendentes(await registrar(repo, registro, recebimento())), [2000, -2000]);
 });
 
 test('duas conexões SQLite rejeitam revisão antiga e recuperam a atualização após recarregar', async () => {
