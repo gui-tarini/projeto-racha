@@ -115,6 +115,10 @@ o contrato `SugestaoTransferencia` e pode ser passado ao motor do Acerto Flexív
 Uma recomendação acima do devido continua sendo apenas proposta: o registro de
 pagamento rejeita valores superiores ao saldo transferível.
 
+A Issue #19 acrescenta um [otimizador isolado de sugestões](OTIMIZACAO_TRANSFERENCIAS.md)
+que consome estes saldos pendentes. `sugerirAcertosPendentes` permanece inalterado
+como alternativa e referência; otimização e arredondamento não criam eventos.
+
 ## Revisão necessária antes de persistência e interface
 
 1. Aprovar limite de 99 centavos, perdão integral do residual e quem pode propô-lo.

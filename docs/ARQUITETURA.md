@@ -17,6 +17,12 @@ parcelas, saldos originais, SQLite e telas permanecem inalterados nesta etapa.
 Modelo, estados e decisões para revisão antes da integração:
 [Pagamentos e ajustes](PAGAMENTOS_E_AJUSTES.md).
 
+**Issue #19, núcleo de sugestões:** otimização exata limitada a 16 saldos ativos,
+heurística determinística para grupos maiores e alternativa atual preservada.
+Consome os saldos pendentes da Issue #18; arredondamento da Issue #17 é posterior
+ao plano exato. Contratos, prova, limites e benchmark:
+[Otimização de transferências](OTIMIZACAO_TRANSFERENCIAS.md).
+
 ## 1. Contexto e decisões
 
 O Racha é um aplicativo mobile para divisão de despesas de grupos, viagens, moradias e sessões temporais, com cálculo de saldos e propostas de acerto.
