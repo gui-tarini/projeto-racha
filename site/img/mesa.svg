@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 520" width="640" height="520">
+  <defs>
+    <clipPath id="quadro"><rect width="640" height="520" rx="24"/></clipPath>
+  </defs>
+  <g clip-path="url(#quadro)">
+    <rect width="640" height="520" fill="#3022D8"/>
+    <!-- mesa -->
+    <ellipse cx="326" cy="272" rx="262" ry="214" fill="#18153C"/>
+    <ellipse cx="320" cy="260" rx="262" ry="214" fill="#FFD7C2" stroke="#18153C" stroke-width="5"/>
+    <g stroke="#18153C" stroke-width="2" opacity=".18" fill="none">
+      <path d="M92 190q220-34 456 4M72 288q260 30 496-6M126 380q190 28 388 2"/>
+    </g>
+
+    <!-- braços e mãos de quatro pessoas -->
+    <g stroke="#18153C" stroke-width="5" stroke-linejoin="round" stroke-linecap="round">
+      <path d="M-10 96l112 62 36-42L28 40z" fill="#E7FA70"/>
+      <path d="M102 158q22 28 52 16 18-8 8-24 20-2 12-20-8-12-36-14z" fill="#C98F6B"/>
+      <path d="M652 108l-112 58-34-44L620 46z" fill="#BEB6FF"/>
+      <path d="M540 166q-20 30-52 18-18-8-8-24-20 0-12-20 8-12 38-14z" fill="#8A5A44"/>
+      <path d="M34 500l84-108 46 30L108 540z" fill="#F6F4EC"/>
+      <path d="M118 392q-6-34 26-46 18-6 20 12 14-12 26 4 6 14-26 60z" fill="#8A5A44"/>
+      <path d="M606 494l-90-106-44 32 58 120z" fill="#E7FA70"/>
+      <path d="M516 388q4-34-28-44-18-6-20 12-14-10-26 6-4 14 30 58z" fill="#E8B592"/>
+    </g>
+
+    <!-- porção -->
+    <g stroke="#18153C" stroke-width="4" stroke-linejoin="round">
+      <circle cx="226" cy="210" r="74" fill="#FFFFFF"/>
+      <circle cx="226" cy="210" r="56" fill="#F6F4EC"/>
+      <g fill="#F2B84B">
+        <path d="M188 190l56-18 7 18-56 18zM198 222l60-8 3 19-60 8zM216 180l21 54-18 7-21-54zM232 236l30-36 15 12-30 36z"/>
+      </g>
+      <circle cx="195" cy="232" r="14" fill="#E7FA70"/>
+    </g>
+
+    <!-- copos vistos de cima -->
+    <g stroke="#18153C" stroke-width="4">
+      <g transform="translate(392 130)"><circle r="40" fill="#FFFFFF"/><circle r="29" fill="#F2B84B"/><circle cx="-8" cy="-8" r="9" fill="#FFFFFF" stroke="none"/></g>
+      <g transform="translate(486 262)"><circle r="36" fill="#FFFFFF"/><circle r="26" fill="#941D45"/><path d="M4-4l40-40" stroke-width="7" fill="none"/></g>
+      <g transform="translate(118 272)"><circle r="34" fill="#FFFFFF"/><circle r="24" fill="#F2B84B"/><circle cx="-6" cy="-7" r="7" fill="#FFFFFF" stroke="none"/></g>
+      <g transform="translate(308 408)"><circle r="33" fill="#FFFFFF"/><circle r="23" fill="#E7FA70"/><path d="M-12-6l18 18M-4-16l16 14" fill="none"/></g>
+    </g>
+
+    <!-- comanda -->
+    <g transform="translate(366 304) rotate(-9)">
+      <path d="M-64-92l16 10 16-10 16 10 16-10 16 10 16-10 16 10 16-10V108l-16-10-16 10-16-10-16 10-16-10-16 10-16-10-16 10z" fill="#18153C" transform="translate(6 7)"/>
+      <path d="M-64-92l16 10 16-10 16 10 16-10 16 10 16-10 16 10 16-10V108l-16-10-16 10-16-10-16 10-16-10-16 10-16-10-16 10z" fill="#FFFFFF" stroke="#18153C" stroke-width="4" stroke-linejoin="round"/>
+      <text x="0" y="-48" text-anchor="middle" font-family="Georgia, serif" font-style="italic" font-size="25" fill="#18153C">a conta</text>
+      <g stroke="#595571" stroke-width="6" stroke-linecap="round">
+        <path d="M-46-24h50M24-24h22M-46-2h38M24-2h22M-46 20h58M24 20h22"/>
+      </g>
+      <path d="M-52 42h104" stroke="#18153C" stroke-width="3" stroke-dasharray="6 6"/>
+      <path d="M-46 66h30" stroke="#18153C" stroke-width="9" stroke-linecap="round"/>
+      <path d="M4 66h42" stroke="#3022D8" stroke-width="11" stroke-linecap="round"/>
+    </g>
+  </g>
+</svg>
