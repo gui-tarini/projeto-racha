@@ -11,6 +11,19 @@ Contratos e decisões: [Núcleo modular](NUCLEO_MODULAR.md).
 repositório SQLite local. Esquema e decisões: [Persistência local](PERSISTENCIA_LOCAL.md).
 A separação do monólito modular foi preservada.
 
+**Acerto Flexível (#17–#19):** sugestões exatas/leves integradas à rota
+`(abas)/grupos/[grupoId]/resumo`, preservando a navegação e os tokens da `main`.
+O núcleo de pagamentos/ajustes (#18) mantém histórico separado em memória;
+o otimizador (#19) consome saldos pendentes, com busca exata limitada a 16 ativos
+e heurística acima desse limite. A adaptação de sugestões aceita esse histórico
+e a estratégia, sem modificar os saldos originais das despesas. A tela mantém
+o plano atual e usa histórico vazio enquanto pagamentos não têm persistência/UI.
+Persistência, migração e interface da #18 e comparação visual de planos da #19
+continuam pendentes, conforme o escopo da branch de origem.
+Contratos: [Acerto Flexível](ACERTO_FLEXIVEL.md),
+[Pagamentos e ajustes](PAGAMENTOS_E_AJUSTES.md),
+[Otimização de transferências](OTIMIZACAO_TRANSFERENCIAS.md).
+
 ## 1. Contexto e decisões
 
 O Racha é um aplicativo mobile para divisão de despesas de grupos, viagens, moradias e sessões temporais, com cálculo de saldos e propostas de acerto.

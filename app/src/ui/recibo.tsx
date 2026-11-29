@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
-import { situacaoSaldo, type Acerto, type LinhaSaldo } from '@/features/comanda';
+import { situacaoSaldo, type Acerto, type AcertoFlexivelExibicao, type LinhaSaldo } from '@/features/comanda';
 import { textoAcompanhantes } from '@/features/pessoas';
 import { formatarCentavos } from '@/features/valores';
 import { Dinheiro } from '@/ui/dinheiro';
@@ -57,10 +57,37 @@ export function Saldo({ linha }: { linha: LinhaSaldo }) {
 /** "Ana → Bia R$ 25,00": o acerto em uma linha de leitura imediata. */
 export function LinhaAcerto({ acerto }: { acerto: Acerto }) {
   return <View accessible accessibilityLabel={`${acerto.de} paga ${formatarCentavos(acerto.valorCentavos)} para ${acerto.para}`} style={estilos.acerto}>
-    <Text maxFontSizeMultiplier={ESCALA_MAXIMA.texto} style={estilos.acertoNomes}>
+    <Text maxFontSizeMultiplier={ESCALA_MAXIMA.texto} style={[estilos.acertoNomes, estilos.linhaValorTexto]}>
       {acerto.de} <Text style={{ color: color.action }}>→</Text> {acerto.para}
     </Text>
     <Dinheiro centavos={acerto.valorCentavos} style={estilos.valorDireita} />
+  </View>;
+}
+
+/** Valor sugerido em destaque; débito exato e eventual excedente permanecem legíveis. */
+export function LinhaAcertoFlexivel({ acerto }: { acerto: AcertoFlexivelExibicao }) {
+  const detalhe = acerto.diferencaPendenteCentavos > 0
+    ? `Faltariam ${formatarCentavos(acerto.diferencaPendenteCentavos)} se pagar a sugestão`
+    : acerto.excedenteSugeridoCentavos > 0
+      ? `Sugestão ${formatarCentavos(acerto.excedenteSugeridoCentavos)} acima da dívida; opcional`
+      : 'Sem diferença';
+  return <View accessible accessibilityLabel={`${acerto.de} para ${acerto.para}. Sugestão ${formatarCentavos(acerto.valorRecomendadoCentavos)}. Dívida exata ${formatarCentavos(acerto.valorExatoCentavos)}. ${detalhe}.`}
+    style={estilos.acertoFlexivel}>
+    <View style={estilos.linhaValorTexto}>
+      <Text maxFontSizeMultiplier={ESCALA_MAXIMA.texto} style={estilos.acertoNomes}>
+        {acerto.de} <Text style={{ color: color.action }}>→</Text> {acerto.para}
+      </Text>
+      <Text maxFontSizeMultiplier={ESCALA_MAXIMA.texto} style={[typography.meta, { color: color.muted }]}>
+        Dívida exata: {formatarCentavos(acerto.valorExatoCentavos)}
+      </Text>
+      {acerto.diferencaPendenteCentavos > 0 || acerto.excedenteSugeridoCentavos > 0
+        ? <Text maxFontSizeMultiplier={ESCALA_MAXIMA.texto} style={[typography.meta, { color: color.muted }]}>{detalhe}</Text>
+        : null}
+    </View>
+    <View style={estilos.valorDireita}>
+      <Text maxFontSizeMultiplier={ESCALA_MAXIMA.texto} style={[typography.meta, { color: color.muted }]}>Sugestão</Text>
+      <Dinheiro centavos={acerto.valorRecomendadoCentavos} style={typography.section} />
+    </View>
   </View>;
 }
 
@@ -76,5 +103,6 @@ const estilos = StyleSheet.create({
   valorDireita: { marginLeft: 'auto', alignItems: 'flex-end' },
   saldo: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: space.md, rowGap: space.xs, paddingVertical: space.sm },
   acerto: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: space.md, rowGap: space.xs, minHeight: 56 },
-  acertoNomes: { ...typography.body, fontSize: 18, fontWeight: '700', color: color.ink, flexGrow: 1, flexShrink: 1, flexBasis: 160 },
+  acertoFlexivel: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: space.md, rowGap: space.xs, minHeight: 72, paddingVertical: space.sm },
+  acertoNomes: { ...typography.body, fontSize: 18, fontWeight: '700', color: color.ink, flexShrink: 1 },
 });
