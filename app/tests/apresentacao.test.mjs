@@ -49,6 +49,14 @@ test('teclado ignora dígitos além do limite sem perder o valor', () => {
   assert.ok(Number.isSafeInteger(v));
 });
 
+test('teclado de acerto admite centavos até o maior inteiro seguro', () => {
+  const maximo = Number.MAX_SAFE_INTEGER;
+  let valor = 0;
+  for (const tecla of String(maximo)) valor = digitarValor(valor, tecla, maximo);
+  assert.equal(valor, maximo);
+  assert.equal(digitarValor(valor, '1', maximo), maximo);
+});
+
 test('acompanhante entra como cota da pessoa no rolê, sem virar linha própria', () => {
   const g = registrarDespesa(galera(), {
     id: 'd1', sessaoId: 's1', descricao: 'Pizza', valorCentavos: 9000, ocorridaEm: T1,

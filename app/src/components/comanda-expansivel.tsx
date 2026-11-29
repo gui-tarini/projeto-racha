@@ -22,8 +22,9 @@ const sumir = FadeOut.duration(pressaoMs).reduceMotion(ReduceMotion.System);
  * label própria: assim o leitor de tela lê o nome, o total e o resumo.
  * `discreta` é a versão sem caixa, para o que é secundário (histórico, ajustes).
  */
-export function ComandaExpansivel({ titulo, valorCentavos, resumo, children, abertaInicial = false, discreta = false }: {
+export function ComandaExpansivel({ titulo, valorCentavos, resumo, avatar, children, abertaInicial = false, discreta = false }: {
   titulo: string;
+  avatar?: ReactNode;
   /** Total ao lado do nome; sem espaço, desce inteiro para a linha de baixo. */
   valorCentavos?: number;
   /** Conteúdo sempre visível, mesmo fechada. */
@@ -39,6 +40,7 @@ export function ComandaExpansivel({ titulo, valorCentavos, resumo, children, abe
       accessibilityHint={aberta ? 'Fecha os detalhes' : 'Abre os detalhes'}
       onPress={() => setAberta((valor) => !valor)}
       style={({ pressed }) => [estilos.cabecalho, discreta && estilos.semMargem, pressed && estilos.pressionado]}>
+      {avatar && <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">{avatar}</View>}
       <View style={estilos.textos}>
         <View style={estilos.linhaTitulo}>
           <Text style={discreta ? estilos.tituloDiscreto : estilos.titulo}>{titulo}</Text>

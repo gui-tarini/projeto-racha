@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import { Pressable, StyleSheet, Text } from 'react-native';
 
 import type { Grupo } from '@/domain/modelos';
+import { historicoDaGalera } from '@/features/comanda';
 import { useGrupos } from '@/features/grupos-contexto';
 import { resumoPessoas } from '@/features/pessoas';
 import { statusDoGrupo } from '@/features/painel';
@@ -22,8 +23,9 @@ function abrir(grupo: Grupo) {
 }
 
 function CartaoGrupo({ grupo }: { grupo: Grupo }) {
+  const { historicos } = useGrupos();
   const { escolhas } = useQuemSou();
-  const situacao = situacaoParaMim(grupo, escolhas);
+  const situacao = situacaoParaMim(grupo, escolhas, historicoDaGalera(grupo, historicos));
   const meta = `${resumoPessoas(grupo.participantes)} · ${statusDoGrupo(grupo, new Date())}`;
   return <Pressable accessibilityRole="button" accessibilityLabel={`${grupo.nome}, ${meta}, ${leituraDaSituacao(situacao)}`}
     onPress={() => abrir(grupo)} style={({ pressed }) => [estilos.cartao, pressed && { backgroundColor: color.selected }]}>

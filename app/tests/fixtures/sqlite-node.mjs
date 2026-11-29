@@ -5,12 +5,12 @@ const Banco = sqlite.Database ?? sqlite.DatabaseSync;
 
 export function abrirBancoNode(caminho = ':memory:') {
   const nativo = new Banco(caminho);
-  return {
+  const banco = {
     nativo,
     async execAsync(sql) { nativo.exec(sql); },
-    async getAllAsync(sql) {
+    async getAllAsync(sql, parametros = []) {
       const consulta = nativo.prepare(sql);
-      try { return consulta.all(); } finally { consulta.close?.(); }
+      try { return consulta.all(...parametros); } finally { consulta.close?.(); }
     },
     async runAsync(sql, parametros) {
       const consulta = nativo.prepare(sql);
@@ -18,8 +18,9 @@ export function abrirBancoNode(caminho = ':memory:') {
     },
     async withTransactionAsync(acao) {
       nativo.exec('BEGIN');
-      try { await acao(); nativo.exec('COMMIT'); }
+      try { await acao(banco); nativo.exec('COMMIT'); }
       catch (erro) { nativo.exec('ROLLBACK'); throw erro; }
     },
   };
+  return banco;
 }

@@ -5,7 +5,7 @@ import { Avatar as AvatarMini } from '@/components/avatar';
 import { LinhaPicotada } from '@/components/linha-picotada';
 import { useGrupos } from '@/features/grupos-contexto';
 import { useQuemSou } from '@/features/quem-sou-contexto';
-import { meuPainel, meusNomes, type MeuAcerto, type MeuPainel } from '@/features/quem-sou';
+import { meuPainel, meusNomes, meusRegistros, type MeuAcerto, type MeuPainel } from '@/features/quem-sou';
 import { formatarCentavos, valorInteiro } from '@/features/valores';
 import { Aviso, Botao } from '@/ui/acao';
 import { LinhaLista } from '@/ui/entrada';
@@ -23,7 +23,7 @@ function abrirSeletor() {
 /** "Você é: Gui" com lápis: abre o seletor. */
 function ChipVoce({ nomes }: { nomes: string | null }) {
   const texto = nomes ? `Você é: ${nomes}` : 'Quem é você?';
-  return <Pressable accessibilityRole="button" accessibilityLabel={texto} accessibilityHint="Escolhe seu nome em cada grupo"
+  return <Pressable accessibilityRole="button" accessibilityLabel={texto} accessibilityHint="Abre a seleção do seu nome no aplicativo"
     onPress={abrirSeletor} style={({ pressed }) => [estilos.chip, pressed && { opacity: 0.7 }]}>
     {nomes ? <AvatarMini nome={nomes} /> : null}
     <Text maxFontSizeMultiplier={ESCALA_MAXIMA.texto} style={[typography.label, estilos.chipTexto]}>{texto}</Text>
@@ -37,7 +37,7 @@ function Resumo({ painel }: { painel: MeuPainel }) {
   return <View accessible style={estilos.resumo}>
     {devem > 0 ? <Editorial linha>{`${valorInteiro(devem)} te devem.`}</Editorial> : null}
     {devo > 0 ? <Editorial linha>{`${valorInteiro(devo)} você deve.`}</Editorial> : null}
-    <Meta>{devem > 0 && devo > 0 ? 'Cada grupo acerta o seu: um não desconta do outro.' : 'Somando os grupos em que você disse quem é.'}</Meta>
+    <Meta>{devem > 0 && devo > 0 ? 'Cada grupo acerta o seu: um não desconta do outro.' : 'Somando os grupos em que seu nome está associado.'}</Meta>
   </View>;
 }
 
@@ -58,11 +58,13 @@ function LinhaComQuem({ acerto }: { acerto: MeuAcerto }) {
 
 /** Só o que envolve você, grupo a grupo. */
 export default function AcertosScreen() {
-  const { grupos, carregando, erro } = useGrupos();
+  const { grupos, historicos, carregando, erro } = useGrupos();
   const quemSou = useQuemSou();
   if (carregando || erro || quemSou.carregando) return <EstadoDados />;
-  const painel = meuPainel(grupos, quemSou.escolhas);
-  const nomes = meusNomes(grupos, quemSou.escolhas);
+  const painel = meuPainel(grupos, quemSou.escolhas, historicos);
+  const registros = meusRegistros(grupos, quemSou.escolhas, historicos);
+  const temDecisaoPendente = registros.some((r) => r.aguardando > 0);
+  const nomes = quemSou.nome ?? meusNomes(grupos, quemSou.escolhas);
   const temDespesas = grupos.some((g) => g.despesas.length > 0);
 
   return <Tela semCabecalho>
@@ -77,7 +79,7 @@ export default function AcertosScreen() {
     {!temDespesas ? <Apoio>Quando houver despesas, os acertos aparecem aqui.</Apoio> : null}
 
     {temDespesas && painel.gruposComEscolha === 0 ? <Bloco>
-      <Apoio>Diga quem é você para ver o que te devem e o que você deve.</Apoio>
+      <Apoio>{quemSou.nome ? 'Seu nome ainda não está associado aos grupos com gastos.' : 'Escolha seu nome para ver o que te devem e o que você deve.'}</Apoio>
       <Botao titulo="Escolher meu nome" onPress={abrirSeletor} />
     </Bloco> : null}
 
@@ -85,26 +87,39 @@ export default function AcertosScreen() {
       <Resumo painel={painel} />
       <Bloco gap={space.xs}>
         <Folio style={{ color: color.muted }}>COM QUEM</Folio>
+        <Meta>Plano atual, em valores exatos. No grupo, você pode comparar outras sugestões de transferência.</Meta>
         {painel.acertos.map((a, i) => <View key={`${a.grupoId}/${i}`}>
           {i > 0 ? <LinhaPicotada cor={color.border} /> : null}
           <LinhaComQuem acerto={a} />
         </View>)}
       </Bloco>
     </> : temDespesas && painel.gruposComEscolha > 0 ? <Bloco>
-      {/* Com grupo sem escolha, ainda não dá para carimbar "Acertado". */}
-      {painel.semEscolha.length === 0 ? <Selo texto="Acertado" /> : null}
-      <Apoio>Nada pendente com você nos grupos escolhidos.</Apoio>
+      {painel.semEscolha.length === 0 && !temDecisaoPendente ? <Selo texto="Acertado" /> : null}
+      <Apoio>{temDecisaoPendente
+        ? 'Seu saldo está zerado nos grupos escolhidos. Há registros aguardando decisão abaixo.'
+        : 'Nada pendente com você nos grupos escolhidos.'}</Apoio>
     </Bloco> : null}
 
     {painel.semEscolha.length > 0 && painel.gruposComEscolha > 0 ? <Bloco gap={space.xs}>
       <Folio style={{ color: color.muted }}>FORA DA SOMA</Folio>
-      {painel.semEscolha.map((g) => <LinhaLista key={g.id} rotulo={`Diga quem é você em ${g.nome}`} onPress={abrirSeletor}>
+      {painel.semEscolha.map((g) => <LinhaLista key={g.id} rotulo={`${g.nome}, sem vínculo com a seleção atual`} dica="Abre a seleção do seu nome" onPress={abrirSeletor}>
         <Corpo style={estilos.frase}>{g.nome}</Corpo>
-        <Meta>diga quem é você neste grupo</Meta>
+        <Meta>Sem vínculo com a seleção atual</Meta>
       </LinhaLista>)}
     </Bloco> : null}
 
-    <Meta style={estilos.rodape}>São sugestões calculadas pelo app — o pagamento de verdade acontece fora do Racha.</Meta>
+    {registros.length > 0 ? <Bloco gap={space.xs}>
+      <Folio>SEUS REGISTROS POR GRUPO</Folio>
+      {registros.map(({ grupo, total, aguardando }) => <LinhaLista key={grupo.id}
+        rotulo={`${grupo.nome}: ${aguardando > 0 ? `${aguardando} aguardando confirmação ou aceite` : `${total} ${total === 1 ? 'operação' : 'operações'} no histórico`}`}
+        dica="Abre as declarações e o histórico financeiro deste grupo"
+        onPress={() => router.push({ pathname: '/grupos/[grupoId]/resumo', params: { grupoId: grupo.id, historico: '1' } }, { withAnchor: true })}>
+        <Corpo>{grupo.nome}</Corpo>
+        <Meta>{aguardando > 0 ? `${aguardando} aguardando confirmação ou aceite` : 'Consultar histórico financeiro'}</Meta>
+      </LinhaLista>)}
+    </Bloco> : null}
+
+    <Meta style={estilos.rodape}>Os valores consideram pagamentos confirmados e perdões aceitos. A confirmação é manual neste aparelho; o dinheiro é transferido fora do Racha.</Meta>
   </Tela>;
 }
 

@@ -26,10 +26,11 @@ const TECLAS: readonly Tecla[] = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '
  * Teclado numérico próprio: sempre visível, sem vírgula para errar e sem cobrir
  * o resto da tela como o teclado do sistema. Segurar "apagar" zera o valor.
  */
-export function TecladoValor({ onTecla }: { onTecla: (tecla: Tecla) => void }) {
+export function TecladoValor({ onTecla, desabilitado = false }: { onTecla: (tecla: Tecla) => void; desabilitado?: boolean }) {
   return <View style={estilos.teclado}>
     {TECLAS.map((tecla) => <Pressable key={tecla} accessibilityRole="keyboardkey" accessibilityLabel={rotuloTecla(tecla)}
       accessibilityHint={tecla === 'apagar' ? 'Toque e segure para zerar' : undefined}
+      disabled={desabilitado} accessibilityState={{ disabled: desabilitado }}
       onPress={() => onTecla(tecla)} onLongPress={tecla === 'apagar' ? () => onTecla('limpar') : undefined}
       style={({ pressed }) => [estilos.tecla, pressed && { backgroundColor: color.selected }]}>
       <Text maxFontSizeMultiplier={1.3} style={estilos.teclaTexto}>{tecla === 'apagar' ? '⌫' : tecla}</Text>
