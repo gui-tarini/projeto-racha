@@ -1,5 +1,10 @@
 # Persistência local e integração mobile — Issue #10
 
+**Estado atual — 29/11/2026:** esquema v2 com histórico financeiro da Issue #18.
+O esquema v1 abaixo é a referência dos bancos antigos. O contrato atual e a
+migração estão na seção "Evolução v2"; as seções de entrega da Issue #10 registram
+o incremento original.
+
 ## Arquitetura
 
 - **Apresentação:** rotas em `app/src/app/`, componentes reutilizáveis em
@@ -30,7 +35,7 @@ Expo SDK 58 e à [documentação versionada oficial](https://docs.expo.dev/versi
 O módulo está incluído no Expo Go; não foram habilitadas extensões nativas extras.
 O instalador registrou o plugin padrão no `app.json`.
 
-## Esquema SQLite v1
+## Esquema SQLite v1 — formato original
 
 Arquivo `racha.db`, no diretório padrão de bancos do Expo SQLite, dentro dos dados
 locais do aplicativo/projeto. Usa WAL. O adaptador reutiliza uma conexão; a abertura
@@ -178,3 +183,167 @@ Modificados:
 
 Os módulos de domínio e os testes anteriores não foram alterados. Artefatos
 gerados para validação ficaram em `.expo/`, já ignorado pelo Git.
+
+## Evolução v2 — persistência financeira da Issue #18
+
+Mantém `racha.db` e a tabela `grupos(id, versao, conteudo)`. O JSON em `conteudo`
+agora é um envelope com `formato: 2`, `grupo` e `historico`. `Grupo` continua sem
+pagamentos: despesas, parcelas e cotas pertencem ao grupo; eventos pertencem a
+`HistoricoAcertos`. Saldos e operações são projeções, não valores gravados como
+nova base. Não há tabelas relacionadas que possam ficar órfãs.
+
+### Migração e compatibilidade
+
+Na abertura, uma transação lê `PRAGMA user_version`. Banco vazio cria a tabela;
+banco v1 valida cada grupo e envolve seu JSON original em formato 2 com histórico
+vazio. IDs, ordem das linhas, versões, despesas e parcelas não são recalculados
+ou substituídos na migração. Campos opcionais ausentes continuam ausentes no JSON
+migrado; a reconstrução usual do domínio mantém sua compatibilidade semântica.
+
+Só depois de converter todos os registros são criados os gatilhos de proteção e
+gravado `user_version = 2`. Corrupção ou falha faz rollback de toda a migração,
+inclusive registros já convertidos. Não se exclui banco nem se exige reinstalação.
+Reabrir v2 não migra outra vez; versões posteriores a 2 são rejeitadas.
+
+Versões antigas do app recusam o `user_version` novo ao abrir. Um escritor antigo
+que já tivesse aberto v1 também não consegue sobrescrever o envelope: gatilhos
+de `INSERT`/`UPDATE` rejeitam JSON sem formato 2 e identificações incompatíveis.
+Não há suporte a downgrade; para recuperar dados corrompidos é necessária uma
+investigação que preserve o arquivo, sem limpeza automática.
+
+### Atomicidade, versões e validação
+
+- `RegistroGrupo` contém `grupo`, `historico` e `versao`. Essa revisão do registro
+  avança tanto para novas despesas/alterações do grupo quanto para eventos.
+  `historico.versao` é outra coisa: a quantidade de eventos, conferida pelo domínio.
+- `salvar(grupo, versaoEsperada)` preserva o histórico carregado dentro da
+  transação; não recebe um histórico arbitrário que possa apagá-lo. Novos grupos
+  começam com histórico vazio.
+- `registrarAcerto(grupoId, dados, versaoEsperada)` lê a revisão atual, reconstrói
+  o agregado, aplica `registrarEventoAcerto` e grava grupo e histórico juntos.
+  O `UPDATE` também compara a revisão esperada; escritor desatualizado é rejeitado.
+- `restaurarRegistro` usa `restaurarGrupo` e `restaurarHistoricoAcertos`. Esta última
+  reutiliza a validação existente de eventos, prefixos, autores declarados, estados,
+  IDs, limites e conservação. Histórico inválido impede carregar; nunca vira vazio
+  por fallback. Os objetos recuperados são independentes e imutáveis.
+- Com eventos existentes, salvar grupo exige preservar o prefixo completo das
+  despesas antigas, inclusive valores e parcelas. Apenas acrescentar despesas é
+  permitido nesse histórico; remoção, reordenação ou edição exige política futura.
+- O repositório serializa suas operações; o gestor também mantém a fila existente.
+  Instâncias/conexões diferentes são protegidas pela transação e revisão. Conflitos
+  ou banco ocupado resultam em erro, sem retry cego nem promessa de sincronização.
+- No Expo, `withExclusiveTransactionAsync` fornece a conexão usada por **todas**
+  as consultas da transação. A conexão comum continua usada para a leitura da lista.
+  Essa escolha evita que consultas externas entrem por acaso numa transação comum,
+  conforme a [documentação do SDK 58](https://docs.expo.dev/versions/v58.0.0/sdk/sqlite/#withexclusivetransactionasynctask).
+  O agregado único não depende de `PRAGMA foreign_keys` em conexões distintas.
+- O gestor e o contexto publicam mudanças apenas depois da resolução da gravação,
+  incluindo o commit da transação. Falha após `UPDATE` ou ao finalizar a transação
+  preserva o estado anterior. A fila continua utilizável após o erro.
+
+### Exclusão
+
+Não foi criada API nem interface de exclusão. Um gatilho bloqueia `DELETE` de
+grupos que tenham qualquer evento, inclusive recusado/cancelado: a trilha continua
+relevante. Sem eventos, o repositório também não expõe exclusão nesta etapa. Uma
+política futura de exclusão/arquivamento precisará tratar despesas e histórico
+conjuntamente. Os gatilhos protegem operações comuns e versões antigas, não são
+segurança contra quem controla o arquivo SQLite e pode remover essas proteções.
+
+### Integração para telas futuras
+
+`GestorGrupos.carregar()` recupera os históricos junto com os grupos. No
+`useGrupos()`, as novas funções são:
+
+```ts
+const { consultarAcertos, registrarAcerto } = useGrupos();
+const { historico, operacoes, saldosPendentes } = consultarAcertos(grupoId);
+await registrarAcerto(grupoId, dadosEvento);
+```
+
+Consultar é síncrono após o carregamento e retorna uma projeção imutável.
+Registrar usa `salvando` e a proteção contra toque duplo do contexto. Depois do
+sucesso, o contexto publica uma nova lista e seus consumidores renderizam com
+o histórico atualizado. Recarregar durante gravação é ignorado para não trocar
+o gestor no meio da operação. Erros de gravação são propagados ao chamador, que
+deverá usar o tratamento de ação já existente na UI.
+
+Os sete tipos de `DadosEventoAcerto` cobrem declaração, confirmação, recusa,
+cancelamento, proposta de ajuste e aceite/recusa de ajuste. IDs de evento/operação,
+autor declarado e instante são fornecidos pelo chamador; prefixos e versões são
+derivados, não informados pela tela. Usar `dadosEvento.tipo` não pula as autorizações
+do domínio. Somente o recebedor declara confirmação/recusa; somente o devedor
+cancela declaração pendente; somente o credor aceita/recusa perdão.
+
+As telas atuais continuam sem registro de pagamentos e sem usar essa projeção.
+Na próxima etapa será preciso conectar formulários, autoria local, confirmações
+manuais, histórico, estados de quitação e tratamento de erros. Os resumos pessoais,
+painéis, sugestões e compartilhamento que hoje leem saldos das despesas precisarão
+usar os pendentes de forma coerente. Na API de apresentação, pode-se passar o
+`historico` recuperado a `acertosFlexiveisDaGalera`; o otimizador também o aceita.
+
+### Limitações
+
+Confirmação local é declaração manual, sem autenticação nem prova de pagamento.
+O limite de perdão permanece 99 centavos e exige aceite explícito do credor.
+Estados finais não têm reversão. IDs distintos não detectam duas declarações do
+mesmo pagamento real. A UI futura deverá manter os IDs numa tentativa de repetição
+e orientar consulta ao histórico antes de declarar novamente.
+
+O JSON inteiro é regravado e cada consulta revalida o histórico; custo cresce com
+despesas e eventos. Não há backend, sincronização, Pix, novas dependências ou
+alterações dos algoritmos #17/#19. A validação usa SQLite real do Node; teste
+físico de migração e reabertura no iPhone continua pendente.
+
+### Resultados desta etapa — 29/11/2026
+
+Windows, Node v26.13.1, dependências existentes, comandos dentro de `app/`:
+
+| Comando | Resultado |
+| --- | --- |
+| `npm.cmd test` | 258 testes aprovados, zero falhas; 25 casos novos em `persistencia-acertos.test.mjs` |
+| `npx.cmd tsc --noEmit` | Aprovado; a primeira checagem apontou assinatura incompatível do adaptador Expo, corrigida antes da validação final |
+| `npm.cmd run lint` | Aprovado; executa o `expo lint` já configurado |
+| `npx.cmd expo export --platform ios --output-dir .expo/validacao-persistencia-acertos` | Bundle iOS gerado, 1735 módulos; saída ignorada pelo Git |
+| `git diff --check` e conferência de escopo | Aprovados; rotas, UI, tokens, assets, dependências, cálculo original e algoritmos #17/#19 inalterados nesta etapa |
+
+Os testes novos usam SQLite real, incluindo arquivos fechados/reabertos e duas
+conexões. Cobrem criação vazia, migração com preservação, rollback na migração,
+pagamentos parciais/integrais/declarados/confirmados/recusados/cancelados,
+ajustes propostos/aceitos/recusados, duplicidades, revisões antigas, falha após
+UPDATE/finalização da transação, nova despesa após pagamento, operações distintas,
+valores inválidos, corrupção recuperada, conservação e exclusão vinculada.
+Os testes de persistência anteriores foram ajustados para considerar v3 uma versão
+futura e para inserir corrupção sem violar antes o novo gatilho estrutural.
+
+O aviso existente `MODULE_TYPELESS_PACKAGE_JSON` permanece nos testes, assim como
+`NO_COLOR` no Metro. Não impediram a execução. Empacotamento iOS não substitui
+teste físico do adaptador nativo, da migração e da reabertura no dispositivo.
+
+### Arquivos desta etapa
+
+Criados:
+
+- `app/src/data/registro-financeiro.ts`
+- `app/tests/persistencia-acertos.test.mjs`
+
+Modificados:
+
+- `app/src/data/repositorio-grupos.ts`
+- `app/src/data/sqlite.ts`
+- `app/src/domain/acertos.ts` (somente entrada de reconstrução reutilizando as regras)
+- `app/src/features/gestor-grupos.ts`
+- `app/src/features/grupos-contexto.tsx`
+- `app/tests/fixtures/sqlite-node.mjs`
+- `app/tests/persistencia.test.mjs`
+- `app/tests/gestor-grupos.test.mjs`
+- `docs/ARQUITETURA.md`
+- `docs/PAGAMENTOS_E_AJUSTES.md`
+- `docs/PERSISTENCIA_LOCAL.md`
+- `docs/ACERTO_FLEXIVEL.md`
+- `docs/OTIMIZACAO_TRANSFERENCIAS.md`
+- `CHANGELOG.md`
+
+Trabalho exclusivo em `feat/integracao-acerto-flexivel`, sem commit, push,
+merge ou fechamento de Issues. A etapa anterior já estava registrada no commit
+`68acb1e` ao iniciar este trabalho; suas alterações não foram refeitas.

@@ -5,20 +5,44 @@ commit. Horários apresentados em **America/Sao_Paulo (UTC−03:00)**.
 Este registro começa pela integração do Acerto Flexível; não representa todo o
 histórico anterior do projeto.
 
-## Não commitado — integração do Acerto Flexível
+## Não commitado — persistência financeira da Issue #18
+
+- **Registro desta entrada:** 29/11/2026 às 15:34:19 (UTC−03:00); horário da
+  documentação desta etapa, não de cada edição ou execução de teste.
+- **Implementação:** Codex, assistente de IA, sob solicitação do usuário.
+- **Branch:** `feat/integracao-acerto-flexivel`, baseada no commit `68acb1e`.
+- **Estado:** alterações locais para revisão; sem novo commit, merge ou push.
+- **Mensagem proposta:** `feat: persiste pagamentos e ajustes por grupo`.
+
+| Classe | Mudança | Autoria |
+| --- | --- | --- |
+| `feat` | Envelope financeiro SQLite v2 com grupo/histórico, migração v1 preservando despesas e parcelas | Codex |
+| `feat` | API de consulta e registro de eventos no gestor e contexto, sem componentes visuais | Codex |
+| `fix` | Revisão compartilhada, validação de histórico recuperado, rollback, proteção contra escritores antigos e exclusão de grupos com eventos | Codex |
+| `test` | Casos com SQLite real para migração, estados, duplicidade, reabertura, duas conexões e falhas de escrita | Codex |
+| `docs` | Contrato técnico de persistência, limitações e instruções para conexão futura às telas | Codex |
+
+Validação executada em 29/11/2026: `npm.cmd test` com **258 aprovados e zero
+falhas** (25 casos novos de persistência), `npx.cmd tsc --noEmit` e
+`npm.cmd run lint` aprovados. Exportação iOS concluída com 1735 módulos.
+A checagem inicial de tipos encontrou uma incompatibilidade de assinatura do
+adaptador transacional; foi corrigida e a checagem final passou.
+Sem teste físico no iPhone; a interface financeira ainda precisa ser conectada.
+Detalhes: [Persistência local](docs/PERSISTENCIA_LOCAL.md).
+
+## 68acb1e — integração do Acerto Flexível
 
 - **Registro desta entrada:** 29/11/2026 às 15:12:47 (UTC−03:00).
   Esse horário identifica a documentação da entrega, não o instante de cada edição.
 - **Quem fez a integração e este changelog:** Codex, assistente de IA, nesta sessão,
   sob solicitação do usuário. A autoria dos commits de origem está na tabela abaixo.
-- **Identidade configurada no Git local:** Guilherme Tarini. Isso não confirma
-  quem assinará o futuro commit.
+- **Autor registrado no Git:** Guilherme Tarini.
+- **Data/hora de autoria do commit:** 29/11/2026 às 15:17:07 (UTC−03:00).
 - **Branch de trabalho:** `feat/integracao-acerto-flexivel`.
 - **Base de arquitetura, navegação e visual:** `main`, commit `3bab0a7`.
 - **Origem das funcionalidades:** `feat/acerto-flexivel`, commit `5b3b0ec`.
-- **Estado:** alterações locais aguardando revisão; sem commit, hash novo,
-  merge ou push. Data e autoria do commit serão as efetivamente gravadas no Git.
-- **Mensagem proposta para o commit da integração:**
+- **Estado:** commit `68acb1e`, já existente ao iniciar a etapa de persistência.
+- **Mensagem do commit da integração:**
 
   ```text
   feat: integra acerto flexível à navegação em abas
@@ -39,8 +63,8 @@ Correções, testes e documentação que a acompanham estão classificados abaix
 | `test` — regressão | Seis testes novos de integração e três do botão, além das suítes importadas da origem | Codex |
 | `docs` — documentação | Atualização da arquitetura e das rotas documentadas; registro de decisões, validações e pendências; criação deste changelog | Codex |
 
-As categorias se referem à mesma entrega local e ao horário de registro acima;
-não são commits já criados. Os quatro módulos novos do domínio foram preservados
+As categorias descrevem a preparação da entrega, posteriormente registrada no
+commit indicado. Os quatro módulos novos do domínio foram preservados
 integralmente da origem. A navegação, os layouts, as demais telas, os tokens,
 os assets e a persistência da main foram mantidos.
 

@@ -13,13 +13,15 @@ A separação do monólito modular foi preservada.
 
 **Acerto Flexível (#17–#19):** sugestões exatas/leves integradas à rota
 `(abas)/grupos/[grupoId]/resumo`, preservando a navegação e os tokens da `main`.
-O núcleo de pagamentos/ajustes (#18) mantém histórico separado em memória;
+O núcleo de pagamentos/ajustes (#18) mantém histórico separado do domínio de despesas;
 o otimizador (#19) consome saldos pendentes, com busca exata limitada a 16 ativos
 e heurística acima desse limite. A adaptação de sugestões aceita esse histórico
 e a estratégia, sem modificar os saldos originais das despesas. A tela mantém
-o plano atual e usa histórico vazio enquanto pagamentos não têm persistência/UI.
-Persistência, migração e interface da #18 e comparação visual de planos da #19
-continuam pendentes, conforme o escopo da branch de origem.
+o plano atual e ainda usa histórico vazio enquanto sua interface não está conectada.
+A etapa de persistência da #18 grava grupo e histórico no mesmo JSON versionado
+(SQLite v2), migra bancos v1 sem alterar despesas e disponibiliza consultas e
+eventos no gestor/contexto. A interface da #18 e a comparação visual de planos
+da #19 continuam pendentes; esta etapa não modifica telas nem navegação.
 Contratos: [Acerto Flexível](ACERTO_FLEXIVEL.md),
 [Pagamentos e ajustes](PAGAMENTOS_E_AJUSTES.md),
 [Otimização de transferências](OTIMIZACAO_TRANSFERENCIAS.md).

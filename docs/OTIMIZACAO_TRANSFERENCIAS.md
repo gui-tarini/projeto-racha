@@ -215,12 +215,13 @@ O aviso preexistente `MODULE_TYPELESS_PACKAGE_JSON` permanece nos testes.
 
 ## O que ainda depende da Issue #18
 
-O otimizador já consome o núcleo em memória e não aplica pagamentos novamente:
-usa apenas `saldoPendenteCentavos` da projeção. Continua pendente a integração
-de persistência e interface da Issue #18, incluindo migração compatível, gravação
-atômica de grupo/histórico, versões/idempotência na escrita e confirmação manual
-sem promessa de autenticação. As políticas de perdão e reversão ainda precisam
-da revisão descrita em [Pagamentos e ajustes](PAGAMENTOS_E_AJUSTES.md).
+O otimizador consome o histórico validado e não aplica pagamentos novamente:
+usa apenas `saldoPendenteCentavos` da projeção. A etapa de persistência da #18
+agora fornece migração SQLite v2, gravação atômica de grupo/histórico e controle
+de versão. A conexão às telas continua pendente. A confirmação permanece manual,
+sem autenticação ou prova bancária; o limite provisório de perdão é 99 centavos
+e estados finais não têm reversão nesta etapa. Contratos e limitações:
+[Pagamentos e ajustes](PAGAMENTOS_E_AJUSTES.md).
 
 A futura UI da Issue #19 deverá distinguir referência/plano selecionado, exato/
 Leve, prova de mínimo e resultado heurístico, sem anunciar pagamento ou quitação.

@@ -1,4 +1,29 @@
-# Pagamentos e ajustes — Issue #18, núcleo de domínio
+# Pagamentos e ajustes — Issue #18
+
+## Estado atual — persistência financeira, 29/11/2026
+
+O histórico agora é persistido com o grupo no envelope JSON de formato 2 do
+SQLite. A migração v1 → v2 preserva o JSON original das despesas e acrescenta
+histórico vazio em transação. Carregamento reconstrói grupo e histórico pelas
+regras do domínio. Controle de revisão compartilhado protege despesas e eventos;
+gravações de novas despesas preservam eventos já registrados.
+
+`restaurarHistoricoAcertos(grupo, valor)` é a nova entrada de reconstrução de dados
+externos. Reutiliza as mesmas validações e projeção do núcleo, sem novos estados
+ou alterações dos limites. `RepositorioGrupos.registrarAcerto` acrescenta um evento
+e salva atomicamente. `GestorGrupos` e `useGrupos()` expõem `consultarAcertos` e
+`registrarAcerto` para a próxima etapa de interface.
+
+A confirmação permanece exclusivamente manual. Selecionar participante local não
+autentica o operador. O perdão continua limitado provisoriamente ao residual
+integral de 1 a 99 centavos, com aceite do credor; não há reversão de estados finais.
+Não se alteraram navegação, telas ou os algoritmos das Issues #17 e #19.
+
+Contrato do formato, transações, exclusão, APIs, limitações e conexão futura:
+[Persistência local — evolução v2](PERSISTENCIA_LOCAL.md#evolução-v2--persistência-financeira-da-issue-18).
+Os registros abaixo descrevem a etapa inicial em memória; as pendências de
+persistência ali listadas foram tratadas nesta etapa. A interface e o teste físico
+no iPhone continuam pendentes.
 
 ## Decisão anterior à implementação
 

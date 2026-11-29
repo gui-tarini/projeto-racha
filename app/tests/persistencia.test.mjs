@@ -68,7 +68,7 @@ test('migração é idempotente, transacional e recusa versões futuras', async 
   banco.execAsync = execOriginal;
   await criarRepositorioGrupos(banco);
   await criarRepositorioGrupos(banco);
-  await banco.execAsync('PRAGMA user_version = 2');
+  await banco.execAsync('PRAGMA user_version = 3');
   await assert.rejects(criarRepositorioGrupos(banco), /mais recente/);
 });
 
@@ -97,7 +97,8 @@ test('falha ao carregar registro corrompido é propagada, sem apagar o banco', a
   const banco = abrirBancoNode();
   t.after(() => banco.nativo.close());
   const repo = await criarRepositorioGrupos(banco);
-  await banco.runAsync('INSERT INTO grupos (id, versao, conteudo) VALUES (?, ?, ?)', ['corrompido', 1, '{}']);
+  const conteudo = JSON.stringify({ formato: 2, grupo: { id: 'corrompido' }, historico: { grupoId: 'corrompido', versao: 0, eventos: [] } });
+  await banco.runAsync('INSERT INTO grupos (id, versao, conteudo) VALUES (?, ?, ?)', ['corrompido', 1, conteudo]);
   await assert.rejects(repo.listar());
   assert.equal((await banco.getAllAsync('SELECT id FROM grupos')).length, 1);
 });

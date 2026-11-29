@@ -2,8 +2,9 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState, ty
 
 import { abrirRepositorio } from '@/data/sqlite';
 import type { Grupo } from '@/domain/modelos';
+import type { DadosEventoAcerto } from '@/domain/modelos-acertos';
 
-import { GestorGrupos } from './gestor-grupos';
+import { GestorGrupos, type EstadoAcertos } from './gestor-grupos';
 
 type Contexto = {
   grupos: readonly Grupo[];
@@ -13,6 +14,8 @@ type Contexto = {
   recarregar: () => void;
   criar: (dados: { id: string; nome: string }) => Promise<Grupo>;
   atualizar: (id: string, alterar: (grupo: Grupo) => Grupo) => Promise<Grupo>;
+  consultarAcertos: (id: string) => EstadoAcertos;
+  registrarAcerto: (id: string, dados: DadosEventoAcerto) => Promise<Grupo>;
 };
 const ContextoGrupos = createContext<Contexto | null>(null);
 
@@ -46,7 +49,7 @@ export function GruposProvider({ children }: { children: ReactNode }) {
   }, [tentativa]);
 
   const executar = useCallback(async (acao: (gestor: GestorGrupos) => Promise<Grupo>) => {
-    if (ocupado.current || !gestor.current) throw new Error('Aguarde a operação em andamento.');
+    if (ocupado.current || !gestor.current || carregando || erro) throw new Error('Aguarde o carregamento ou a operação em andamento.');
     ocupado.current = true;
     setSalvando(true);
     try {
@@ -60,17 +63,23 @@ export function GruposProvider({ children }: { children: ReactNode }) {
       ocupado.current = false;
       setSalvando(false);
     }
-  }, []);
+  }, [carregando, erro]);
 
   return <ContextoGrupos.Provider value={{
     grupos, carregando, salvando, erro,
     recarregar: () => {
+      if (ocupado.current) return;
       setCarregando(true);
       setErro(null);
       setTentativa((valor) => valor + 1);
     },
     criar: (dados) => executar((g) => g.criar(dados)),
     atualizar: (id, alterar) => executar((g) => g.atualizar(id, alterar)),
+    consultarAcertos: (id) => {
+      if (!gestor.current || carregando || erro) throw new Error('Aguarde o carregamento dos dados locais.');
+      return gestor.current.consultarAcertos(id);
+    },
+    registrarAcerto: (id, dados) => executar((g) => g.registrarAcerto(id, dados)),
   }}>{children}</ContextoGrupos.Provider>;
 }
 

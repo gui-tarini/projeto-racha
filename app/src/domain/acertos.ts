@@ -169,7 +169,7 @@ function validarData(grupo: Grupo, instante: string, anterior: string): void {
   }
 }
 
-function analisarHistorico(grupo: Grupo, historico: HistoricoAcertos) {
+function analisarHistorico(grupo: Grupo, historico: unknown) {
   const dado = objeto(historico);
   validarTexto(grupo.id, 'ID do grupo');
   if (dado.grupoId !== grupo.id) throw new Error('Não é permitido misturar acertos de grupos.');
@@ -203,6 +203,13 @@ function analisarHistorico(grupo: Grupo, historico: HistoricoAcertos) {
 export function criarHistoricoAcertos(grupoId: string): HistoricoAcertos {
   validarTexto(grupoId, 'ID do grupo');
   return Object.freeze({ grupoId, versao: 0, eventos: Object.freeze([]) });
+}
+
+/** Reconstrói dados externos pela mesma validação usada no registro de eventos. */
+export function restaurarHistoricoAcertos(grupo: Grupo, valor: unknown): HistoricoAcertos {
+  const { eventos, efetivas } = analisarHistorico(grupo, valor);
+  projetarSaldos(grupo, efetivas);
+  return Object.freeze({ grupoId: grupo.id, versao: eventos.length, eventos: Object.freeze(eventos) });
 }
 
 /** Acrescenta uma declaração/decisão manual, sem sobrescrever eventos ou despesas. */

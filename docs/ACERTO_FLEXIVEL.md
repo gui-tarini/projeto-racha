@@ -1,7 +1,7 @@
 # Acerto Flexível — Issue #17
 
 ## Objetivo e estado atual
-Esta primeira entrega implementa o motor puro de propostas em `app/src/domain/acerto-flexivel.ts` **e a integração à tela Quem paga quem**. **Os valores exatos permanecem inalterados** e este módulo não registra pagamento, quitação, crédito, perdão nem transferência bancária. Os núcleos posteriores de [pagamentos e ajustes (#18)](PAGAMENTOS_E_AJUSTES.md) e [otimização (#19)](OTIMIZACAO_TRANSFERENCIAS.md) já existem em memória; a persistência e a integração visual dessas etapas continuam pendentes.
+Esta primeira entrega implementa o motor puro de propostas em `app/src/domain/acerto-flexivel.ts` **e a integração à tela Quem paga quem**. **Os valores exatos permanecem inalterados** e este módulo não registra pagamento, quitação, crédito, perdão nem transferência bancária. Os núcleos posteriores de [pagamentos e ajustes (#18)](PAGAMENTOS_E_AJUSTES.md) e [otimização (#19)](OTIMIZACAO_TRANSFERENCIAS.md) estão disponíveis. A etapa de persistência da #18 acrescenta SQLite v2 e API no contexto; conectar pagamentos/saldos pendentes às telas e apresentar planos da #19 continua pendente. O registro da integração abaixo descreve o estado anterior a essa etapa.
 
 ## Contrato
 ```ts
