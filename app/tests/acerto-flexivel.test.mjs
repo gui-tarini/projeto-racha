@@ -3,6 +3,7 @@ import test from 'node:test';
 
 import { sugerirPagamentosFlexiveis } from '../src/domain/acerto-flexivel.ts';
 import { registrarDespesa } from '../src/domain/despesas.ts';
+import { acertosFlexiveisDaGalera, contaDaGalera, textoParaCompartilharAcertoFlexivel } from '../src/features/comanda.ts';
 import { calcularResumoFinanceiro, sugerirAcertos } from '../src/domain/financeiro.ts';
 import { criarContexto, dadosDespesa } from './fixtures/nucleo.mjs';
 
@@ -293,4 +294,41 @@ test('não modifica a entrada quando uma transferência posterior é inválida',
   assert.deepEqual(entrada, antes);
   assert.equal(Object.isFrozen(entrada), false);
   assert.equal(Object.isFrozen(entrada[0]), false);
+});
+
+test('integra modo leve à comanda sem alterar as dívidas exatas', () => {
+  const grupo = registrarDespesa(criarContexto(3), dadosDespesa({
+    valorCentavos: 10000, consumidoresIds: ['p1', 'p2', 'p3'],
+  }));
+  const antes = JSON.stringify(grupo);
+  const conta = contaDaGalera(grupo);
+  const exatos = acertosFlexiveisDaGalera(grupo, 'exato');
+  const leves = acertosFlexiveisDaGalera(grupo, 'leve');
+  assert.deepEqual(exatos.map((item) => item.valorExatoCentavos), [3333, 3333]);
+  assert.deepEqual(exatos.map((item) => item.valorRecomendadoCentavos), [3333, 3333]);
+  assert.deepEqual(leves.map((item) => item.valorExatoCentavos), [3333, 3333]);
+  assert.deepEqual(leves.map((item) => item.valorRecomendadoCentavos), [3300, 3300]);
+  assert.deepEqual(leves.map((item) => item.diferencaPendenteCentavos), [33, 33]);
+  assert.deepEqual(conta.acertos.map((item) => item.valorCentavos), [3333, 3333]);
+  assert.equal(JSON.stringify(grupo), antes);
+});
+
+test('compartilhamento respeita o modo e não anuncia quitação', () => {
+  const grupo = registrarDespesa(criarContexto(3), dadosDespesa({
+    valorCentavos: 10000, consumidoresIds: ['p1', 'p2', 'p3'],
+  }));
+  const conta = contaDaGalera(grupo);
+  const leves = acertosFlexiveisDaGalera(grupo, 'leve');
+  const textoLeve = textoParaCompartilharAcertoFlexivel('Minha galera', conta, leves, 'leve');
+  assert.match(textoLeve, /Sugestões de acerto/);
+  assert.match(textoLeve, /R\\$ 33,00/);
+  assert.match(textoLeve, /R\\$ 33,33/);
+  assert.match(textoLeve, /faltariam/i);
+  assert.match(textoLeve, /Nenhum pagamento ou perdão foi registrado/);
+  assert.ok(textoLeve.includes('\\n'));
+  assert.equal(textoLeve.includes('\\\\n'), false);
+  const exatos = acertosFlexiveisDaGalera(grupo, 'exato');
+  const textoExato = textoParaCompartilharAcertoFlexivel('Minha galera', conta, exatos, 'exato');
+  assert.match(textoExato, /Acertos exatos/);
+  assert.doesNotMatch(textoExato, /faltariam|acima da dívida/);
 });
