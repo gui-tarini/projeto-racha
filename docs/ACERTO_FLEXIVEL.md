@@ -1,7 +1,7 @@
 # Acerto Flexível — Issue #17
 
 ## Objetivo e estado atual
-Esta primeira etapa implementa o motor puro de propostas em `app/src/domain/acerto-flexivel.ts`. **Os valores exatos permanecem inalterados** e o módulo não registra pagamento, quitação, crédito, perdão nem transferência bancária. A integração visual ainda é pendente, assim como as Issues #18 e #19.
+Esta primeira entrega implementa o motor puro de propostas em `app/src/domain/acerto-flexivel.ts` **e a integração à tela Quem paga quem**. **Os valores exatos permanecem inalterados** e o módulo não registra pagamento, quitação, crédito, perdão nem transferência bancária. As Issues #18 e #19 permanecem futuras.
 
 ## Contrato
 ```ts
@@ -50,13 +50,13 @@ const semArredondamento = sugerirPagamentosFlexiveis(exatas); // exato é o padr
 - O modo Leve nunca sugere zero ou valor negativo, nem permite overflow.
 - Diferenças pendentes e excedentes são informativos. Como o sistema ainda não confirma pagamentos, **não mostrar `excedenteSugeridoCentavos` como dinheiro pago a mais ou crédito registrado**.
 
-### Recomendações para a interface (ainda não implementadas)
-Ao destacar a sugestão, mostrar também a dívida exata e **ou** a diferença pendente **ou** o excedente sugerido. Exemplos:
+### Interface implementada (revisão no iPhone pendente)
+A tela `app/src/app/grupos/[grupoId]/resumo.tsx` oferece **Exato — com centavos** (padrão) e **Leve — valores arredondados**, usando botões acessíveis com seleção visível. No modo Leve, `LinhaAcertoFlexivel` destaca a sugestão, mostra a dívida exata e a diferença pendente ou excedente sugerido. Exemplos:
 
 - “Sugestão R$ 33 — valor exato R$ 33,33; faltariam R$ 0,33 se pagasse a sugestão.”
 - “Sugestão R$ 34 — valor exato R$ 33,99; R$ 0,01 acima do valor devido, apenas se a pessoa concordar.”
 
-Não usar textos que afirmem que houve quitação automática ou que o credor recebeu o excedente. No compartilhamento, identificar propostas como propostas, e não como dívidas finais.
+O compartilhamento pelo recurso nativo do telefone usa o modo selecionado e explicita pendências e excedentes, sem afirmar quitação. A seleção é estado local da tela; não é salva no SQLite. Os saldos individuais exibidos permanecem exatos, independentemente da escolha.
 
 ## Cenário com três pessoas
 Uma conta de R$ 100 entre Ana (pagadora), Bruno e Carla continua com consumo de 3334, 3333 e 3333 centavos. Os acertos exatos permanecem de 3333 centavos para cada devedor; o modo leve sugere 3300 para cada um, com pendência hipotética de 33 centavos por devedor. Saldos, despesas, parcelas e persistência não mudam.
@@ -64,6 +64,9 @@ Uma conta de R$ 100 entre Ana (pagadora), Bruno e Carla continua com consumo de 
 ## Arquivos alterados
 - `app/src/domain/acerto-flexivel.ts`: motor de sugestões com arredondamento ao real mais próximo, pendência e excedente explícitos.
 - `app/tests/acerto-flexivel.test.mjs`: exemplos de 49/50 centavos, 33,99, dívidas pequenas, limites, conservação, determinismo, entradas inválidas, invariantes e integração com domínio existente.
+- `app/src/features/comanda.ts`: adapta os acertos exatos para a tela e gera texto de compartilhamento conforme a modalidade.
+- `app/src/ui/recibo.tsx`: apresenta sugestão, valor exato e diferenças com rótulos acessíveis.
+- `app/src/app/grupos/[grupoId]/resumo.tsx`: alternância Exato/Leve e compartilhamento do modo selecionado.
 - `docs/ACERTO_FLEXIVEL.md`: contrato e comportamento.
 
 ## Verificação
@@ -73,7 +76,7 @@ npm.cmd test
 npx.cmd tsc --noEmit
 npm.cmd run lint
 ```
-A validação registrada anteriormente (150 testes, TypeScript e lint aprovados em 28/11/2026) refere-se **à regra anterior de arredondamento sempre para baixo**; a regra atual precisa de nova execução. Não houve validação física no iPhone. A interface permanece fora desta etapa.
+A validação registrada anteriormente (150 testes, TypeScript e lint aprovados em 28/11/2026) refere-se **à regra anterior de arredondamento sempre para baixo**. O novo arredondamento e a interface **ainda precisam de execução dos testes, checagem de TypeScript, lint e validação no iPhone**; não afirmar aprovação sem essas verificações. Foram adicionados testes de integração à comanda e de texto compartilhado. Nenhum dispositivo foi testado por esta alteração remota.
 
 ## Sequência
-Continuar a Issue #17 com integração visual; Issue #18 contemplará pagamentos, confirmações e ajustes; Issue #19 contemplará otimização de transferências. O rateio percentual da branch separada permanece congelado.
+Após validar a integração visual e automatizada, revisar e concluir a Issue #17. Issue #18 contemplará pagamentos, confirmações e ajustes; Issue #19 contemplará otimização de transferências. O rateio percentual da branch separada permanece congelado.
