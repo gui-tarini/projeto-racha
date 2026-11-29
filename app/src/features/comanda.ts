@@ -138,5 +138,5 @@ export function textoParaCompartilharAcertoFlexivel(
     }
   }
   linhas.push('São apenas sugestões. Nenhum pagamento ou perdão foi registrado pelo Racha.');
-  return linhas.join('\\n');
+  return linhas.join('\n');
 }
