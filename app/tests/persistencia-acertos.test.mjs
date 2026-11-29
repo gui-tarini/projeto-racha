@@ -87,6 +87,17 @@ test('corrupção em um grupo antigo desfaz toda a migração, sem converter ou 
   assert.equal((await banco.getAllAsync('PRAGMA user_version'))[0].user_version, 1);
 });
 
+test('versão negativa do esquema preserva registros e metadados para recuperação', async (t) => {
+  const banco = abrirBancoNode();
+  t.after(() => banco.nativo.close());
+  await bancoAntigo(banco, [['teste', divida()]]);
+  await banco.execAsync('PRAGMA user_version = -1');
+  const antes = await banco.getAllAsync('SELECT * FROM grupos');
+  await assert.rejects(criarRepositorioGrupos(banco), /versão/i);
+  assert.deepEqual(await banco.getAllAsync('SELECT * FROM grupos'), antes);
+  assert.equal((await banco.getAllAsync('PRAGMA user_version'))[0].user_version, -1);
+});
+
 test('falha após escrita da migração faz rollback e permite repetir sem limpar o banco', async (t) => {
   const banco = abrirBancoNode();
   t.after(() => banco.nativo.close());

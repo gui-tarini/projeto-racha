@@ -5,14 +5,32 @@ commit. Horários apresentados em **America/Sao_Paulo (UTC−03:00)**.
 Este registro começa pela integração do Acerto Flexível; não representa todo o
 histórico anterior do projeto.
 
-## Não commitado — interface financeira das Issues #17, #18 e #19
+## Não commitado — auditoria das Issues #17, #18 e #19
+
+- **Registro** em 29/11/2026 às 16:46:17 (UTC−03:00).
+- **Autoria** de Codex, assistente de IA, sob solicitação do usuário.
+- **Branch** `feat/integracao-acerto-flexivel`, a partir de `6a0dcbf`.
+- **Mensagem proposta** `fix: corrige pendências identificadas na auditoria dos acertos`.
+
+| Classe | Mudança |
+| --- | --- |
+| `fix` | Vincula a revisão de perdão ao valor escolhido e distingue saldo zerado de decisão pendente na aba Acertos. |
+| `fix` | Restaura o avatar e o selo de acompanhantes no saldo individual. A abertura do banco rejeita versão negativa antes da migração. |
+| `perf` | Adia a reconstrução e a formatação das linhas do histórico até sua expansão. |
+| `test` | Quatro casos de regressão e medição reproduzível de leitura com 50 despesas e 200 eventos. |
+| `docs` | Matriz dos critérios de aceite, verificação da persistência e roteiro físico de validação. |
+
+282 testes aprovados, zero falhas. TypeScript, lint, exportação iOS e benchmark concluídos. Validação física pendente. [Relatório da auditoria](docs/AUDITORIA_ACERTO_FLEXIVEL.md).
+
+## 6a0dcbf — interface financeira das Issues #17, #18 e #19
 
 - **Registro desta entrada:** 29/11/2026 às 16:15:38 (UTC−03:00); horário do registro,
   não de cada edição ou teste.
 - **Implementação:** Codex, assistente de IA, sob solicitação do usuário.
 - **Branch:** `feat/integracao-acerto-flexivel`, baseada em `cc0db1a`.
-- **Estado:** alterações locais para revisão; sem novo commit, merge ou push.
-- **Mensagem proposta:** `feat: conecta pagamentos e acertos flexíveis à interface`.
+- **Autor registrado no Git:** Guilherme Tarini.
+- **Data/hora de autoria do commit:** 29/11/2026 às 16:23:10 (UTC−03:00).
+- **Mensagem:** `feat: conecta pagamentos e acertos flexíveis à interface`.
 
 | Classe | Mudança | Autoria |
 | --- | --- | --- |

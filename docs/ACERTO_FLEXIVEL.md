@@ -1,5 +1,7 @@
 # Acerto Flexível — Issues #17, #18 e #19
 
+A auditoria de 29/11/2026 verificou a integração contra a `main`, corrigiu falhas de revisão, apresentação e abertura do banco e registrou os critérios pendentes de teste no iPhone. [Matriz de aceite, evidências e roteiro no aparelho](AUDITORIA_ACERTO_FLEXIVEL.md).
+
 ## Objetivo e estado atual
 O motor puro em `app/src/domain/acerto-flexivel.ts` mantém as sugestões Exato/Leve sem modificar dívidas. A interface agora conecta o histórico SQLite v2 da [Issue #18](PAGAMENTOS_E_AJUSTES.md) a declarações, confirmações, ajustes e estados, e permite comparar os planos da [Issue #19](OTIMIZACAO_TRANSFERENCIAS.md). **Arredondar, otimizar e compartilhar continuam sem registrar pagamentos ou perdão.** A validação física no iPhone permanece pendente. Os registros históricos abaixo descrevem as etapas anteriores; o estado atual está na seção “Interface financeira integrada”.
 

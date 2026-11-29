@@ -155,6 +155,45 @@ test('quitação integral continua acessível pelo histórico da aba Acertos', a
   assert.equal(c.ui.navegacoes.at(-1)[1].params.historico, '1');
 });
 
+test('saldo zerado com declaração aberta mantém a decisão visível na aba Acertos', async (t) => {
+  const c = await cenario(t);
+  c.ui.abrir(RESUMO);
+  await c.declarar();
+  await c.despesa({ id: 'compensa', valorCentavos: 3333, consumidoresIds: ['p1'], pagadorId: 'p2' });
+  c.identidade('p1');
+  c.ui.abrir('app/(abas)/acertos.tsx');
+  assert.doesNotMatch(c.ui.texto(), /ACERTADO|Nada pendente com você/);
+  assert.match(c.ui.texto(), /saldo.*zerado/i);
+  assert.match(c.ui.texto(), /aguardando confirmação ou aceite/i);
+  assert.equal(c.estado().saldosPendentes[0].saldoPendenteCentavos, 0);
+  assert.equal(c.estado().operacoes[0].estado, 'declarado');
+});
+
+test('saldo individual preserva o avatar e o +1 histórico da main ao expandir os detalhes', async (t) => {
+  const grupo = registrarDespesa(criarContexto(2), dadosDespesa({ valorCentavos: 3333, consumidoresIds: ['p2'], cotas: [2] }));
+  const c = await cenario(t, { grupo });
+  c.ui.abrir(RESUMO);
+  const pessoa = c.ui.todos().find((n) => n.props.accessibilityState?.expanded === false && c.ui.texto(n).includes('Pessoa 2'));
+  assert.ok(pessoa);
+  assert.match(c.ui.texto(pessoa), /\+\s*1/);
+  pessoa.props.onPress();
+  c.ui.renderizar();
+  assert.match(c.ui.texto(), /consumiu R\$ 33,33/);
+});
+
+test('revisão do perdão exige nova escolha se o valor do residual mudar', async (t) => {
+  const c = await cenario(t, { valor: 33 });
+  c.ui.abrir(RESUMO);
+  await c.apertar('Propor perdão de R$ 0,33');
+  await c.despesa({ id: 'acrescimo', valorCentavos: 40, consumidoresIds: ['p2'] });
+  assert.equal(c.ui.todos().some((n) => n.props.accessibilityLabel === 'Confirmar proposta de perdão'), false);
+  await c.apertar('Propor perdão de R$ 0,73');
+  assert.equal(c.estado().historico.eventos.length, 0);
+  await c.apertar('Confirmar proposta de perdão');
+  assert.equal(c.estado().operacoes[0].valorCentavos, 73);
+  assert.equal(c.estado().saldosPendentes[0].saldoPendenteCentavos, 73);
+});
+
 for (const aceitar of [true, false]) {
   test(`proposta de perdão pela interface ${aceitar ? 'só quita com aceite do credor' : 'pode ser recusada sem reduzir a diferença'}`, async (t) => {
     const c = await cenario(t);

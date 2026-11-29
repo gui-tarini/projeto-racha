@@ -64,27 +64,27 @@ export function PropostaAjuste({ transferencia, saldos, autorId, bloqueado, onRe
   transferencia: TransferenciaDisponivel; saldos: readonly SaldoPendenteParticipante[]; autorId: string;
   bloqueado: boolean; onRegistrar: (dados: DadosEventoAcerto) => Promise<unknown>;
 }) {
-  const [revisao, setRevisao] = useState<{ id: string; operacaoId: string } | null>(null);
+  const [revisao, setRevisao] = useState<{ id: string; operacaoId: string; valorCentavos: number } | null>(null);
   const acao = useAcao();
   const valor = saldoTransferivelEntre(saldos, transferencia.deParticipanteId, transferencia.paraParticipanteId);
   const origem = saldos.find((s) => s.participanteId === transferencia.deParticipanteId)!;
   const ocupado = bloqueado || acao.executando;
 
   function salvar() {
-    if (!revisao) return;
+    if (!revisao || revisao.valorCentavos !== valor) return;
     void acao.executar(async () => {
       await onRegistrar({
         ...revisao, tipo: 'ajuste_proposto', autorId, ocorridoEm: new Date().toISOString(),
         deParticipanteId: transferencia.deParticipanteId, paraParticipanteId: transferencia.paraParticipanteId,
-        valorCentavos: valor, motivo: 'Perdão da diferença final proposto no aplicativo.',
+        motivo: 'Perdão da diferença final proposto no aplicativo.',
       });
       setRevisao(null);
     });
   }
 
-  if (!revisao) return <Botao titulo={`Propor perdão de ${formatarCentavos(valor)}`} compacto variante="secundario" desabilitado={ocupado}
+  if (revisao?.valorCentavos !== valor) return <Botao titulo={`Propor perdão de ${formatarCentavos(valor)}`} compacto variante="secundario" desabilitado={ocupado}
     dica={`Pede aceite de ${transferencia.para}; a proposta sozinha não reduz a dívida`}
-    onPress={() => setRevisao({ id: criarId(), operacaoId: criarId() })} />;
+    onPress={() => setRevisao({ id: criarId(), operacaoId: criarId(), valorCentavos: valor })} />;
   return <Recibo>
     <Apoio>{`Propor que ${transferencia.para} deixe de cobrar ${formatarCentavos(valor)}?`}</Apoio>
     <Meta>{`Saldo original nas despesas: ${formatarCentavos(Math.abs(origem.saldoDespesasCentavos))}. Pagamentos enviados confirmados: ${formatarCentavos(origem.pagamentosEnviadosCentavos)}.`}</Meta>

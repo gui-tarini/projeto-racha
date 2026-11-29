@@ -20,6 +20,7 @@ import { formatarCentavos } from '@/features/valores';
 import { Aviso, Botao, Link } from '@/ui/acao';
 import { DinheiroDestaque } from '@/ui/dinheiro';
 import { Divisoria } from '@/ui/entrada';
+import { Avatar } from '@/ui/pessoa';
 import { LinhaAcerto, LinhaAcertoFlexivel, Picotado, Recibo } from '@/ui/recibo';
 import { Segmentado } from '@/ui/segmentado';
 import { Bloco, EstadoDados, NaoEncontrado, Tela } from '@/ui/tela';
@@ -138,6 +139,7 @@ function Acertos({ grupo, abrirHistorico }: { grupo: Grupo; abrirHistorico: bool
           const original = conta.saldos.find((s) => s.participanteId === saldo.participanteId)!;
           const lado = saldo.saldoPendenteCentavos > 0 ? 'a receber' : saldo.saldoPendenteCentavos < 0 ? 'a pagar' : 'sem pendência';
           return <ComandaExpansivel key={saldo.participanteId} discreta titulo={original.nome} valorCentavos={Math.abs(saldo.saldoPendenteCentavos)}
+            avatar={<Avatar nome={original.nome} acompanhantes={original.acompanhantes} />}
             resumo={<Meta>{`${lado} · ${estadoFinanceiro(saldos, operacoes, saldo.participanteId)}${original.acompanhantes > 0 ? ` · ${textoAcompanhantes(original.acompanhantes)} nas despesas` : ''}`}</Meta>}>
             <Meta>{`Nas despesas: pagou ${formatarCentavos(original.pagoCentavos)} · consumiu ${formatarCentavos(original.consumoCentavos)}.`}</Meta>
             <Meta>{`Saldo original: ${formatarCentavos(Math.abs(saldo.saldoDespesasCentavos))} ${saldo.saldoDespesasCentavos > 0 ? 'a receber' : saldo.saldoDespesasCentavos < 0 ? 'a pagar' : '(zerado)'}.`}</Meta>

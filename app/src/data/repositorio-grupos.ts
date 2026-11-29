@@ -45,6 +45,7 @@ const FORMATO_INVALIDO = `
 async function migrar(banco: BancoLocal): Promise<void> {
   await transacionar(banco, async (transacao) => {
     const [metadados] = await transacao.getAllAsync<{ user_version: number }>('PRAGMA user_version');
+    if (metadados.user_version < 0) throw new Error('Versão do banco local inválida.');
     if (metadados.user_version > 2) throw new Error('Banco de uma versão mais recente do aplicativo.');
     if (metadados.user_version === 2) return;
     if (metadados.user_version === 0) {

@@ -63,6 +63,7 @@ export default function AcertosScreen() {
   if (carregando || erro || quemSou.carregando) return <EstadoDados />;
   const painel = meuPainel(grupos, quemSou.escolhas, historicos);
   const registros = meusRegistros(grupos, quemSou.escolhas, historicos);
+  const temDecisaoPendente = registros.some((r) => r.aguardando > 0);
   const nomes = meusNomes(grupos, quemSou.escolhas);
   const temDespesas = grupos.some((g) => g.despesas.length > 0);
 
@@ -93,9 +94,10 @@ export default function AcertosScreen() {
         </View>)}
       </Bloco>
     </> : temDespesas && painel.gruposComEscolha > 0 ? <Bloco>
-      {/* Com grupo sem escolha, ainda não dá para carimbar "Acertado". */}
-      {painel.semEscolha.length === 0 ? <Selo texto="Acertado" /> : null}
-      <Apoio>Nada pendente com você nos grupos escolhidos.</Apoio>
+      {painel.semEscolha.length === 0 && !temDecisaoPendente ? <Selo texto="Acertado" /> : null}
+      <Apoio>{temDecisaoPendente
+        ? 'Seu saldo está zerado nos grupos escolhidos. Há registros aguardando decisão abaixo.'
+        : 'Nada pendente com você nos grupos escolhidos.'}</Apoio>
     </Bloco> : null}
 
     {painel.semEscolha.length > 0 && painel.gruposComEscolha > 0 ? <Bloco gap={space.xs}>

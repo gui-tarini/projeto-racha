@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict';
 import { performance } from 'node:perf_hooks';
 
-import { criarHistoricoAcertos, sugerirAcertosPendentes } from '../src/domain/acertos.ts';
+import { criarHistoricoAcertos, registrarEventoAcerto, sugerirAcertosPendentes } from '../src/domain/acertos.ts';
 import { registrarDespesa } from '../src/domain/despesas.ts';
 import { otimizarTransferencias, sugerirAcertosOtimizados } from '../src/domain/otimizacao-transferencias.ts';
+import { historicoFinanceiro, painelDeAcertos, planoDeAcertos } from '../src/features/acertos-apresentacao.ts';
 import { criarContexto, dadosDespesa } from '../tests/fixtures/nucleo.mjs';
 
 function medir(acao, repeticoes) {
@@ -67,4 +68,27 @@ console.table([
     medianaMs: medir(() => sugerirAcertosPendentes(grupo, historico), 100) },
   { algoritmo: 'sugerirAcertosOtimizados', transferencias: otimizado.transferencias.length,
     medianaMs: medir(() => sugerirAcertosOtimizados(grupo, historico), 100) },
+]);
+
+// Custo de leitura fora do núcleo do otimizador. Preparação excluída das medianas.
+let frequente = criarContexto(4);
+for (let i = 0; i < 50; i++) {
+  frequente = registrarDespesa(frequente, dadosDespesa({ id: String(i), valorCentavos: 300, consumidoresIds: ['p2'] }));
+}
+let trilha = criarHistoricoAcertos(frequente.id);
+for (let i = 0; i < 100; i++) {
+  const base = { operacaoId: String(i), ocorridoEm: '2032-06-15T22:00:00Z' };
+  trilha = registrarEventoAcerto(frequente, trilha, { ...base, id: `d${i}`, tipo: 'pagamento_declarado',
+    autorId: 'p2', deParticipanteId: 'p2', paraParticipanteId: 'p1', valorCentavos: 1 }, trilha.versao);
+  trilha = registrarEventoAcerto(frequente, trilha, { ...base, id: `c${i}`, tipo: 'pagamento_confirmado', autorId: 'p1' }, trilha.versao);
+}
+function lerResumo() {
+  painelDeAcertos(frequente, trilha);
+  return planoDeAcertos(frequente, trilha, 'exato', 'atual');
+}
+assert.equal(lerResumo().propostas[0].valorExatoCentavos, 14900);
+console.log('Leitura inicial do resumo, 4 pessoas, 50 despesas e 200 eventos. Medianas de 5 execuções, sem renderização ou SQLite.');
+console.table([
+  { leitura: 'histórico recolhido', medianaMs: medir(lerResumo, 5) },
+  { leitura: 'histórico expandido', medianaMs: medir(() => { lerResumo(); historicoFinanceiro(frequente, trilha); }, 5) },
 ]);
