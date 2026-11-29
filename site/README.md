@@ -39,39 +39,15 @@ Cada atualização exige arrastar a pasta de novo.
 
 ### GitHub Pages
 
-A opção "Deploy from a branch" só aceita a raiz ou `/docs`. Para publicar
-`site/`, é preciso um workflow:
+A opção "Deploy from a branch" só aceita a raiz ou `/docs`. Por isso `site/` é
+publicada pelo workflow `.github/workflows/pages.yml`.
 
 1. Em **Settings → Pages → Source**, escolha **GitHub Actions** (exige permissão
    de administrador no repositório).
-2. Crie `.github/workflows/pages.yml` com o conteúdo abaixo e leve para a `main`.
+2. Leve o workflow para a `main`. A partir daí, cada mudança em `site/` publica
+   sozinha; para publicar à mão, use **Actions → Publicar site → Run workflow**.
 
-```yaml
-name: Publicar site
-on:
-  push:
-    branches: [main]
-    paths: ['site/**', '.github/workflows/pages.yml']
-  workflow_dispatch:
-permissions:
-  contents: read
-  pages: write
-  id-token: write
-jobs:
-  publicar:
-    runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deploy.outputs.page_url }}
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v3
-        with:
-          path: site
-      - id: deploy
-        uses: actions/deploy-pages@v4
-```
+Endereço esperado: <https://gui-tarini.github.io/projeto-racha/>.
 
 ## Revisar antes do deploy
 
