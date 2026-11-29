@@ -4,6 +4,7 @@
  * Sem React, para testar no Node.
  */
 import { calcularResumoFinanceiro, sugerirAcertos } from '../domain/financeiro.ts';
+import { sugerirPagamentosFlexiveis, type ModalidadeAcertoFlexivel } from '../domain/acerto-flexivel.ts';
 import type { Despesa, Grupo, Sessao } from '../domain/modelos.ts';
 import { consultarPresentes } from '../domain/sessoes.ts';
 import { somarCentavos } from '../domain/validacoes.ts';
@@ -87,4 +88,55 @@ export function textoParaCompartilhar(titulo: string, conta: Conta): string {
   }
   linhas.push('Feito no Racha. O app só calcula; o acerto é entre vocês.');
   return linhas.join('\n');
+}
+
+/** Propostas opcionais para a UI; não substituem os saldos exatos da Conta. */
+export type AcertoFlexivelExibicao = Readonly<{
+  de: string;
+  para: string;
+  valorExatoCentavos: number;
+  valorRecomendadoCentavos: number;
+  diferencaPendenteCentavos: number;
+  excedenteSugeridoCentavos: number;
+}>;
+
+export function acertosFlexiveisDaGalera(
+  grupo: Grupo,
+  modalidade: ModalidadeAcertoFlexivel,
+): readonly AcertoFlexivelExibicao[] {
+  const nome = (id: string) => grupo.participantes.find((p) => p.id === id)?.nome ?? '—';
+  return Object.freeze(sugerirPagamentosFlexiveis(sugerirAcertos(grupo), modalidade).map((sugestao) =>
+    Object.freeze({
+      de: nome(sugestao.deParticipanteId),
+      para: nome(sugestao.paraParticipanteId),
+      valorExatoCentavos: sugestao.valorExatoCentavos,
+      valorRecomendadoCentavos: sugestao.valorRecomendadoCentavos,
+      diferencaPendenteCentavos: sugestao.diferencaPendenteCentavos,
+      excedenteSugeridoCentavos: sugestao.excedenteSugeridoCentavos,
+    }),
+  ));
+}
+
+/** Compartilha o modo visual selecionado sem anunciar pagamento nem quitação. */
+export function textoParaCompartilharAcertoFlexivel(
+  titulo: string,
+  conta: Conta,
+  acertos: readonly AcertoFlexivelExibicao[],
+  modalidade: ModalidadeAcertoFlexivel,
+): string {
+  const linhas = [
+    `${titulo} — total ${formatarCentavos(conta.totalCentavos)}`,
+    modalidade === 'leve' ? 'Sugestões de acerto (modo Leve):' : 'Acertos exatos:',
+  ];
+  if (acertos.length === 0) linhas.push('Tudo certo: ninguém deve ninguém.');
+  for (const acerto of acertos) {
+    linhas.push(`• ${acerto.de} → ${acerto.para}: ${formatarCentavos(acerto.valorRecomendadoCentavos)}`);
+    if (modalidade === 'leve' && acerto.diferencaPendenteCentavos > 0) {
+      linhas.push(`  Exato: ${formatarCentavos(acerto.valorExatoCentavos)}; faltariam ${formatarCentavos(acerto.diferencaPendenteCentavos)}.`);
+    } else if (modalidade === 'leve' && acerto.excedenteSugeridoCentavos > 0) {
+      linhas.push(`  Exato: ${formatarCentavos(acerto.valorExatoCentavos)}; sugestão ${formatarCentavos(acerto.excedenteSugeridoCentavos)} acima da dívida.`);
+    }
+  }
+  linhas.push('São apenas sugestões. Nenhum pagamento ou perdão foi registrado pelo Racha.');
+  return linhas.join('\\n');
 }
