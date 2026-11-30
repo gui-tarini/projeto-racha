@@ -113,6 +113,38 @@ test('seleção no Início vale nas abas e nas ações de acerto de grupos com I
   assert.equal(c.chamadas[0].autorId, 'outra-pessoa-1');
 });
 
+test('saldo líquido mantém as duas dívidas quando entradas e saídas se equilibram', async (t) => {
+  const outro = registrarDespesa(criarContexto(2, 'outro'), dadosDespesa({
+    valorCentavos: 10000, pagadorId: 'p2', consumidoresIds: ['p1'],
+  }));
+  const c = await cenario(t, { valor: 10000, grupos: [outro] });
+  c.ui.abrir('app/(abas)/acertos.tsx');
+  assert.match(c.ui.texto(), /−\sR\$\s100,00/);
+  assert.match(c.ui.texto(), /apenas os grupos em que seu nome está associado/);
+
+  c.identidade('p2', 'outro');
+  assert.match(c.ui.texto(), /100,00 você deve.*100,00 te devem.*Saldo líquido previsto R\$\s0,00/);
+  assert.match(c.ui.texto(), /entradas e saídas previstas se equilibram/);
+  assert.doesNotMatch(c.ui.texto(), /Acertado|Nada pendente|apenas os grupos em que seu nome está associado/i);
+  assert.equal(c.ui.todos().filter((no) => no.props.accessibilityHint === 'Abre o acerto deste grupo').length, 2);
+
+  c.identidade(null, 'teste');
+  c.identidade(null, 'outro');
+  assert.doesNotMatch(c.ui.texto(), /Saldo líquido previsto/);
+  assert.ok(c.ui.botao('Escolher meu nome'));
+});
+
+test('valor previsto grande mantém BRL, sinal e ajuste de fonte', async (t) => {
+  const c = await cenario(t, { valor: Number.MAX_SAFE_INTEGER, identidade: 'p1' });
+  c.ui.abrir('app/(abas)/acertos.tsx');
+  const valor = c.ui.todos().find((no) => no.props.accessibilityLabel === '+ R$ 90.071.992.547.409,91');
+  assert.ok(valor);
+  assert.equal(c.ui.texto(valor).replaceAll('\u00a0', ' '), '+ R$ 90.071.992.547.409,91');
+  assert.equal(valor.props.adjustsFontSizeToFit, true);
+  assert.ok(valor.props.maxFontSizeMultiplier > 1);
+  assert.match(c.ui.texto(), /entrada líquida de R\$ 90.071.992.547.409,91/);
+});
+
 test('dois toques ao abrir pagamento não geram IDs redundantes', async (t) => {
   const c = await cenario(t);
   c.ui.abrir(RESUMO);
@@ -328,6 +360,9 @@ test('fluxo nas telas reais: declarar parcial, escolher recebedor, confirmar e a
   assert.match(c.ui.texto(), /Aguardando confirmação/);
   assert.equal(c.ui.todos().some((n) => n.props.accessibilityLabel === 'Já recebi'), false);
 
+  c.ui.abrir('app/(abas)/acertos.tsx');
+  assert.ok(c.ui.todos().some((no) => no.props.accessibilityLabel === '− R$ 33,33'));
+  c.ui.abrir(RESUMO);
   await c.apertar('Trocar quem é você');
   assert.equal(c.ui.navegacoes.at(-1)[1], '/quem-sou');
   c.ui.abrir('app/quem-sou.tsx');
@@ -350,6 +385,7 @@ test('fluxo nas telas reais: declarar parcial, escolher recebedor, confirmar e a
   for (const tela of ['app/(abas)/index.tsx', 'app/(abas)/grupos/index.tsx', 'app/(abas)/acertos.tsx']) {
     c.ui.abrir(tela);
     assert.match(c.ui.texto(), /13,33/, tela);
+    if (tela.endsWith('/acertos.tsx')) assert.ok(c.ui.todos().some((no) => no.props.accessibilityLabel === '+ R$ 13,33'));
     if (tela !== 'app/(abas)/index.tsx') assert.doesNotMatch(c.ui.texto(), /33,33/, tela);
     else assert.ok(c.ui.todos().some((n) => /^Encontro de teste,.*R\$ 13,33/.test(n.props.accessibilityLabel ?? '')),
       'o cartão do grupo mostra a pendência; a comanda aberta continua mostrando o gasto total original');
@@ -392,6 +428,7 @@ test('quitação integral continua acessível pelo histórico da aba Acertos', a
   assert.match(c.ui.texto(), /Nenhum saldo pendente/);
   assert.ok(c.estado().saldosPendentes.every((s) => s.saldoPendenteCentavos === 0));
   c.ui.abrir('app/(abas)/acertos.tsx');
+  assert.match(c.ui.texto(), /Saldo líquido previsto R\$\s0,00/);
   assert.match(c.ui.texto(), /Nada pendente com você/);
   const historico = c.ui.todos().find((n) => n.props.accessibilityHint === 'Abre as declarações e o histórico financeiro deste grupo');
   assert.ok(historico);

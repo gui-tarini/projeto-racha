@@ -20,12 +20,15 @@ export function Dinheiro({ centavos, cor = color.ink, forte = true, style }: {
  * Valor principal da tela. A fonte base vem do tamanho do texto; o ajuste do
  * iOS só termina o encaixe. Sem `lineHeight`, que cortava o topo dos dígitos.
  */
-export function DinheiroDestaque({ centavos, cor = color.ink, style }: {
-  centavos: number; cor?: string; style?: StyleProp<TextStyle>;
+export function DinheiroDestaque({ centavos, cor = color.ink, style, comSinal = false }: {
+  centavos: number; cor?: string; style?: StyleProp<TextStyle>; comSinal?: boolean;
 }) {
-  const texto = valorInteiro(centavos);
+  const sinal = comSinal && centavos !== 0 ? (centavos > 0 ? '+' : '−') : '';
+  const valor = sinal ? Math.abs(centavos) : centavos;
+  const texto = sinal ? `${sinal} ${valorInteiro(valor)}` : valorInteiro(valor);
+  const rotulo = sinal ? `${sinal} ${formatarCentavos(valor)}` : formatarCentavos(valor);
   return <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.3} maxFontSizeMultiplier={ESCALA_MAXIMA.destaque}
-    accessibilityLabel={formatarCentavos(centavos)}
+    accessibilityLabel={rotulo}
     style={[{ fontSize: tamanhoValorDestaque(texto), fontWeight: '800', fontVariant: ['tabular-nums'], color: cor, paddingVertical: 4 }, style]}>
     {texto}
   </Text>;

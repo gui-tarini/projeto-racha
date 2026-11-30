@@ -3,7 +3,7 @@ import test from 'node:test';
 
 import { calcularSaldosPendentes, criarHistoricoAcertos, registrarEventoAcerto, saldoTransferivelEntre } from '../src/domain/acertos.ts';
 import { registrarDespesa } from '../src/domain/despesas.ts';
-import { acoesDaOperacao, estadoFinanceiro, historicoFinanceiro, painelDeAcertos, planoDeAcertos, podeProporAjuste, valorDoPagamento, valorInicialPagamento } from '../src/features/acertos-apresentacao.ts';
+import { acoesDaOperacao, estadoFinanceiro, historicoFinanceiro, painelDeAcertos, planoDeAcertos, podeProporAjuste, saldoLiquidoPrevisto, valorDoPagamento, valorInicialPagamento } from '../src/features/acertos-apresentacao.ts';
 import { historicoDaGalera, textoParaCompartilharAcertoFlexivel, textoParaCompartilharSessao } from '../src/features/comanda.ts';
 import { situacaoDoGrupo } from '../src/features/painel.ts';
 import { meuPainel, meusRegistros, situacaoParaMim } from '../src/features/quem-sou.ts';
@@ -135,4 +135,16 @@ test('sessão compartilha referência original e pendência atual do grupo com d
   assert.match(atual, /Pessoa 2 → Pessoa 1: R\$ 13,33/);
   assert.doesNotMatch(atual, /•.*R\$ 33,33/);
   assert.equal(texto.includes('\\n'), false);
+});
+
+test('a projeção usa a diferença dos totais em centavos inteiros', () => {
+  for (const [teDevemCentavos, voceDeveCentavos, esperado] of [
+    [8000, 10000, -2000],
+    [10000, 8000, 2000],
+    [10000, 10000, 0],
+    [0, 0, 0],
+    [Number.MAX_SAFE_INTEGER, Number.MAX_SAFE_INTEGER - 1, 1],
+  ]) {
+    assert.equal(saldoLiquidoPrevisto({ teDevemCentavos, voceDeveCentavos }), esperado);
+  }
 });
