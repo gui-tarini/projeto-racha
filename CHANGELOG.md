@@ -5,6 +5,22 @@ commit. Horários apresentados em **America/Sao_Paulo (UTC−03:00)**.
 Este registro começa pela integração do Acerto Flexível; não representa todo o
 histórico anterior do projeto.
 
+## Em revisão — teclado nativo e formulários (#36)
+
+- **Registro** em 29/11/2026 às 19:07:56 (UTC−03:00).
+- **Autoria** de Codex, assistente de IA, sob solicitação do usuário.
+- **Branch** `fix/p0-teclado-formularios`, a partir de `fa7de56`.
+- **Mensagem proposta** `fix: mantém campos visíveis com o teclado aberto`.
+
+| Classe | Mudança |
+| --- | --- |
+| `fix` | Ajusta o espaço visível no iOS, rola até o campo focado e mantém as ações alcançáveis durante a digitação. |
+| `test` | Cobre geometria, foco, callbacks, rodapé, validação e redimensionamento. |
+| `docs` | Registra hipótese e roteiro de teste e capturas no iPhone. |
+
+317 testes aprovados, zero falhas. TypeScript, lint e exportação iOS passaram.
+O teste físico permanece pendente. [Diagnóstico e roteiro da Issue #36](docs/TECLADO_FORMULARIOS.md).
+
 ## Em revisão — confiabilidade das ações financeiras (#33)
 
 - **Registro** em 29/11/2026 às 18:28:34 (UTC−03:00).

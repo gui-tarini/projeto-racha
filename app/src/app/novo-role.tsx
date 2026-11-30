@@ -133,7 +133,7 @@ function NovoRole({ galeraInicial }: { galeraInicial: string }) {
         <Campo rotulo="Adicionar pessoa" placeholder="Nome e Enter" value={novoNome} erro={erroNome}
           onChangeText={(t) => { setNovoNome(t); setErroNome(null); }} onSubmitEditing={() => adicionar(novoNome)}
           submitBehavior="submit" returnKeyType="next" maxLength={40} autoCapitalize="words" />
-        {novoNome.trim() ? <Botao titulo={`Adicionar ${limparNome(novoNome)}`} variante="secundario" compacto onPress={() => adicionar(novoNome)} /> : null}
+        {novoNome.trim() ? <Botao titulo={`Adicionar ${limparNome(novoNome)}`} variante="secundario" compacto manterTeclado onPress={() => adicionar(novoNome)} /> : null}
       </View>
       {sugestoes.length > 0 ? <View style={estilos.chips}>
         {sugestoes.map((nome) => <ChipNome key={nome} adicionar nome={nome} onPress={() => adicionar(nome)} />)}

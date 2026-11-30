@@ -103,7 +103,7 @@ export function PagamentoAcerto({ transferencia, saldos, autorId, tipo = 'pagame
           setErro(null);
           setRascunho({ ...rascunho, texto: valorExato.replace(/[^\d,]/g, '') });
         }} /> : null}
-      <Botao titulo={direto ? 'Revisar recebimento' : 'Revisar pagamento'} compacto desabilitado={ocupado} onPress={revisar} />
+      <Botao titulo={direto ? 'Revisar recebimento' : 'Revisar pagamento'} compacto manterTeclado desabilitado={ocupado} onPress={revisar} />
     </Bloco> : <Bloco>
       <Apoio>{direto
         ? `${transferencia.para} informa que recebeu ${formatarCentavos(rascunho.conferido)} de ${transferencia.de}. Confere?`

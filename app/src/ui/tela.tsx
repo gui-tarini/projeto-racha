@@ -1,7 +1,6 @@
 import type { ReactNode } from 'react';
-import { ActivityIndicator, Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
-import { useHeaderHeight } from 'expo-router/react-navigation';
 import { useReducedMotion } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -10,27 +9,35 @@ import { Aviso, Botao } from '@/ui/acao';
 import { Icone } from '@/ui/icone';
 import { Apoio, Editorial, Folio, Titulo } from '@/ui/texto';
 import { ALVO, color, layout, space } from '@/ui/tema';
+import { FocoFormulario, useTecladoFormulario } from '@/ui/use-teclado-formulario';
 
 /**
- * Esqueleto de toda tela: coluna de leitura com respiro, rolagem e um rodapé
- * fixo para a ação principal (fora da rolagem, acima do teclado e do gesto).
+ * Rodapé fixo em repouso. Durante a digitação, a rolagem inclui as ações do
+ * rodapé para que elas caibam mesmo com teclado e texto ampliado.
  */
 export function Tela({ children, rodape, semCabecalho = false }: {
   children: ReactNode; rodape?: ReactNode;
   /** Tela sem barra nativa: a própria tela respeita o topo seguro. */
   semCabecalho?: boolean;
 }) {
-  const alturaCabecalho = useHeaderHeight();
-  return <SafeAreaView style={estilos.tela} edges={semCabecalho ? ['top', 'left', 'right', 'bottom'] : ['left', 'right', 'bottom']}>
-    <KeyboardAvoidingView style={estilos.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      keyboardVerticalOffset={semCabecalho ? 0 : alturaCabecalho}>
-      <ScrollView keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" contentInsetAdjustmentBehavior="never"
-        contentContainerStyle={estilos.conteudo}>
-        {children}
-      </ScrollView>
-      {rodape ? <View style={estilos.rodape}><View style={estilos.coluna}>{rodape}</View></View> : null}
-    </KeyboardAvoidingView>
-  </SafeAreaView>;
+  const { area, rolagem, ajuste, foco, agendar, atualizarAltura, atualizarPosicao } = useTecladoFormulario();
+  const acoes = rodape ? <View key="rodape" style={estilos.rodape}><View style={estilos.coluna}>{rodape}</View></View> : null;
+  return <FocoFormulario.Provider value={foco}>
+    <SafeAreaView style={estilos.tela} edges={semCabecalho ? ['top', 'left', 'right', 'bottom'] : ['left', 'right', 'bottom']}>
+      <View ref={area} collapsable={false} style={[estilos.flex, { paddingBottom: ajuste.espaco }]} onLayout={agendar}>
+        <ScrollView ref={rolagem} style={estilos.flex} keyboardShouldPersistTaps="handled" keyboardDismissMode="none"
+          automaticallyAdjustKeyboardInsets={false} contentInsetAdjustmentBehavior="never"
+          onLayout={({ nativeEvent }) => atualizarAltura(nativeEvent.layout.height)}
+          onContentSizeChange={agendar}
+          onScroll={({ nativeEvent }) => atualizarPosicao(nativeEvent.contentOffset.y)} scrollEventThrottle={16}
+          contentContainerStyle={estilos.crescer}>
+          <View key="conteudo" style={estilos.conteudo}>{children}</View>
+          {ajuste.aberto ? acoes : null}
+        </ScrollView>
+        {ajuste.aberto ? null : acoes}
+      </View>
+    </SafeAreaView>
+  </FocoFormulario.Provider>;
 }
 
 /** Bloco de conteúdo com espaçamento interno curto (título + lista). */
@@ -83,6 +90,7 @@ export function NaoEncontrado({ oque }: { oque: string }) {
 
 const estilos = StyleSheet.create({
   flex: { flex: 1 },
+  crescer: { flexGrow: 1 },
   cabecalho: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   voltar: { width: ALVO, height: ALVO, marginLeft: -space.md, alignItems: 'center', justifyContent: 'center' },
   tela: { flex: 1, backgroundColor: color.background },
