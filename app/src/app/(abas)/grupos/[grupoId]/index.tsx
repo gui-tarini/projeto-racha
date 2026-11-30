@@ -39,7 +39,7 @@ function NomeEditavel({ valor, rotulo, onSalvar, desabilitado, estilo = 'pessoa'
   return <View style={{ gap: space.sm, flexGrow: 1, flexBasis: 220 }}>
     <Campo rotulo={rotulo} value={texto} onChangeText={setTexto} autoFocus maxLength={60} returnKeyType="done" onSubmitEditing={salvar} />
     <View style={estilos.linhaAcoes}>
-      <Botao titulo="Salvar" compacto carregando={acao.executando} onPress={salvar} />
+      <Botao titulo="Salvar" compacto manterTeclado carregando={acao.executando} onPress={salvar} />
       <Link titulo="Desistir" onPress={() => setEditando(false)} />
     </View>
     <Aviso erro={acao.erro} />
@@ -100,7 +100,7 @@ function Galera({ grupo }: { grupo: Grupo }) {
       <View style={{ gap: space.sm, marginTop: space.md }}>
         <Campo rotulo="Adicionar pessoa" placeholder="Nome" value={novo} erro={erroNome} maxLength={40} autoCapitalize="words"
           returnKeyType="done" onChangeText={(t) => { setNovo(t); setErroNome(null); }} onSubmitEditing={() => incluir(novo)} />
-        {novo.trim() ? <Botao titulo={`Adicionar ${limparNome(novo)}`} variante="secundario" compacto carregando={adicionar.executando} onPress={() => incluir(novo)} /> : null}
+        {novo.trim() ? <Botao titulo={`Adicionar ${limparNome(novo)}`} variante="secundario" compacto manterTeclado carregando={adicionar.executando} onPress={() => incluir(novo)} /> : null}
         {sugestoes.length > 0 ? <View style={estilos.chips}>
           {sugestoes.map((nome) => <ChipNome key={nome} adicionar nome={nome} desabilitado={salvando} onPress={() => incluir(nome)} />)}
         </View> : null}

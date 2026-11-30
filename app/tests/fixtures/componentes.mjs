@@ -10,10 +10,14 @@ const raiz = fileURLToPath(new URL('../../src/', import.meta.url));
 
 /** Executa os componentes e handlers reais, substituindo somente APIs nativas e
  * hooks de renderização. Não é um simulador nativo nem valida layout/VoiceOver. */
-export function componentes({ grupos, quemSou, criarId, parametros = {}, agora = '2032-06-15T22:00:00Z' }) {
+export function componentes({ grupos, quemSou, criarId, plataforma = 'ios', parametros = {}, agora = '2032-06-15T22:00:00Z' }) {
   const navegacoes = [];
   const mensagens = [];
   const anuncios = [];
+  const teclado = [];
+  const eventosTeclado = new Map();
+  const quadros = new Map();
+  let proximoQuadro = 0;
   const cache = new Map();
   const fibras = new Map();
   let atual;
@@ -29,6 +33,11 @@ export function componentes({ grupos, quemSou, criarId, parametros = {}, agora =
     return atual.slots[indice];
   };
   const hooks = {
+    createContext: (valor) => {
+      const contexto = { valor };
+      return { contexto, Provider: { contexto } };
+    },
+    useContext: ({ contexto }) => contexto.valor,
     useState: (inicial) => {
       const estado = slot(() => ({ valor: typeof inicial === 'function' ? inicial() : inicial }));
       return [estado.valor, (valor) => {
@@ -42,6 +51,7 @@ export function componentes({ grupos, quemSou, criarId, parametros = {}, agora =
       if (!iguais(memo.deps, deps)) { memo.valor = calcular(); memo.deps = deps; }
       return memo.valor;
     },
+    useCallback: (callback, deps) => hooks.useMemo(() => callback, deps),
     useEffect: (acao, deps) => {
       const efeito = slot(() => ({}));
       if (!iguais(efeito.deps, deps)) {
@@ -54,8 +64,18 @@ export function componentes({ grupos, quemSou, criarId, parametros = {}, agora =
   const nativo = {
     View: 'View', Text: 'Text', Pressable: 'Pressable', TextInput: 'TextInput', Image: 'Image',
     ScrollView: 'ScrollView', KeyboardAvoidingView: 'KeyboardAvoidingView', ActivityIndicator: 'ActivityIndicator',
-    StyleSheet: { create: (v) => v, hairlineWidth: 1 }, Platform: { OS: 'ios', select: (v) => v.ios ?? v.default },
-    Keyboard: { dismiss() {} }, AccessibilityInfo: { announceForAccessibility: (v) => anuncios.push(v) },
+    StyleSheet: { create: (v) => v, hairlineWidth: 1 }, Platform: { OS: plataforma, select: (v) => v[plataforma] ?? v.native ?? v.default },
+    Keyboard: {
+      dismiss: () => teclado.push('dispensado'),
+      metrics: () => null,
+      addListener: (evento, callback) => {
+        const ouvintes = eventosTeclado.get(evento) ?? new Set();
+        ouvintes.add(callback);
+        eventosTeclado.set(evento, ouvintes);
+        return { remove: () => ouvintes.delete(callback) };
+      },
+    },
+    AccessibilityInfo: { announceForAccessibility: (v) => anuncios.push(v) },
     Share: { share: async (v) => { mensagens.push(v.message); } },
   };
   const router = {
@@ -75,7 +95,11 @@ export function componentes({ grupos, quemSou, criarId, parametros = {}, agora =
     const codigo = ts.transpileModule(readFileSync(arquivo, 'utf8'), {
       compilerOptions: { jsx: ts.JsxEmit.ReactJSX, module: ts.ModuleKind.CommonJS, esModuleInterop: true },
     }).outputText;
-    runInNewContext(codigo, { exports: mod.exports, module: mod, Date: Relogio, Error, TypeError, RangeError, require: (nome) => {
+    runInNewContext(codigo, {
+      exports: mod.exports, module: mod, Date: Relogio, Error, TypeError, RangeError,
+      requestAnimationFrame: (callback) => { quadros.set(++proximoQuadro, callback); return proximoQuadro; },
+      cancelAnimationFrame: (id) => quadros.delete(id),
+      require: (nome) => {
       if (nome === 'react') return hooks;
       if (nome === 'react-native') return nativo;
       if (nome === 'react-native-safe-area-context') return { SafeAreaView: 'SafeAreaView' };
@@ -100,6 +124,13 @@ export function componentes({ grupos, quemSou, criarId, parametros = {}, agora =
     if (elemento === null || elemento === undefined || typeof elemento === 'boolean') return null;
     if (Array.isArray(elemento)) return elemento.map((e, i) => visitar(e, `${caminho}/${e?.key ?? i}`));
     if (typeof elemento !== 'object') return elemento;
+    if (elemento.type?.contexto) {
+      const contexto = elemento.type.contexto;
+      const anterior = contexto.valor;
+      contexto.valor = elemento.props.value;
+      try { return visitar(elemento.props.children, caminho); }
+      finally { contexto.valor = anterior; }
+    }
     if (typeof elemento.type === 'function') {
       const chave = `${caminho}/${elemento.key ?? elemento.type.name}`;
       vistas.add(chave);
@@ -134,7 +165,16 @@ export function componentes({ grupos, quemSou, criarId, parametros = {}, agora =
   const texto = (no = arvore) => Array.isArray(no) ? no.map((v) => texto(v)).join(' ')
     : no && typeof no === 'object' ? texto(no.props.children) : no === null || no === undefined ? '' : String(no);
   return {
-    navegacoes, mensagens, anuncios, renderizar, todos, texto,
+    navegacoes, mensagens, anuncios, teclado, renderizar, todos, texto,
+    emitirTeclado: (evento, dados = {}) => eventosTeclado.get(evento)?.forEach((callback) => callback(dados)),
+    ouvintesTeclado: () => [...eventosTeclado.values()].reduce((total, ouvintes) => total + ouvintes.size, 0),
+    avancarQuadro: () => {
+      const callbacks = [...quadros.values()];
+      quadros.clear();
+      callbacks.forEach((callback) => callback());
+      renderizar();
+    },
+    desmontar: () => { raizAtual = null; renderizar(); },
     abrir: (arquivo, props = {}) => {
       const componente = carregar(resolve(raiz, arquivo));
       raizAtual = { type: componente.default ?? componente[props.exportado], props };

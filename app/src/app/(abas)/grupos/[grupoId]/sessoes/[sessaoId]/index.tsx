@@ -132,7 +132,7 @@ function NaMesa({ grupo, sessao, presentes }: { grupo: Grupo; sessao: Sessao; pr
     <View style={estilos.fora}>
       <Campo rotulo="Chamar gente nova" placeholder="Nome" value={novo} erro={erroNome} maxLength={40} autoCapitalize="words"
         returnKeyType="done" onChangeText={(t) => { setNovo(t); setErroNome(null); }} onSubmitEditing={chamar} />
-      {novo.trim() ? <Botao titulo={`Pôr ${limparNome(novo)} na mesa`} variante="secundario" compacto carregando={acao.executando} onPress={chamar} /> : null}
+      {novo.trim() ? <Botao titulo={`Pôr ${limparNome(novo)} na mesa`} variante="secundario" compacto manterTeclado carregando={acao.executando} onPress={chamar} /> : null}
     </View>
     <Aviso erro={acao.erro} />
   </ComandaExpansivel>;

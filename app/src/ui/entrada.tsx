@@ -1,8 +1,9 @@
-import { useState, type ReactNode } from 'react';
+import { useContext, useEffect, useMemo, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View, type TextInputProps } from 'react-native';
 
 import { rotuloTecla, type Tecla } from '@/features/teclado-valor';
 import { color, ESCALA_MAXIMA, radius, space, typography } from '@/ui/tema';
+import { FocoFormulario } from '@/ui/use-teclado-formulario';
 
 /**
  * Campo de texto com rótulo visível. Um único contorno, que fica violeta no
@@ -10,11 +11,18 @@ import { color, ESCALA_MAXIMA, radius, space, typography } from '@/ui/tema';
  */
 export function Campo({ rotulo, erro, ...props }: TextInputProps & { rotulo: string; erro?: string | null }) {
   const [focado, setFocado] = useState(false);
-  return <View style={{ gap: space.xs }}>
+  const foco = useContext(FocoFormulario);
+  const bloco = useRef<ComponentRef<typeof View>>(null);
+  const entrada = useRef<ComponentRef<typeof TextInput>>(null);
+  const alvo = useMemo(() => ({ bloco, entrada }), []);
+  useEffect(() => () => foco?.desfocar(alvo), [foco, alvo]);
+
+  return <View ref={bloco} collapsable={false} onLayout={() => foco?.reposicionar(alvo)} style={{ gap: space.xs }}>
     <Text maxFontSizeMultiplier={ESCALA_MAXIMA.texto} style={typography.label}>{rotulo}</Text>
-    <TextInput placeholderTextColor={color.muted} maxFontSizeMultiplier={ESCALA_MAXIMA.texto} {...props}
+    <TextInput placeholderTextColor={color.muted} maxFontSizeMultiplier={ESCALA_MAXIMA.texto} {...props} ref={entrada}
       accessibilityLabel={rotulo} accessibilityHint={erro ?? props.accessibilityHint}
-      onFocus={(e) => { setFocado(true); props.onFocus?.(e); }} onBlur={(e) => { setFocado(false); props.onBlur?.(e); }}
+      onFocus={(e) => { setFocado(true); foco?.focar(alvo); props.onFocus?.(e); }}
+      onBlur={(e) => { setFocado(false); foco?.desfocar(alvo); props.onBlur?.(e); }}
       style={[estilos.campo, focado && { borderColor: color.action, borderWidth: 2 }, erro ? { borderColor: color.negative } : null, props.style]} />
     {erro ? <Text maxFontSizeMultiplier={ESCALA_MAXIMA.texto} style={[typography.meta, { color: color.negative }]}>{erro}</Text> : null}
   </View>;
