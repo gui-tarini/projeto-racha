@@ -3,8 +3,8 @@
 - Origem `feat/identidade-visual-grupos` em `925a95c246cc0158e8118b7d2c5e2c9440e56299`.
 - Trabalho em `feat/sprint-ux-polimento-v1`, iniciada no mesmo commit.
 - `main` e `origin/main` em `190c78e75746e3b8691fb14899231628748f691e` após `git fetch origin`. A origem tem um commit a mais que a main, com a identidade da #30. Ambas já incluem o saldo líquido da #27 e o foco da #36.
-- Último commit validado na sprint: `fee1e6d` (#23), confirmado no remoto.
-- Último checkpoint em 01/12/2026 às 05:58:10 (America/Sao_Paulo).
+- Último commit de código validado na sprint: `2970c7b` (#29), confirmado no remoto.
+- Último checkpoint em 01/12/2026 às 05:58:56 (America/Sao_Paulo).
 
 O objetivo é dar próximos passos úteis nos estados vazios, esclarecer o histórico financeiro e facilitar a consulta a acertos e rolês com os dados já existentes.
 
@@ -15,7 +15,7 @@ O objetivo é dar próximos passos úteis nos estados vazios, esclarecer o hist�
 | #23 · Filtros de Acertos | TESTADA | 48 interseções, seleção acessível e atualização após pagamentos. Conferir encaixe no iPhone. |
 | #29 · Visão de rolês | TESTADA | Consulta geral e Histórico no mesmo destino. Conferir retorno e teclado no iPhone. |
 | #30 · Identidade de grupos | TESTADA | Entregue na origem. Preservar a cor por ID e a diferença entre formas. |
-| #34 · Acessibilidade | EM ANDAMENTO | Verificações de contraste, rótulos e toque. VoiceOver e fonte ampliada ficam para o iPhone. |
+| #34 · Acessibilidade | PENDENTE DE VALIDAÇÃO MANUAL | Contraste, rótulos, seleção e toques conferidos por código. VoiceOver e fonte ampliada ficam para o iPhone. |
 | #36 · Teclado | PENDENTE DE VALIDAÇÃO MANUAL | Preservar a implementação e repetir os testes automatizados existentes. |
 
 ## #31 · Início da etapa
@@ -77,6 +77,37 @@ O objetivo é dar próximos passos úteis nos estados vazios, esclarecer o hist�
 - A lista combina busca, grupo e estado. Mostra grupo com avatar, status escrito e data de início ou encerramento. Um rolê sem despesas indica a ausência no lugar do valor. Data ausente tem a indicação própria.
 - Arquivos da lista e do layout de Grupos, Histórico, `features/roles.ts`, `tests/roles-consolidados.test.mjs` e referência de rotas na arquitetura. Busca mantém o mesmo `Campo`, com a lógica da #36.
 - `node --test tests/roles-consolidados.test.mjs tests/roles.test.mjs tests/estados-vazios.test.mjs tests/teclado-formulario.test.mjs`: 26 passaram. `npm.cmd test`: 348 passaram, 0 falhas. `npx.cmd tsc --noEmit` e `npm.cmd run lint`: passaram.
+- Publicado como `2970c7bffc374aed094df6dd3162fc20ff3e39e0`, confirmado com `git ls-remote`.
+
+## Revisão final
+
+- `npx.cmd expo export --platform ios --output-dir .expo/validacao-sprint-ux` concluiu a exportação com 1.747 módulos. As verificações finais da #29 correspondem ao código entregue.
+- A comparação com `925a95c` confirmou que domínio, dados, teclado, controles de pagamento, dependências e tokens dos avatares ficaram intactos. O Node e o Metro emitiram avisos de configuração que não impediram os comandos.
+- Durante a sprint, `origin/main` avançou para `bc41f0c` com o PR #47. O conteúdo desse commit coincide com `925a95c`. A base de revisão continua `feat/identidade-visual-grupos`.
+- Prévia estática local em `app/.expo/previa-sprint-ux/comparacao.png`, gerada com os componentes das duas revisões e dados fictícios. O fluxo completo do app web requer dados locais nativos. A prévia cobre Acertos e histórico financeiro. Comportamento nativo, VoiceOver e layout com fonte ampliada ainda precisam de ensaio físico.
+
+### Validação no iPhone
+
+1. Na branch da sprint, execute `npx.cmd expo start --go` em `app/` e abra no Expo Go. Use dados fictícios. Na instalação limpa, confira as ações em Início, Grupos e Acertos. Depois crie dois grupos, incluindo participantes homônimos.
+2. Registre despesas nos dois grupos e vincule sua identidade só em um deles. Confira o escopo do saldo. Em **Acertos**, combine **A receber**, pessoa e grupo. Troque para um grupo incompatível, limpe os filtros e confira o subtotal e o saldo global.
+3. Confirme um pagamento parcial e depois quite o restante. Verifique o histórico após a quitação, os rótulos de declaração e confirmação e a informação de abatimento para perdões aceitos. Repita com VoiceOver, texto ampliado e escala de cinza.
+4. Em **Grupos → Ver todos os rolês**, filtre abertos e encerrados, busque uma pessoa, abra a comanda e volte. Confirme que busca e seleção se mantêm. Abra o histórico partindo do detalhe de um grupo e confira o recorte inicial.
+5. Com o teclado aberto na busca, confirme que o campo fica visível. Reaplique o roteiro físico da #36 em uma lista longa e numa renomeação. Registre modelo, versão do iOS, Expo Go, rota e evidência com dados fictícios.
+
+### Descrição de PR
+
+**Título** · Polimento de estados vazios, histórico, Acertos e rolês
+
+**Base** · `feat/identidade-visual-grupos`
+
+**Origem** · `feat/sprint-ux-polimento-v1`
+
+- #31 · Separa tela vazia, carregamento, erro, ausência de identidade e saldo zerado com pendências; cada situação aponta a um caminho existente.
+- #26 · Dá rótulo, ícone e hierarquia aos oito eventos de acerto, com valores, datas, autoria e histórico disponível após a quitação.
+- #23 · Combina direção, contraparte e grupo com IDs locais. Apresenta subtotal filtrado e mantém o resumo global e o acesso aos registros.
+- #29 · Reutiliza Histórico para consultar todos os rolês e preserva a entrada pelos encerrados de um grupo.
+- Validação automatizada · 348 testes, TypeScript, lint, exportação iOS e comparação das áreas protegidas.
+- Validação a registrar no PR · iPhone com VoiceOver, fonte ampliada e retorno à consulta após abrir um rolê.
 
 Referências conferidas na abertura: `AGENTS.md`, `app/AGENTS.md`, arquitetura, changelog, handoff visual, PDF da marca v1.0 (SHA-256 iniciado em `b5c3093f`), Issues #23, #26, #29, #30, #31, #34, #36 e referência do Expo SDK 58.
 
@@ -90,14 +121,14 @@ Referências conferidas na abertura: `AGENTS.md`, `app/AGENTS.md`, arquitetura, 
 ### CHECKPOINT DE RETOMADA
 
 - **Branch:** `feat/sprint-ux-polimento-v1`.
-- **Último commit publicado:** `fee1e6d` (#23).
-- **Issue em andamento:** #29.
-- **Estado atual:** TESTADA, pronta para publicar. Exportação iOS da sprint em execução.
-- **Última alteração concluída:** consulta geral e consulta por grupo na mesma rota.
-- **Arquivos modificados:** lista e Histórico de Grupos, projeção de rolês, testes e documentação.
-- **Testes executados:** #29 com 26 específicos, 348 na suíte completa, TypeScript e lint.
-- **Testes pendentes:** resultado da exportação iOS e validação no iPhone.
-- **Problemas conhecidos:** a versão web do app depende dos dados nativos para os fluxos completos.
-- **Próxima ação exata:** publicar #29, conferir a exportação e registrar o fechamento da sprint.
-- **Comando ou arquivo para retomar:** `app/src/features/roles.ts` e `app/src/app/(abas)/grupos/historico.tsx`.
-- **Cuidados antes de continuar:** manter saldo global, acesso ao histórico, semântica de pendências e componentes protegidos da #36.
+- **Último commit publicado:** `2970c7b`, último commit de código antes deste registro documental. Para a ponta remota, use `git ls-remote`.
+- **Issue em andamento:** validação manual transversal de #34 e reteste de #36.
+- **Estado atual:** PENDENTE DE VALIDAÇÃO MANUAL. #31, #26, #23 e #29 implementadas e testadas automaticamente.
+- **Última alteração concluída:** consulta geral e consulta por grupo na mesma rota, seguida de revisão e exportação iOS.
+- **Arquivos modificados:** lista e Histórico de Grupos, projeção de rolês, testes e documentação, incluindo o changelog.
+- **Testes executados:** #29 com 26 específicos, 348 na suíte completa, TypeScript, lint e exportação iOS.
+- **Testes pendentes:** roteiro físico no iPhone.
+- **Problemas conhecidos:** a versão web do app depende dos dados nativos para os fluxos completos. A conferência visual foi de componentes estáticos.
+- **Próxima ação exata:** executar o roteiro acima no iPhone e anotar evidências antes de revisar a PR.
+- **Comando ou arquivo para retomar:** em `app/`, `npx.cmd expo start --go`. Usar a seção “Validação no iPhone”.
+- **Cuidados antes de continuar:** manter saldo global, registros, estados acessíveis e componentes protegidos da #36. Conferir a branch com `git status -sb`.
