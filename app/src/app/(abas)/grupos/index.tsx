@@ -8,7 +8,7 @@ import { resumoPessoas } from '@/features/pessoas';
 import { statusDoGrupo } from '@/features/painel';
 import { useQuemSou } from '@/features/quem-sou-contexto';
 import { situacaoParaMim } from '@/features/quem-sou';
-import { rolesEncerrados, turmasRecentes } from '@/features/roles';
+import { turmasRecentes } from '@/features/roles';
 import { Botao, Link } from '@/ui/acao';
 import { AvatarGrupo } from '@/ui/avatar-grupo';
 import { EstadoVazio } from '@/ui/estado-vazio';
@@ -46,7 +46,6 @@ export default function GruposScreen() {
   const { grupos, carregando, erro } = useGrupos();
   if (carregando || erro) return <EstadoDados />;
   const ordenados = turmasRecentes(grupos);
-  const encerradas = rolesEncerrados(grupos).length;
 
   return <Tela semCabecalho rodape={<Botao titulo="Novo grupo" variante="secundario"
     dica="Monta o grupo ao começar um rolê"
@@ -54,14 +53,15 @@ export default function GruposScreen() {
     <Marca />
     <Bloco gap={space.xs}>
       <Titulo>Seus grupos</Titulo>
-      {grupos.length > 0 ? <Apoio>{`${grupos.length} ${grupos.length === 1 ? 'grupo' : 'grupos'}`}</Apoio> : null}
+      {grupos.length > 0 ? <>
+        <Apoio>{`${grupos.length} ${grupos.length === 1 ? 'grupo' : 'grupos'}`}</Apoio>
+        <Link titulo="Ver todos os rolês" onPress={() => router.push('/grupos/historico')} />
+      </> : null}
     </Bloco>
 
     {ordenados.length > 0 ? <Bloco>
       {ordenados.map((g) => <CartaoGrupo key={g.id} grupo={g} />)}
     </Bloco> : <EstadoVazio titulo="Nenhum grupo ainda" descricao="Seu primeiro grupo nasce quando você começa um rolê." />}
-
-    {encerradas > 0 ? <Link titulo={`Histórico de sessões (${encerradas})`} onPress={() => router.push('/grupos/historico')} /> : null}
   </Tela>;
 }
 
