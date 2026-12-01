@@ -6,12 +6,13 @@ import { LinhaPicotada } from '@/components/linha-picotada';
 import { saldoLiquidoPrevisto } from '@/features/acertos-apresentacao';
 import { useGrupos } from '@/features/grupos-contexto';
 import { useQuemSou } from '@/features/quem-sou-contexto';
-import { meuPainel, meusNomes, meusRegistros, type MeuAcerto, type MeuPainel } from '@/features/quem-sou';
+import { meuPainel, meusNomes, meusRegistros, nomesDisponiveis, type MeuAcerto, type MeuPainel } from '@/features/quem-sou';
 import { formatarCentavos, valorInteiro } from '@/features/valores';
 import { Aviso, Botao } from '@/ui/acao';
 import { AvatarGrupo } from '@/ui/avatar-grupo';
 import { DinheiroDestaque } from '@/ui/dinheiro';
 import { LinhaLista } from '@/ui/entrada';
+import { EstadoVazio } from '@/ui/estado-vazio';
 import { Icone } from '@/ui/icone';
 import { Avatar } from '@/ui/pessoa';
 import { Selo } from '@/ui/selo';
@@ -76,30 +77,40 @@ function LinhaComQuem({ acerto }: { acerto: MeuAcerto }) {
 export default function AcertosScreen() {
   const { grupos, historicos, carregando, erro } = useGrupos();
   const quemSou = useQuemSou();
-  if (carregando || erro || quemSou.carregando) return <EstadoDados />;
+  if (carregando || erro) return <EstadoDados />;
+  if (quemSou.carregando) return <Tela semCabecalho>
+    <Marca />
+    <Titulo>Acertos</Titulo>
+    <Apoio>Carregando sua escolha…</Apoio>
+  </Tela>;
   const painel = meuPainel(grupos, quemSou.escolhas, historicos);
   const registros = meusRegistros(grupos, quemSou.escolhas, historicos);
   const temDecisaoPendente = registros.some((r) => r.aguardando > 0);
   const nomes = quemSou.nome ?? meusNomes(grupos, quemSou.escolhas);
-  const temDespesas = grupos.some((g) => g.despesas.length > 0);
+  const gruposComDespesas = grupos.filter((g) => g.despesas.length > 0);
+  const temDespesas = gruposComDespesas.length > 0;
+  const temGrupoNaSoma = gruposComDespesas.length > painel.semEscolha.length;
 
   return <Tela semCabecalho>
     <Marca />
-    {grupos.length > 0 ? <ChipVoce nomes={nomes} /> : null}
+    {temGrupoNaSoma || (!temDespesas && nomesDisponiveis(grupos).length > 0) ? <ChipVoce nomes={nomes} /> : null}
     <Bloco gap={space.xs}>
       <Titulo>Acertos</Titulo>
       <Apoio>Só o que é com você — o resto, cada grupo resolve por conta própria.</Apoio>
     </Bloco>
     <Aviso erro={quemSou.erro} />
 
-    {!temDespesas ? <Apoio>Quando houver despesas, os acertos aparecem aqui.</Apoio> : null}
+    {grupos.length === 0 ? <EstadoVazio titulo="Nenhum grupo ainda"
+      descricao="Seu primeiro grupo nasce quando você começa um rolê."
+      acao={<Botao titulo="Novo grupo" onPress={() => router.push({ pathname: '/novo-role', params: { grupoId: 'nova' } })} />} />
+      : !temDespesas ? <EstadoVazio titulo="Nenhuma despesa ainda"
+        descricao="Abra uma comanda e registre uma despesa para ver os acertos aqui."
+        acao={<Botao titulo="Ver grupos" onPress={() => router.push('/grupos')} />} />
+        : !temGrupoNaSoma ? <EstadoVazio titulo={nomes ? 'Confira sua identidade' : 'Quem é você?'}
+          descricao={nomes ? 'Seu nome ainda não está associado aos grupos com gastos.' : 'Escolha seu nome para ver o que te devem e o que você deve.'}
+          acao={<Botao titulo="Escolher meu nome" onPress={abrirSeletor} />} /> : null}
 
-    {temDespesas && painel.gruposComEscolha === 0 ? <Bloco>
-      <Apoio>{quemSou.nome ? 'Seu nome ainda não está associado aos grupos com gastos.' : 'Escolha seu nome para ver o que te devem e o que você deve.'}</Apoio>
-      <Botao titulo="Escolher meu nome" onPress={abrirSeletor} />
-    </Bloco> : null}
-
-    {temDespesas && painel.gruposComEscolha > 0 ? <Resumo painel={painel} /> : null}
+    {temGrupoNaSoma ? <Resumo painel={painel} /> : null}
 
     {painel.acertos.length > 0 ? <>
       <Bloco gap={space.xs}>
@@ -110,14 +121,15 @@ export default function AcertosScreen() {
           <LinhaComQuem acerto={a} />
         </View>)}
       </Bloco>
-    </> : temDespesas && painel.gruposComEscolha > 0 ? <Bloco>
-      {painel.semEscolha.length === 0 && !temDecisaoPendente ? <Selo texto="Acertado" /> : null}
-      <Apoio>{temDecisaoPendente
-        ? 'Seu saldo está zerado nos grupos escolhidos. Há registros aguardando decisão abaixo.'
-        : 'Nada pendente com você nos grupos escolhidos.'}</Apoio>
+    </> : temGrupoNaSoma ? <Bloco gap={space.sm}>
+      {temDecisaoPendente ? <EstadoVazio titulo="Há registros aguardando decisão"
+        descricao="Seu saldo está zerado nos grupos escolhidos. Confira os registros abaixo." />
+        : painel.semEscolha.length > 0 ? <EstadoVazio titulo="Há grupos fora da soma"
+          descricao="Seu saldo está zerado nos grupos escolhidos. Confira os grupos abaixo." />
+          : <><Selo texto="Acertado" /><Apoio>Nada pendente com você nos grupos escolhidos.</Apoio></>}
     </Bloco> : null}
 
-    {painel.semEscolha.length > 0 && painel.gruposComEscolha > 0 ? <Bloco gap={space.xs}>
+    {painel.semEscolha.length > 0 && temGrupoNaSoma ? <Bloco gap={space.xs}>
       <Folio style={{ color: color.muted }}>FORA DA SOMA</Folio>
       {painel.semEscolha.map((g) => <LinhaLista key={g.id} rotulo={`${g.nome}, sem vínculo com a seleção atual`} dica="Abre a seleção do seu nome" onPress={abrirSeletor}>
         <View style={estilos.grupo}>

@@ -13,6 +13,7 @@ import { formatarCentavos } from '@/features/valores';
 import { Aviso, Botao, Link } from '@/ui/acao';
 import { AvatarGrupo } from '@/ui/avatar-grupo';
 import { Campo, Divisoria, LinhaLista } from '@/ui/entrada';
+import { EstadoVazio } from '@/ui/estado-vazio';
 import { Avatar, ChipNome, Contador } from '@/ui/pessoa';
 import { Bloco, EstadoDados, NaoEncontrado, Tela } from '@/ui/tela';
 import { Apoio, Corpo, Editorial, Folio, Meta, Secao } from '@/ui/texto';
@@ -116,7 +117,8 @@ function Galera({ grupo }: { grupo: Grupo }) {
 
     <Bloco gap={space.xs}>
       <Secao>Rolês</Secao>
-      {fechados.length === 0 && !aberto ? <Apoio>Comece um rolê com essa galera para registrar os gastos.</Apoio> : null}
+      {fechados.length === 0 && !aberto ? <EstadoVazio titulo="Nenhum rolê por aqui"
+        descricao="Comece um rolê com essa galera para registrar os gastos." /> : null}
       {[...(aberto ? [aberto] : []), ...fechados.slice(0, 3)].map((role, i) => <View key={role.sessaoId}>
         {i > 0 ? <Divisoria /> : null}
         <LinhaLista rotulo={`${role.nome}, ${role.fimEm ? `fechado em ${formatarData(role.fimEm)}` : 'aberto'}, ${formatarCentavos(role.totalCentavos)}`}

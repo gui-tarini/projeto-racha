@@ -11,6 +11,7 @@ import { situacaoParaMim } from '@/features/quem-sou';
 import { rolesEncerrados, turmasRecentes } from '@/features/roles';
 import { Botao, Link } from '@/ui/acao';
 import { AvatarGrupo } from '@/ui/avatar-grupo';
+import { EstadoVazio } from '@/ui/estado-vazio';
 import { Bloco, EstadoDados, Marca, Tela } from '@/ui/tela';
 import { Apoio, Meta, Titulo } from '@/ui/texto';
 import { ALVO, color, ESCALA_MAXIMA, radius, space, typography } from '@/ui/tema';
@@ -53,13 +54,12 @@ export default function GruposScreen() {
     <Marca />
     <Bloco gap={space.xs}>
       <Titulo>Seus grupos</Titulo>
-      <Apoio>{grupos.length === 0 ? 'Nenhum grupo ainda. Toque em Novo grupo para montar a galera.'
-        : `${grupos.length} ${grupos.length === 1 ? 'grupo' : 'grupos'}`}</Apoio>
+      {grupos.length > 0 ? <Apoio>{`${grupos.length} ${grupos.length === 1 ? 'grupo' : 'grupos'}`}</Apoio> : null}
     </Bloco>
 
     {ordenados.length > 0 ? <Bloco>
       {ordenados.map((g) => <CartaoGrupo key={g.id} grupo={g} />)}
-    </Bloco> : null}
+    </Bloco> : <EstadoVazio titulo="Nenhum grupo ainda" descricao="Seu primeiro grupo nasce quando você começa um rolê." />}
 
     {encerradas > 0 ? <Link titulo={`Histórico de sessões (${encerradas})`} onPress={() => router.push('/grupos/historico')} /> : null}
   </Tela>;

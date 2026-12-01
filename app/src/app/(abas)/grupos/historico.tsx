@@ -9,8 +9,9 @@ import { Link } from '@/ui/acao';
 import { AvatarGrupo } from '@/ui/avatar-grupo';
 import { Dinheiro } from '@/ui/dinheiro';
 import { Campo, Divisoria, LinhaLista } from '@/ui/entrada';
+import { EstadoVazio } from '@/ui/estado-vazio';
 import { Bloco, EstadoDados, Tela } from '@/ui/tela';
-import { Apoio, Editorial, Folio, Meta, Secao, Titulo } from '@/ui/texto';
+import { Editorial, Folio, Meta, Titulo } from '@/ui/texto';
 import { space } from '@/ui/tema';
 
 function LinhaRole({ role }: { role: Role }) {
@@ -57,12 +58,12 @@ export default function HistoricoScreen() {
       {base.length > 0 ? <Meta>{termo.trim() ? `${achados.length} de ${base.length} rolês` : `${base.length} ${base.length === 1 ? 'rolê fechado' : 'rolês fechados'}`}</Meta> : null}
     </Bloco>
 
-    {base.length === 0 ? <Bloco gap={space.sm}>
-      <Secao>Nenhum rolê encerrado</Secao>
-      <Apoio>Quando você fechar uma comanda, ela aparece aqui.</Apoio>
-      <Link titulo="Ver grupos" onPress={() => router.dismissTo('/grupos')} />
-    </Bloco>
-      : achados.length === 0 ? <Apoio>{`Nada com “${termo.trim()}”. Tente o nome de alguém ou da galera.`}</Apoio>
+    {base.length === 0 ? <EstadoVazio titulo="Nenhum rolê encerrado"
+      descricao={galera ? 'As comandas fechadas dessa galera aparecem aqui.' : 'Quando você fechar uma comanda, ela aparece aqui.'}
+      acao={<Link titulo="Ver grupos" onPress={() => router.dismissTo('/grupos')} />} />
+      : achados.length === 0 ? <EstadoVazio titulo="Nenhum rolê encontrado"
+        descricao="Tente outro nome de rolê, grupo ou pessoa."
+        acao={<Link titulo="Limpar busca" onPress={() => setTermo('')} />} />
         : meses.map((mes) => <Bloco key={mes.chave} gap={0}>
           <Folio>{mes.titulo.toUpperCase()}</Folio>
           {mes.roles.map((role, i) => <View key={`${role.grupoId}/${role.sessaoId}`}>

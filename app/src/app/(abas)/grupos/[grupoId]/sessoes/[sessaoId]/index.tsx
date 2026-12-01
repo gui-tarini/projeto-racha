@@ -15,6 +15,7 @@ import { useAcao } from '@/features/use-acao';
 import { formatarCentavos, valorInteiro } from '@/features/valores';
 import { Aviso, Botao, Link } from '@/ui/acao';
 import { AvatarGrupo } from '@/ui/avatar-grupo';
+import { EstadoVazio } from '@/ui/estado-vazio';
 import { DinheiroDestaque } from '@/ui/dinheiro';
 import { Campo } from '@/ui/entrada';
 import { Icone } from '@/ui/icone';
@@ -46,8 +47,13 @@ function LinhaRecibo({ nome, acompanhantes, titulo, detalhe, valor, leitura }: {
   </View>;
 }
 
-function Despesas({ grupo, conta }: { grupo: Grupo; conta: Conta }) {
-  if (conta.despesas.length === 0) return <Apoio>Nada lançado ainda. A primeira rodada é de quem?</Apoio>;
+function Despesas({ grupo, conta, aberta }: { grupo: Grupo; conta: Conta; aberta: boolean }) {
+  if (conta.despesas.length === 0) {
+    const descricao = !aberta ? 'A comanda foi encerrada sem gastos.'
+      : grupo.participantes.length > 0 ? 'Toque em Nova despesa para registrar o primeiro gasto.'
+        : 'Adicione uma pessoa em Na mesa para poder lançar gastos.';
+    return <EstadoVazio titulo="Nenhuma despesa ainda" descricao={descricao} />;
+  }
   const nome = (id: string) => grupo.participantes.find((p) => p.id === id)?.nome ?? '—';
   return <View>
     {[...conta.despesas].reverse().map((d, i) => {
@@ -192,7 +198,7 @@ function Comanda({ grupo, sessao }: { grupo: Grupo; sessao: Sessao }) {
 
     <Bloco>
       <Segmentado opcoes={VISOES} valor={visao} onChange={setVisao} />
-      {visao === 'despesas' ? <Despesas grupo={grupo} conta={conta} /> : <>
+      {visao === 'despesas' ? <Despesas grupo={grupo} conta={conta} aberta={aberta} /> : <>
         <Saldos conta={conta} />
         <Link titulo="Ver saldo pendente do grupo" onPress={() => router.push({ pathname: '/grupos/[grupoId]/resumo', params: { grupoId: grupo.id } })} />
       </>}
