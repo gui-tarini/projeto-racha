@@ -11,8 +11,9 @@ import { limparNome, nomeGaleraAutomatico, nomeRepetido, nomesFrequentes, resumo
 import { nomePadraoRole, turmasRecentes } from '@/features/roles';
 import { useAcao } from '@/features/use-acao';
 import { Aviso, Botao, Link } from '@/ui/acao';
+import { AvatarGrupo } from '@/ui/avatar-grupo';
 import { Campo } from '@/ui/entrada';
-import { ChipNome, Contador, LinhaPessoa } from '@/ui/pessoa';
+import { ChipNome, Contador, LinhaPessoa, LinhaSelecao } from '@/ui/pessoa';
 import { Bloco, EstadoDados, Tela } from '@/ui/tela';
 import { Apoio, Meta, Secao, Titulo } from '@/ui/texto';
 import { space } from '@/ui/tema';
@@ -115,9 +116,10 @@ function NovoRole({ galeraInicial }: { galeraInicial: string }) {
     {galeras.length > 0 ? <Bloco gap={space.xs}>
       <Secao>Com qual galera?</Secao>
       <View accessibilityRole="radiogroup">
-        <LinhaPessoa papel="radio" nome="Galera nova" marcado={escolha === NOVA} estado="Monte a lista aqui embaixo"
+        <LinhaSelecao papel="radio" nome="Galera nova" avatar={<AvatarGrupo grupo={null} />}
+          marcado={escolha === NOVA} estado="Monte a lista aqui embaixo"
           onAlternar={() => escolherGalera(NOVA)} />
-        {visiveis.map((g) => <LinhaPessoa key={g.id} papel="radio" nome={g.nome} marcado={escolha === g.id}
+        {visiveis.map((g) => <LinhaSelecao key={g.id} papel="radio" nome={g.nome} avatar={<AvatarGrupo grupo={g} />} marcado={escolha === g.id}
           estado={resumoPessoas(g.participantes)} onAlternar={() => escolherGalera(g.id)} />)}
       </View>
       {galeras.length > visiveis.length ? <Link titulo={`Ver todas as ${galeras.length} galeras`} onPress={() => setVerTodas(true)} /> : null}

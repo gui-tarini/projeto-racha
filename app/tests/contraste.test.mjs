@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readFileSync } from 'node:fs';
 
-import { color, layout, touchTarget } from '../src/constants/racha.ts';
+import { color, layout, paletaAvatarGrupo, touchTarget } from '../src/constants/racha.ts';
 
 function luminancia(hex) {
   const [r, g, b] = hex.slice(1).match(/../g).map((parte) => {
@@ -37,8 +37,8 @@ test('ícones do app usam o PNG oficial quadrado de 1024 px, inclusive no Androi
 });
 
 function contraste(frente, fundo) {
-  const a = luminancia(color[frente]);
-  const b = luminancia(color[fundo]);
+  const a = luminancia(frente);
+  const b = luminancia(fundo);
   return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
 }
 
@@ -58,14 +58,22 @@ for (const [frente, fundo] of [
   ['ink', 'peach'], ['lilac', 'action'],
 ]) {
   test(`texto ${frente} sobre ${fundo} tem contraste de pelo menos 4,5:1`, () => {
-    const razao = contraste(frente, fundo);
+    const razao = contraste(color[frente], color[fundo]);
     assert.ok(razao >= 4.5, `${frente}/${fundo}: ${razao.toFixed(2)}:1`);
   });
 }
 
 for (const fundo of ['surface', 'background', 'selected']) {
   test(`contorno de controle sobre ${fundo} tem contraste de pelo menos 3:1`, () => {
-    const razao = contraste('outline', fundo);
+    const razao = contraste(color.outline, color[fundo]);
     assert.ok(razao >= 3, `outline/${fundo}: ${razao.toFixed(2)}:1`);
   });
 }
+
+test('todos os avatares de grupos têm contraste de pelo menos 4,5:1', () => {
+  for (const { texto, fundo } of paletaAvatarGrupo) {
+    const razao = contraste(texto, fundo);
+    assert.ok(razao >= 4.5, `${texto}/${fundo}: ${razao.toFixed(2)}:1`);
+  }
+  assert.ok(contraste(color.muted, color.surface) >= 4.5);
+});

@@ -6,11 +6,11 @@ import { MAXIMO_ACOMPANHANTES } from '@/domain/rateio-igualitario';
 import { textoAcompanhantes } from '@/features/pessoas';
 import { ALVO, color, ESCALA_MAXIMA, radius, space, typography } from '@/ui/tema';
 
-/** Iniciais sobre cor estável; o "+N" do acompanhante fica preso à pessoa. */
+/** Inicial sobre cor estável; o "+N" do acompanhante fica preso à pessoa. */
 export function Avatar({ nome, acompanhantes = 0, apagado = false }: { nome: string; acompanhantes?: number; apagado?: boolean }) {
   return <View accessible={false} importantForAccessibility="no-hide-descendants" style={estilos.avatarArea}>
     <View style={[estilos.avatar, { backgroundColor: apagado ? color.border : corAvatar(nome) }]}>
-      <Text maxFontSizeMultiplier={1.2} style={estilos.iniciais}>{iniciais(nome)}</Text>
+      <Text maxFontSizeMultiplier={1.2} style={estilos.inicial}>{iniciais(nome, 1)}</Text>
     </View>
     {acompanhantes > 0 ? <View style={estilos.selo}>
       <Text maxFontSizeMultiplier={1.2} style={estilos.seloTexto}>+{acompanhantes}</Text>
@@ -49,24 +49,35 @@ function BotaoContador({ simbolo, ativo, onPress }: { simbolo: string; ativo: bo
   </Pressable>;
 }
 
-/**
- * Linha de pessoa que liga/desliga (presença, quem dividiu). A marcação aparece
- * como círculo cheio + texto, não só por cor. `direita` recebe valor ou contador.
- */
-export function LinhaPessoa({ nome, acompanhantes = 0, marcado, onAlternar, estado, direita, desabilitado = false, papel = 'checkbox' }: {
-  nome: string; acompanhantes?: number; marcado: boolean; onAlternar: () => void;
-  /** Texto curto abaixo do nome (ex.: "Tá na mesa"). */
+type PropsLinhaSelecao = {
+  nome: string; marcado: boolean; onAlternar: () => void;
   estado?: string; direita?: ReactNode; desabilitado?: boolean; papel?: 'checkbox' | 'radio';
+};
+
+/** Linha de presença ou consumo com avatar e acompanhantes. */
+export function LinhaPessoa({ acompanhantes = 0, ...props }: PropsLinhaSelecao & { acompanhantes?: number }) {
+  return <LinhaSelecao {...props}
+    avatar={<Avatar nome={props.nome} acompanhantes={acompanhantes} apagado={!props.marcado} />}
+    complemento={acompanhantes > 0 ? textoAcompanhantes(acompanhantes) : undefined}
+    corEstado={props.marcado ? color.positive : color.muted} />;
+}
+
+/** Linha acessível de seleção, com check visível e espaço para um controle à direita. */
+export function LinhaSelecao({
+  nome, avatar, marcado, onAlternar, estado, direita, desabilitado = false,
+  papel = 'checkbox', complemento, corEstado = color.muted,
+}: PropsLinhaSelecao & {
+  avatar: ReactNode; complemento?: string; corEstado?: string;
 }) {
-  const leitura = [nome, acompanhantes > 0 ? textoAcompanhantes(acompanhantes) : null, estado].filter(Boolean).join(', ');
+  const leitura = [nome, complemento, estado].filter(Boolean).join(', ');
   return <View style={estilos.linha}>
     <Pressable accessibilityRole={papel} accessibilityLabel={leitura} accessibilityState={{ checked: marcado, disabled: desabilitado }}
       disabled={desabilitado} onPress={onAlternar}
       style={({ pressed }) => [estilos.linhaToque, pressed && { opacity: 0.7 }]}>
-      <Avatar nome={nome} acompanhantes={acompanhantes} apagado={!marcado} />
+      {avatar}
       <View style={estilos.linhaTextos}>
         <Text maxFontSizeMultiplier={ESCALA_MAXIMA.texto} style={[estilos.nome, !marcado && { color: color.muted }]}>{nome}</Text>
-        {estado ? <Text maxFontSizeMultiplier={ESCALA_MAXIMA.texto} style={[typography.meta, { color: marcado ? color.positive : color.muted }]}>{estado}</Text> : null}
+        {estado ? <Text maxFontSizeMultiplier={ESCALA_MAXIMA.texto} style={[typography.meta, { color: corEstado }]}>{estado}</Text> : null}
       </View>
       <View style={[estilos.marca, papel === 'radio' && { borderRadius: 999 }, marcado && estilos.marcaLigada]}>
         {marcado ? <Text maxFontSizeMultiplier={1.2} style={estilos.marcaTexto}>✓</Text> : null}
@@ -95,7 +106,7 @@ export function ChipNome({ nome, onPress, selecionado = false, desabilitado = fa
 const estilos = StyleSheet.create({
   avatarArea: { width: 44, height: 44 },
   avatar: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: color.ink },
-  iniciais: { fontSize: 14, fontWeight: '800', color: color.ink },
+  inicial: { fontSize: 14, fontWeight: '800', color: color.ink },
   selo: {
     position: 'absolute', right: -8, bottom: -4, minWidth: 24, height: 20, paddingHorizontal: 4, borderRadius: 10,
     backgroundColor: color.action, alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: color.background,

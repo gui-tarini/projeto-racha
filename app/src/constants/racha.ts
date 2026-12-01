@@ -20,6 +20,22 @@ export const color = {
   peach: '#FFD7C2',
 };
 
+/** Acentos de identificação dos grupos, independentes dos estados de saldo. */
+export const paletaAvatarGrupo = [
+  { fundo: color.lilac, texto: color.ink },
+  { fundo: '#C6E8E1', texto: color.ink },
+  { fundo: color.peach, texto: color.ink },
+  { fundo: '#C8DCF4', texto: color.ink },
+  { fundo: '#F0C9DB', texto: color.ink },
+] as const;
+
+export function coresDoAvatarGrupo(id: string) {
+  // FNV-1a de 32 bits. O ID persiste e independe do nome e da ordem da lista.
+  let hash = 0x811c9dc5;
+  for (let i = 0; i < id.length; i++) hash = Math.imul(hash ^ id.charCodeAt(i), 0x01000193);
+  return paletaAvatarGrupo[(hash >>> 0) % paletaAvatarGrupo.length];
+}
+
 export const space = { xs: 4, sm: 8, md: 12, lg: 16, margin: 20, xl: 24, xxl: 32 };
 export const radius = { field: 12, button: 14, card: 18, receipt: 8 };
 export const touchTarget = 48;

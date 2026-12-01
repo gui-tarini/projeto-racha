@@ -5,6 +5,22 @@ commit. Horários apresentados em **America/Sao_Paulo (UTC−03:00)**.
 Este registro começa pela integração do Acerto Flexível; não representa todo o
 histórico anterior do projeto.
 
+## Em revisão — identidade visual de grupos e pessoas (#30)
+
+- **Registro** em 30/11/2026 às 21:24:41 (UTC−03:00).
+- **Autoria** de Codex, assistente de IA, sob solicitação do usuário.
+- **Branch** `feat/identidade-visual-grupos`, a partir de `190c78e`.
+- **Mensagem proposta** `feat: diferencia visualmente grupos e pessoas`.
+
+| Classe | Mudança |
+| --- | --- |
+| `feat` | Grupos têm avatares quadrados arredondados com cor pelo ID. Pessoas mantêm os círculos com a inicial do nome. |
+| `fix` | Reforça a hierarquia dos cartões e orienta os estados vazios de grupos e rolês para ações existentes. |
+| `test` | Cobre contraste, colisões de cor, renomeação, reabertura, consistência entre telas e seleção acessível. |
+
+O contraste mínimo da paleta de grupos é de 9,35:1. A aparência em aparelho,
+com texto ampliado e VoiceOver, depende da validação no iPhone.
+
 ## Em revisão — foco automático acima do teclado (#36)
 
 - **Registro** em 30/11/2026 às 21:04:57 (UTC−03:00).

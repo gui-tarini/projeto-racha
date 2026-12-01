@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { router, useLocalSearchParams } from 'expo-router';
-import { Share } from 'react-native';
+import { Share, StyleSheet, View } from 'react-native';
 
 import type { ModalidadeAcertoFlexivel } from '@/domain/acerto-flexivel';
 import { temDeclaracaoPendente } from '@/domain/acertos';
@@ -20,6 +20,7 @@ import { useQuemSou } from '@/features/quem-sou-contexto';
 import { useAcao } from '@/features/use-acao';
 import { formatarCentavos } from '@/features/valores';
 import { Aviso, Botao, Link } from '@/ui/acao';
+import { AvatarGrupo } from '@/ui/avatar-grupo';
 import { DinheiroDestaque } from '@/ui/dinheiro';
 import { Divisoria } from '@/ui/entrada';
 import { Avatar } from '@/ui/pessoa';
@@ -77,7 +78,10 @@ function Acertos({ grupo, abrirHistorico }: { grupo: Grupo; abrirHistorico: bool
     }))} /> : undefined}>
     <Bloco gap={space.xs}>
       <Folio>QUEM PAGA QUEM</Folio>
-      <Editorial>{grupo.nome}</Editorial>
+      <View style={estilos.identidade}>
+        <AvatarGrupo grupo={grupo} />
+        <Editorial style={estilos.grupoNome}>{grupo.nome}</Editorial>
+      </View>
     </Bloco>
 
     <Recibo>
@@ -176,3 +180,8 @@ export default function AcertosScreen() {
   return grupo ? <Acertos key={`${grupo.id}/${quemSou.carregando ? 'carregando' : quemSou.escolhas[grupo.id] ?? 'sem-escolha'}`}
     grupo={grupo} abrirHistorico={historico === '1'} /> : <NaoEncontrado oque="Esta galera" />;
 }
+
+const estilos = StyleSheet.create({
+  identidade: { flexDirection: 'row', alignItems: 'center', gap: space.md },
+  grupoNome: { flexShrink: 1, minWidth: 0 },
+});
