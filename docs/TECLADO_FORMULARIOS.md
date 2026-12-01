@@ -1,5 +1,73 @@
 # Teclado nativo nos formulários — Issue #36
 
+## Reteste de foco automático
+
+Branch `fix/p0-foco-automatico-teclado`, baseada na `main` em `a580a59`.
+
+No iPhone, a primeira correção permitiu rolar com o teclado aberto, mas o campo
+focado ainda podia ficar encoberto. O teste de regressão reproduziu uma falha
+concreta do código anterior. Quando o teclado começava a abrir e a
+`ScrollView` ainda informava a altura antiga, a tela calculava que um campo
+estava visível e deixava de rolar. No teste, a área do modal começava em
+160 pontos, a rolagem ainda tinha 530 pontos de altura e o teclado cobria
+tudo a partir de 480 pontos. A área útil era de 320 pontos. O campo exigia
+rolar 116 pontos e o código anterior não enviou o comando. A sequência exata
+de eventos do relato ainda precisa ser conferida no aparelho.
+
+A nova medição lê a área da rolagem, o campo, o bloco com rótulo e erro e o
+deslocamento nativo no mesmo quadro. No iOS, limita a altura visível pelo
+quadro informado pelo teclado, mesmo se o layout anterior ainda estiver em
+uso. No fim de uma lista longa, aguarda que o layout comporte o deslocamento
+inteiro. Se o campo ainda estiver sem medidas durante o `autoFocus`, tenta
+medir novamente por até dois quadros adicionais. Eventos próximos usam o foco
+mais recente. Eventos de fim de animação do iOS pedem uma nova leitura sem
+sobrescrever o quadro mais recente informado durante a transição. A rolagem
+só se move o necessário para mostrar o bloco quando ele cabe ou prioriza a
+entrada quando a altura disponível é menor. [Elementos nativos do React Native](https://reactnative.dev/docs/element-nodes) · [Eventos do teclado](https://reactnative.dev/docs/keyboard).
+
+### Validação automatizada
+
+| Comando em `app/` | Resultado |
+| --- | --- |
+| `npm.cmd test` | 320 aprovados, 0 falhas. |
+| `npx.cmd tsc --noEmit` | Aprovado. |
+| `npm.cmd run lint` | Aprovado. |
+| `npx.cmd expo export --platform ios --output-dir .expo/validacao-p0-foco-automatico` | Exportação concluída, com 1.742 módulos. |
+
+Os testes novos cobrem o primeiro toque com o layout anterior do modal, a
+troca rápida de foco após rolagem manual e eventos fora de ordem durante
+mudanças de altura e fechamento do teclado. Os testes existentes também
+cobrem o fim da lista, erro de validação e `autoFocus` com medidas atrasadas.
+
+### Como repetir no iPhone
+
+Execute `npx.cmd expo start --go` em `app/` com a branch do reteste aberta.
+No Expo Go, use um grupo fictício com pelo menos 20 pessoas.
+
+1. Em **Começar rolê**, toque no campo de nome perto do topo. Se ele já
+   couber acima do teclado, confirme que a tela fica no lugar.
+2. Feche o teclado. Role até **Adicionar pessoa**, deixando o campo perto
+   da borda inferior. Toque uma vez e tire o dedo da tela. Confira que o
+   rótulo, o campo e o cursor sobem sozinhos. Depois role até o rodapé e
+   confirme que **Abrir a comanda** fica alcançável com o teclado aberto.
+3. Digite um nome repetido e toque em **Adicionar**. Confira se o erro
+   aparece, corrija o nome e repita. Durante uma edição, alterne rapidamente
+   entre dois campos visíveis e confirme que a tela acompanha o último toque.
+4. No detalhe do grupo, toque no último participante para renomeá-lo.
+   Confira que o teclado abre e a entrada com foco automático aparece
+   inteira. Role até **Salvar** e repita com **Desistir**.
+5. Repita no modal **Nova despesa**, no campo de descrição, e em uma tela
+   comum. Teste com textos maiores e com a barra de sugestões ativa.
+   Confira a altura após fechar e reabrir o teclado, a preservação do
+   rascunho, a rolagem manual e o teclado próprio de valores da despesa.
+
+Uma gravação curta do primeiro toque, sem rolagem manual até o cursor aparecer,
+permite conferir a regressão. Registre o modelo do iPhone, a versão do iOS e a
+rota. O comportamento das animações nativas e a posição final em modais ainda
+dependem do reteste físico. A Issue #36 segue aberta até a confirmação.
+
+## Primeira correção
+
 Branch `fix/p0-teclado-formularios`, baseada em `fa7de56`, que contém a correção da #33.
 
 ## Diagnóstico

@@ -20,16 +20,15 @@ export function Tela({ children, rodape, semCabecalho = false }: {
   /** Tela sem barra nativa: a própria tela respeita o topo seguro. */
   semCabecalho?: boolean;
 }) {
-  const { area, rolagem, ajuste, foco, agendar, atualizarAltura, atualizarPosicao } = useTecladoFormulario();
+  const { area, rolagem, ajuste, foco, agendar } = useTecladoFormulario();
   const acoes = rodape ? <View key="rodape" style={estilos.rodape}><View style={estilos.coluna}>{rodape}</View></View> : null;
   return <FocoFormulario.Provider value={foco}>
     <SafeAreaView style={estilos.tela} edges={semCabecalho ? ['top', 'left', 'right', 'bottom'] : ['left', 'right', 'bottom']}>
       <View ref={area} collapsable={false} style={[estilos.flex, { paddingBottom: ajuste.espaco }]} onLayout={agendar}>
         <ScrollView ref={rolagem} style={estilos.flex} keyboardShouldPersistTaps="handled" keyboardDismissMode="none"
           automaticallyAdjustKeyboardInsets={false} contentInsetAdjustmentBehavior="never"
-          onLayout={({ nativeEvent }) => atualizarAltura(nativeEvent.layout.height)}
+          onLayout={agendar}
           onContentSizeChange={agendar}
-          onScroll={({ nativeEvent }) => atualizarPosicao(nativeEvent.contentOffset.y)} scrollEventThrottle={16}
           contentContainerStyle={estilos.crescer}>
           <View key="conteudo" style={estilos.conteudo}>{children}</View>
           {ajuste.aberto ? acoes : null}
