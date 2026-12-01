@@ -13,10 +13,10 @@ import { nomesDisponiveis, situacaoParaMim } from '@/features/quem-sou';
 import { rolesAbertos, turmasRecentes, type Role } from '@/features/roles';
 import { formatarCentavos } from '@/features/valores';
 import { Botao, Link } from '@/ui/acao';
+import { AvatarGrupo } from '@/ui/avatar-grupo';
 import { DinheiroDestaque } from '@/ui/dinheiro';
 import { Divisoria } from '@/ui/entrada';
 import { Icone } from '@/ui/icone';
-import { Avatar } from '@/ui/pessoa';
 import { Bloco, EstadoDados, Marca, Tela } from '@/ui/tela';
 import { Apoio, Editorial, Folio, Secao } from '@/ui/texto';
 import { color, ESCALA_MAXIMA, radius, space, typography } from '@/ui/tema';
@@ -33,6 +33,10 @@ function ComandaAberta({ role }: { role: Role }) {
     <SuperficieComanda corPapel={color.action}>
       <Folio style={{ color: color.surface }}>COMANDA ABERTA</Folio>
       <Editorial linha style={{ color: color.surface }}>{role.nome}</Editorial>
+      <View style={estilos.chamada}>
+        <AvatarGrupo grupo={{ id: role.grupoId, nome: role.turma }} compacto />
+        <Text maxFontSizeMultiplier={ESCALA_MAXIMA.texto} style={[typography.meta, estilos.turma]}>{role.turma}</Text>
+      </View>
       <DinheiroDestaque centavos={role.totalCentavos} cor={color.surface} />
       <View style={estilos.chamada}>
         <Text maxFontSizeMultiplier={ESCALA_MAXIMA.texto} style={[typography.label, { color: color.highlight }]}>Abrir comanda</Text>
@@ -51,7 +55,7 @@ function LinhaGrupo({ grupo }: { grupo: Grupo }) {
   return <Pressable accessibilityRole="button" accessibilityLabel={`${grupo.nome}, ${status}, ${leituraDaSituacao(situacao)}`}
     onPress={() => router.push({ pathname: '/grupos/[grupoId]', params: { grupoId: grupo.id } }, { withAnchor: true })}
     style={({ pressed }) => [estilos.linhaGrupo, pressed && { backgroundColor: color.selected }]}>
-    <Avatar nome={grupo.nome} />
+    <AvatarGrupo grupo={grupo} />
     <View style={estilos.linhaTextos}>
       <Text maxFontSizeMultiplier={ESCALA_MAXIMA.texto} style={[typography.body, estilos.nome]}>{grupo.nome}</Text>
       <Text maxFontSizeMultiplier={ESCALA_MAXIMA.texto} style={[typography.meta, { color: color.muted }]}>{status}</Text>
@@ -112,6 +116,7 @@ export default function InicioScreen() {
 
 const estilos = StyleSheet.create({
   chamada: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
+  turma: { flexShrink: 1, color: color.surface },
   topoLista: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: space.sm },
   linhaGrupo: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.md, minHeight: 64, paddingVertical: space.sm },
   linhaTextos: { flexGrow: 1, flexShrink: 1, flexBasis: 140 },

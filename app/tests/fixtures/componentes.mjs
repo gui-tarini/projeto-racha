@@ -80,6 +80,7 @@ export function componentes({ grupos, quemSou, criarId, plataforma = 'ios', para
   };
   const router = {
     push: (...args) => navegacoes.push(['push', ...args]), replace: (...args) => navegacoes.push(['replace', ...args]),
+    dismissTo: (...args) => navegacoes.push(['dismissTo', ...args]),
     back: () => navegacoes.push(['back']), canGoBack: () => true,
   };
   class Relogio extends Date {

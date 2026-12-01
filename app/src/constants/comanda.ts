@@ -28,8 +28,8 @@ export function corAvatar(nome: string): string {
   return comanda.avatares[soma % comanda.avatares.length];
 }
 
-/** Iniciais de duas letras usadas no avatar (ex.: "Gui" → "GU"). */
-export function iniciais(nome: string): string {
-  // Separa por caractere completo, para não cortar um emoji ao meio.
-  return [...nome.trim()].slice(0, 2).join('').toUpperCase();
+/** Letras usadas no avatar (ex.: "Gui" → "GU", ou "G" com limite 1). */
+export function iniciais(nome: string, limite = 2): string {
+  const letras = Array.from(nome.trim().normalize('NFC').toUpperCase());
+  return letras.slice(0, limite).join('');
 }

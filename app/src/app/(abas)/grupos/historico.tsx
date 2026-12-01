@@ -6,10 +6,11 @@ import { useGrupos } from '@/features/grupos-contexto';
 import { agruparPorMes, buscarRoles, formatarData, rolesEncerrados, type Role } from '@/features/roles';
 import { formatarCentavos } from '@/features/valores';
 import { Link } from '@/ui/acao';
+import { AvatarGrupo } from '@/ui/avatar-grupo';
 import { Dinheiro } from '@/ui/dinheiro';
 import { Campo, Divisoria, LinhaLista } from '@/ui/entrada';
 import { Bloco, EstadoDados, Tela } from '@/ui/tela';
-import { Apoio, Editorial, Folio, Meta, Titulo } from '@/ui/texto';
+import { Apoio, Editorial, Folio, Meta, Secao, Titulo } from '@/ui/texto';
 import { space } from '@/ui/tema';
 
 function LinhaRole({ role }: { role: Role }) {
@@ -18,10 +19,13 @@ function LinhaRole({ role }: { role: Role }) {
     dica="Abre a comanda fechada"
     onPress={() => router.push({ pathname: '/grupos/[grupoId]/sessoes/[sessaoId]', params: { grupoId: role.grupoId, sessaoId: role.sessaoId } })}>
     <View style={estilos.linha}>
-      <View style={estilos.textos}>
-        <Editorial linha>{role.nome}</Editorial>
-        <Meta>{`${role.turma} · ${formatarData(role.fimEm!)}`}</Meta>
-        <Meta>{quem}</Meta>
+      <View style={estilos.identidade}>
+        <AvatarGrupo grupo={{ id: role.grupoId, nome: role.turma }} />
+        <View style={estilos.textos}>
+          <Editorial linha>{role.nome}</Editorial>
+          <Meta>{`${role.turma} · ${formatarData(role.fimEm!)}`}</Meta>
+          <Meta>{quem}</Meta>
+        </View>
       </View>
       <Dinheiro centavos={role.totalCentavos} style={estilos.valor} />
     </View>
@@ -50,10 +54,14 @@ export default function HistoricoScreen() {
         <Meta>{`Só da galera ${galera.nome}`}</Meta>
         <Link titulo="Ver todas" onPress={() => setSoGalera(null)} />
       </View> : null}
-      <Meta>{termo.trim() ? `${achados.length} de ${base.length} rolês` : `${base.length} ${base.length === 1 ? 'rolê fechado' : 'rolês fechados'}`}</Meta>
+      {base.length > 0 ? <Meta>{termo.trim() ? `${achados.length} de ${base.length} rolês` : `${base.length} ${base.length === 1 ? 'rolê fechado' : 'rolês fechados'}`}</Meta> : null}
     </Bloco>
 
-    {base.length === 0 ? <Apoio>Quando um rolê fecha a conta, ele vem pra cá.</Apoio>
+    {base.length === 0 ? <Bloco gap={space.sm}>
+      <Secao>Nenhum rolê encerrado</Secao>
+      <Apoio>Quando você fechar uma comanda, ela aparece aqui.</Apoio>
+      <Link titulo="Ver grupos" onPress={() => router.dismissTo('/grupos')} />
+    </Bloco>
       : achados.length === 0 ? <Apoio>{`Nada com “${termo.trim()}”. Tente o nome de alguém ou da galera.`}</Apoio>
         : meses.map((mes) => <Bloco key={mes.chave} gap={0}>
           <Folio>{mes.titulo.toUpperCase()}</Folio>
@@ -67,7 +75,8 @@ export default function HistoricoScreen() {
 
 const estilos = StyleSheet.create({
   linha: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: space.md },
-  textos: { flexGrow: 1, flexShrink: 1, flexBasis: 180 },
+  identidade: { flexGrow: 1, flexShrink: 1, flexBasis: 180, flexDirection: 'row', alignItems: 'center', gap: space.sm },
+  textos: { flex: 1, minWidth: 0 },
   valor: { marginLeft: 'auto' },
   filtro: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: space.md },
 });

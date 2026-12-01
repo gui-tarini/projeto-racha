@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { Pressable, StyleSheet, Text } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import type { Grupo } from '@/domain/modelos';
 import { historicoDaGalera } from '@/features/comanda';
@@ -10,9 +10,10 @@ import { useQuemSou } from '@/features/quem-sou-contexto';
 import { situacaoParaMim } from '@/features/quem-sou';
 import { rolesEncerrados, turmasRecentes } from '@/features/roles';
 import { Botao, Link } from '@/ui/acao';
+import { AvatarGrupo } from '@/ui/avatar-grupo';
 import { Bloco, EstadoDados, Marca, Tela } from '@/ui/tela';
-import { Apoio, Titulo } from '@/ui/texto';
-import { color, ESCALA_MAXIMA, radius, space, typography } from '@/ui/tema';
+import { Apoio, Meta, Titulo } from '@/ui/texto';
+import { ALVO, color, ESCALA_MAXIMA, radius, space, typography } from '@/ui/tema';
 import { leituraDaSituacao, ValorDoGrupo } from '@/ui/valor-do-grupo';
 
 /** Com sessão aberta, o cartão leva direto à comanda; senão, ao grupo. */
@@ -29,9 +30,14 @@ function CartaoGrupo({ grupo }: { grupo: Grupo }) {
   const meta = `${resumoPessoas(grupo.participantes)} · ${statusDoGrupo(grupo, new Date())}`;
   return <Pressable accessibilityRole="button" accessibilityLabel={`${grupo.nome}, ${meta}, ${leituraDaSituacao(situacao)}`}
     onPress={() => abrir(grupo)} style={({ pressed }) => [estilos.cartao, pressed && { backgroundColor: color.selected }]}>
-    <Text maxFontSizeMultiplier={ESCALA_MAXIMA.texto} style={estilos.nome}>{grupo.nome}</Text>
-    <Text maxFontSizeMultiplier={ESCALA_MAXIMA.texto} style={[typography.meta, { color: color.muted }]}>{meta}</Text>
-    <ValorDoGrupo situacao={situacao} />
+    <View style={estilos.identidade}>
+      <AvatarGrupo grupo={grupo} />
+      <View style={estilos.textos}>
+        <Text maxFontSizeMultiplier={ESCALA_MAXIMA.texto} style={estilos.nome}>{grupo.nome}</Text>
+        <Meta>{meta}</Meta>
+      </View>
+    </View>
+    <ValorDoGrupo situacao={situacao} style={estilos.valor} />
   </Pressable>;
 }
 
@@ -47,13 +53,13 @@ export default function GruposScreen() {
     <Marca />
     <Bloco gap={space.xs}>
       <Titulo>Seus grupos</Titulo>
-      <Apoio>{grupos.length === 0 ? 'Nenhum grupo ainda. Ele nasce quando você começa um rolê.'
-        : `${grupos.length} ${grupos.length === 1 ? 'grupo' : 'grupos'} · toque pra abrir`}</Apoio>
+      <Apoio>{grupos.length === 0 ? 'Nenhum grupo ainda. Toque em Novo grupo para montar a galera.'
+        : `${grupos.length} ${grupos.length === 1 ? 'grupo' : 'grupos'}`}</Apoio>
     </Bloco>
 
-    <Bloco>
+    {ordenados.length > 0 ? <Bloco>
       {ordenados.map((g) => <CartaoGrupo key={g.id} grupo={g} />)}
-    </Bloco>
+    </Bloco> : null}
 
     {encerradas > 0 ? <Link titulo={`Histórico de sessões (${encerradas})`} onPress={() => router.push('/grupos/historico')} /> : null}
   </Tela>;
@@ -61,8 +67,11 @@ export default function GruposScreen() {
 
 const estilos = StyleSheet.create({
   cartao: {
-    gap: space.sm, padding: space.lg, borderRadius: radius.card, borderWidth: 1, borderColor: color.border,
+    gap: space.md, minHeight: ALVO, padding: space.lg, borderRadius: radius.card, borderWidth: 1, borderColor: color.border,
     backgroundColor: color.surface, boxShadow: '3px 3px 0px rgba(24,21,60,0.08)',
   },
-  nome: { fontSize: 18, lineHeight: 22, fontWeight: '700', color: color.ink },
+  identidade: { flexDirection: 'row', alignItems: 'center', gap: space.md },
+  textos: { flex: 1, minWidth: 0, gap: space.xs },
+  nome: { ...typography.section, color: color.ink },
+  valor: { alignSelf: 'flex-end', alignItems: 'flex-end' },
 });

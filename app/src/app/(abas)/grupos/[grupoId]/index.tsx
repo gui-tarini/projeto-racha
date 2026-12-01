@@ -11,6 +11,7 @@ import { formatarData, rolesAbertos, rolesEncerrados } from '@/features/roles';
 import { useAcao } from '@/features/use-acao';
 import { formatarCentavos } from '@/features/valores';
 import { Aviso, Botao, Link } from '@/ui/acao';
+import { AvatarGrupo } from '@/ui/avatar-grupo';
 import { Campo, Divisoria, LinhaLista } from '@/ui/entrada';
 import { Avatar, ChipNome, Contador } from '@/ui/pessoa';
 import { Bloco, EstadoDados, NaoEncontrado, Tela } from '@/ui/tela';
@@ -88,9 +89,14 @@ function Galera({ grupo }: { grupo: Grupo }) {
   </>}>
     <Bloco gap={space.xs}>
       <Folio>GRUPO</Folio>
-      <NomeEditavel estilo="titulo" valor={grupo.nome} rotulo="Renomear galera" desabilitado={salvando}
-        onSalvar={(nome) => atualizar(grupo.id, (g) => renomearGrupo(g, nome))} />
-      <Meta>{resumoPessoas(grupo.participantes)}</Meta>
+      <View style={estilos.identidade}>
+        <AvatarGrupo grupo={grupo} />
+        <View style={estilos.identidadeTextos}>
+          <NomeEditavel estilo="titulo" valor={grupo.nome} rotulo="Renomear galera" desabilitado={salvando}
+            onSalvar={(nome) => atualizar(grupo.id, (g) => renomearGrupo(g, nome))} />
+          <Meta>{resumoPessoas(grupo.participantes)}</Meta>
+        </View>
+      </View>
     </Bloco>
 
     <Bloco gap={space.xs}>
@@ -110,7 +116,7 @@ function Galera({ grupo }: { grupo: Grupo }) {
 
     <Bloco gap={space.xs}>
       <Secao>Rolês</Secao>
-      {fechados.length === 0 && !aberto ? <Apoio>Nenhum rolê com essa galera ainda.</Apoio> : null}
+      {fechados.length === 0 && !aberto ? <Apoio>Comece um rolê com essa galera para registrar os gastos.</Apoio> : null}
       {[...(aberto ? [aberto] : []), ...fechados.slice(0, 3)].map((role, i) => <View key={role.sessaoId}>
         {i > 0 ? <Divisoria /> : null}
         <LinhaLista rotulo={`${role.nome}, ${role.fimEm ? `fechado em ${formatarData(role.fimEm)}` : 'aberto'}, ${formatarCentavos(role.totalCentavos)}`}
@@ -134,6 +140,8 @@ export default function GaleraScreen() {
 }
 
 const estilos = StyleSheet.create({
+  identidade: { flexDirection: 'row', alignItems: 'flex-start', gap: space.md },
+  identidadeTextos: { flex: 1, minWidth: 0, gap: space.xs },
   pessoa: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: space.md, rowGap: space.sm, paddingVertical: space.sm },
   pessoaNome: { flexGrow: 1, flexShrink: 1, flexBasis: 120 },
   nomeToque: { minHeight: ALVO, justifyContent: 'center', borderBottomWidth: 1, borderStyle: 'dashed', borderColor: color.border, alignSelf: 'flex-start' },

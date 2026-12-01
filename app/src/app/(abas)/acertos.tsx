@@ -9,6 +9,7 @@ import { useQuemSou } from '@/features/quem-sou-contexto';
 import { meuPainel, meusNomes, meusRegistros, type MeuAcerto, type MeuPainel } from '@/features/quem-sou';
 import { formatarCentavos, valorInteiro } from '@/features/valores';
 import { Aviso, Botao } from '@/ui/acao';
+import { AvatarGrupo } from '@/ui/avatar-grupo';
 import { DinheiroDestaque } from '@/ui/dinheiro';
 import { LinhaLista } from '@/ui/entrada';
 import { Icone } from '@/ui/icone';
@@ -62,7 +63,10 @@ function LinhaComQuem({ acerto }: { acerto: MeuAcerto }) {
     <Avatar nome={acerto.nome} />
     <View style={estilos.textos}>
       <Text maxFontSizeMultiplier={ESCALA_MAXIMA.texto} style={[typography.body, estilos.frase]}>{frase}</Text>
-      <Meta>{acerto.grupo}</Meta>
+      <View style={estilos.grupo}>
+        <AvatarGrupo grupo={{ id: acerto.grupoId, nome: acerto.grupo }} compacto />
+        <Meta style={estilos.grupoTexto}>{acerto.grupo}</Meta>
+      </View>
     </View>
     <Text maxFontSizeMultiplier={ESCALA_MAXIMA.texto} style={[typography.row, estilos.valor]}>{valorInteiro(acerto.valorCentavos)}</Text>
   </Pressable>;
@@ -116,8 +120,13 @@ export default function AcertosScreen() {
     {painel.semEscolha.length > 0 && painel.gruposComEscolha > 0 ? <Bloco gap={space.xs}>
       <Folio style={{ color: color.muted }}>FORA DA SOMA</Folio>
       {painel.semEscolha.map((g) => <LinhaLista key={g.id} rotulo={`${g.nome}, sem vínculo com a seleção atual`} dica="Abre a seleção do seu nome" onPress={abrirSeletor}>
-        <Corpo style={estilos.frase}>{g.nome}</Corpo>
-        <Meta>Sem vínculo com a seleção atual</Meta>
+        <View style={estilos.grupo}>
+          <AvatarGrupo grupo={g} compacto />
+          <View style={estilos.grupoTexto}>
+            <Corpo style={estilos.frase}>{g.nome}</Corpo>
+            <Meta>Sem vínculo com a seleção atual</Meta>
+          </View>
+        </View>
       </LinhaLista>)}
     </Bloco> : null}
 
@@ -127,8 +136,13 @@ export default function AcertosScreen() {
         rotulo={`${grupo.nome}: ${aguardando > 0 ? `${aguardando} aguardando confirmação ou aceite` : `${total} ${total === 1 ? 'operação' : 'operações'} no histórico`}`}
         dica="Abre as declarações e o histórico financeiro deste grupo"
         onPress={() => router.push({ pathname: '/grupos/[grupoId]/resumo', params: { grupoId: grupo.id, historico: '1' } }, { withAnchor: true })}>
-        <Corpo>{grupo.nome}</Corpo>
-        <Meta>{aguardando > 0 ? `${aguardando} aguardando confirmação ou aceite` : 'Consultar histórico financeiro'}</Meta>
+        <View style={estilos.grupo}>
+          <AvatarGrupo grupo={grupo} compacto />
+          <View style={estilos.grupoTexto}>
+            <Corpo>{grupo.nome}</Corpo>
+            <Meta>{aguardando > 0 ? `${aguardando} aguardando confirmação ou aceite` : 'Consultar histórico financeiro'}</Meta>
+          </View>
+        </View>
       </LinhaLista>)}
     </Bloco> : null}
 
@@ -149,6 +163,8 @@ const estilos = StyleSheet.create({
   },
   linha: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.md, minHeight: 60 },
   textos: { flexGrow: 1, flexShrink: 1, flexBasis: 150 },
+  grupo: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
+  grupoTexto: { flexShrink: 1, minWidth: 0 },
   frase: { fontWeight: '700', color: color.ink },
   valor: { marginLeft: 'auto', color: color.ink },
   rodape: { marginTop: 'auto' },

@@ -20,6 +20,8 @@ test('iniciais usam até duas letras, sem espaços nas pontas e sem cortar emoji
   assert.equal(iniciais('A'), 'A');
   assert.equal(iniciais('😀Lia'), '😀L');
   assert.equal(iniciais('   '), '');
+  assert.equal(iniciais('Águas', 1), 'Á');
+  assert.equal(iniciais('😀Lia', 1), '😀');
 });
 
 test('cor do avatar é estável por nome e sempre vem da paleta', () => {

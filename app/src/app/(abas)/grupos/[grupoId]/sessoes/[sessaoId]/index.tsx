@@ -14,6 +14,7 @@ import { limparNome, nomeRepetido, resumoPessoas } from '@/features/pessoas';
 import { useAcao } from '@/features/use-acao';
 import { formatarCentavos, valorInteiro } from '@/features/valores';
 import { Aviso, Botao, Link } from '@/ui/acao';
+import { AvatarGrupo } from '@/ui/avatar-grupo';
 import { DinheiroDestaque } from '@/ui/dinheiro';
 import { Campo } from '@/ui/entrada';
 import { Icone } from '@/ui/icone';
@@ -171,7 +172,11 @@ function Comanda({ grupo, sessao }: { grupo: Grupo; sessao: Sessao }) {
 
   return <Tela semCabecalho rodape={rodape}>
     <Bloco gap={space.xs}>
-      <CabecalhoVoltar sobre={`${aberta ? 'Sessão aberta' : 'Sessão encerrada'} · ${grupo.nome}`} titulo={sessao.nome} />
+      <CabecalhoVoltar sobre={aberta ? 'Sessão aberta' : 'Sessão encerrada'} titulo={sessao.nome} />
+      <View style={estilos.origem}>
+        <AvatarGrupo grupo={grupo} compacto />
+        <Meta style={estilos.origemNome}>{grupo.nome}</Meta>
+      </View>
       <Link titulo="Ver o grupo" onPress={() => router.push({ pathname: '/grupos/[grupoId]', params: { grupoId: grupo.id } })} />
     </Bloco>
 
@@ -205,6 +210,8 @@ export default function ComandaScreen() {
 }
 
 const estilos = StyleSheet.create({
+  origem: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
+  origemNome: { flexShrink: 1, minWidth: 0 },
   total: { padding: space.lg, gap: space.xs, borderRadius: radius.card, backgroundColor: color.action },
   linha: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.md, paddingVertical: space.xs },
   textos: { flexGrow: 1, flexShrink: 1, flexBasis: 150 },
