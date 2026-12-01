@@ -4,7 +4,14 @@ import type { Grupo, SugestaoTransferencia } from '../domain/modelos.ts';
 import { sugerirAcertosOtimizados, type EstrategiaOtimizacao } from '../domain/otimizacao-transferencias.ts';
 import { sugerirPagamentosFlexiveis, type ModalidadeAcertoFlexivel } from '../domain/acerto-flexivel.ts';
 import { contaDaGalera, type AcertoFlexivelExibicao } from './comanda.ts';
+import type { MeuPainel } from './quem-sou.ts';
 import { formatarCentavos, reaisParaCentavos } from './valores.ts';
+
+/** Diferença apenas para projeção visual. Os acertos seguem separados por grupo. */
+export function saldoLiquidoPrevisto({ teDevemCentavos, voceDeveCentavos }:
+  Pick<MeuPainel, 'teDevemCentavos' | 'voceDeveCentavos'>): number {
+  return teDevemCentavos - voceDeveCentavos;
+}
 
 export type EstadoFinanceiro = 'Pendente' | 'Aguardando confirmação' | 'Parcialmente pago' | 'Quitado' | 'Quitado com ajuste';
 export type TransferenciaDisponivel = AcertoFlexivelExibicao & Readonly<{ deParticipanteId: string; paraParticipanteId: string }>;

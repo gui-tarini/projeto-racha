@@ -3,11 +3,13 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Avatar as AvatarMini } from '@/components/avatar';
 import { LinhaPicotada } from '@/components/linha-picotada';
+import { saldoLiquidoPrevisto } from '@/features/acertos-apresentacao';
 import { useGrupos } from '@/features/grupos-contexto';
 import { useQuemSou } from '@/features/quem-sou-contexto';
 import { meuPainel, meusNomes, meusRegistros, type MeuAcerto, type MeuPainel } from '@/features/quem-sou';
 import { formatarCentavos, valorInteiro } from '@/features/valores';
 import { Aviso, Botao } from '@/ui/acao';
+import { DinheiroDestaque } from '@/ui/dinheiro';
 import { LinhaLista } from '@/ui/entrada';
 import { Icone } from '@/ui/icone';
 import { Avatar } from '@/ui/pessoa';
@@ -31,13 +33,23 @@ function ChipVoce({ nomes }: { nomes: string | null }) {
   </Pressable>;
 }
 
-/** Os dois lados em separado: um grupo nunca desconta do outro. */
 function Resumo({ painel }: { painel: MeuPainel }) {
   const { teDevemCentavos: devem, voceDeveCentavos: devo } = painel;
-  return <View accessible style={estilos.resumo}>
-    {devem > 0 ? <Editorial linha>{`${valorInteiro(devem)} te devem.`}</Editorial> : null}
-    {devo > 0 ? <Editorial linha>{`${valorInteiro(devo)} você deve.`}</Editorial> : null}
-    <Meta>{devem > 0 && devo > 0 ? 'Cada grupo acerta o seu: um não desconta do outro.' : 'Somando os grupos em que seu nome está associado.'}</Meta>
+  const saldo = saldoLiquidoPrevisto(painel);
+  const direcao = saldo > 0 ? 'entrada' : 'saída';
+  const apoio = saldo === 0
+    ? 'As entradas e saídas previstas se equilibram.'
+    : `Você terá uma ${direcao} líquida de ${formatarCentavos(Math.abs(saldo))}.`;
+
+  return <View style={estilos.resumo}>
+    <Editorial linha>{`${valorInteiro(devo)} você deve.`}</Editorial>
+    <Editorial linha>{`${valorInteiro(devem)} te devem.`}</Editorial>
+    <LinhaPicotada cor={color.border} />
+    <Corpo style={estilos.frase}>Saldo líquido previsto</Corpo>
+    <DinheiroDestaque centavos={saldo} comSinal />
+    <Apoio>{apoio}</Apoio>
+    <Meta>Projeção dos acertos pendentes; não compensa dívidas entre grupos.</Meta>
+    {painel.semEscolha.length > 0 ? <Meta>Os valores abrangem apenas os grupos em que seu nome está associado.</Meta> : null}
   </View>;
 }
 
@@ -83,8 +95,9 @@ export default function AcertosScreen() {
       <Botao titulo="Escolher meu nome" onPress={abrirSeletor} />
     </Bloco> : null}
 
+    {temDespesas && painel.gruposComEscolha > 0 ? <Resumo painel={painel} /> : null}
+
     {painel.acertos.length > 0 ? <>
-      <Resumo painel={painel} />
       <Bloco gap={space.xs}>
         <Folio style={{ color: color.muted }}>COM QUEM</Folio>
         <Meta>Plano atual, em valores exatos. No grupo, você pode comparar outras sugestões de transferência.</Meta>
