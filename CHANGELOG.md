@@ -5,6 +5,22 @@ commit. Horários apresentados em **America/Sao_Paulo (UTC−03:00)**.
 Este registro começa pela integração do Acerto Flexível; não representa todo o
 histórico anterior do projeto.
 
+## Em revisão — foco automático acima do teclado (#36)
+
+- **Registro** em 30/11/2026 às 21:04:57 (UTC−03:00).
+- **Autoria** de Codex, assistente de IA, sob solicitação do usuário.
+- **Branch** `fix/p0-foco-automatico-teclado`, a partir de `a580a59`.
+- **Mensagem proposta** `fix: revela o campo focado acima do teclado`.
+
+| Classe | Mudança |
+| --- | --- |
+| `fix` | Mede a parte visível da rolagem no iOS durante a abertura do teclado e revela o último campo focado apenas quando necessário. |
+| `test` | Cobre o primeiro toque no modal, mudanças rápidas de foco, eventos atrasados e medições tardias no `autoFocus`. |
+| `docs` | Registra a causa reproduzida, os resultados e os passos para retestar no iPhone. |
+
+320 testes aprovados, zero falhas. TypeScript, lint e exportação iOS passaram.
+A confirmação no iPhone está pendente. [Diagnóstico e roteiro do reteste](docs/TECLADO_FORMULARIOS.md#reteste-de-foco-automático).
+
 ## Em revisão — teclado nativo e formulários (#36)
 
 - **Registro** em 29/11/2026 às 19:07:56 (UTC−03:00).

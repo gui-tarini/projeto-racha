@@ -1,5 +1,5 @@
 import { createContext, useCallback, useEffect, useMemo, useRef, useState, type ComponentRef, type RefObject } from 'react';
-import { Keyboard, Platform, type KeyboardMetrics, type ScrollView, type TextInput, type View } from 'react-native';
+import { Keyboard, Platform, type KeyboardEvent, type KeyboardMetrics, type ScrollView, type TextInput, type View } from 'react-native';
 
 import { destinoDoFoco, sobreposicaoTeclado } from './medidas-formulario';
 
@@ -22,91 +22,111 @@ export function useTecladoFormulario() {
   const rolagem = useRef<ComponentRef<typeof ScrollView>>(null);
   const campo = useRef<AlvoCampo | null>(null);
   const teclado = useRef<KeyboardMetrics | null>(null);
-  const viewport = useRef({ inicio: 0, altura: 0 });
-  const agendamento = useRef<{ quadro: number | null; revisao: number }>({ quadro: null, revisao: 0 });
+  const quadro = useRef<number | null>(null);
   const ajusteAtual = useRef<Ajuste>(FECHADO);
   const [ajuste, setAjuste] = useState(FECHADO);
 
   const agendar = useCallback(() => {
-    if (Platform.OS === 'web') return;
-    const controle = agendamento.current;
-    const pedido = ++controle.revisao;
-    if (controle.quadro !== null) cancelAnimationFrame(controle.quadro);
-    controle.quadro = requestAnimationFrame(() => {
-      controle.quadro = null;
+    if (Platform.OS === 'web' || quadro.current !== null) return;
+
+    function ajustar(aberto: boolean, espaco: number) {
+      const anterior = ajusteAtual.current;
+      if (anterior.aberto !== aberto || anterior.espaco !== espaco) {
+        const proximo = { aberto, espaco };
+        ajusteAtual.current = proximo;
+        setAjuste(proximo);
+      }
+    }
+
+    function conferir() {
       const alvo = campo.current;
       const quadroTeclado = teclado.current;
-
-      function ajustar(proximo: Ajuste) {
-        if (pedido !== controle.revisao) return;
-        const anterior = ajusteAtual.current;
-        if (anterior.aberto !== proximo.aberto || anterior.espaco !== proximo.espaco) {
-          ajusteAtual.current = proximo;
-          setAjuste(proximo);
-          return; // O próximo onLayout mede a área já ajustada.
-        }
-        if (!alvo || (Platform.OS === 'ios' && !proximo.aberto)) return;
-        const scroll = rolagem.current;
-        const conteudo = scroll?.getInnerViewRef();
-        const bloco = alvo.bloco.current;
-        const entrada = alvo.entrada.current;
-        if (!scroll || !conteudo || !bloco || !entrada) return;
-        bloco.measureLayout(conteudo, (_x, y, _w, altura) => {
-          entrada.measureLayout(conteudo, (_ex, ey, _ew, alturaEntrada) => {
-            if (pedido !== controle.revisao || campo.current !== alvo) return;
-            const visivel = viewport.current;
-            const destino = destinoDoFoco({ y, altura }, { y: ey, altura: alturaEntrada }, visivel.inicio, visivel.altura);
-            if (destino !== null) scroll.scrollTo({ y: destino, animated: false });
-          });
-        });
+      if (!alvo || !quadroTeclado) {
+        ajustar(false, 0);
+        return true;
       }
 
-      if (Platform.OS === 'ios' && alvo && quadroTeclado) {
-        area.current?.measureInWindow((x, y, width, height) => {
-          const { screenX, screenY } = quadroTeclado;
-          const espaco = sobreposicaoTeclado({ x, y, width, height }, {
-            x: screenX, y: screenY, width: quadroTeclado.width, height: quadroTeclado.height,
-          });
-          ajustar({ aberto: espaco > 0, espaco });
-        });
-      } else {
-        ajustar({ aberto: Boolean(alvo && quadroTeclado), espaco: 0 });
-      }
-    });
+      const ios = Platform.OS === 'ios';
+      const limites = ios ? area.current?.getBoundingClientRect() : null;
+      if (ios && !limites?.height) return false;
+      const { screenX, screenY, width, height } = quadroTeclado;
+      const retanguloTeclado = { x: screenX, y: screenY, width, height };
+      const espaco = limites ? sobreposicaoTeclado(limites, retanguloTeclado) : 0;
+      ajustar(!ios || espaco > 0, espaco);
+      if (ios && espaco === 0) return true;
+
+      const scroll = rolagem.current;
+      const nativo = scroll?.getNativeScrollRef();
+      const viewport = nativo?.getBoundingClientRect();
+      const bloco = alvo.bloco.current?.getBoundingClientRect();
+      const entrada = alvo.entrada.current?.getBoundingClientRect();
+      if (!scroll || !nativo || !viewport?.height || !bloco?.height || !entrada?.height) return false;
+
+      // O quadro final do teclado pode chegar antes do layout que encurta a ScrollView.
+      const coberto = ios ? sobreposicaoTeclado(viewport, retanguloTeclado) : 0;
+      const inicio = nativo.scrollTop;
+      const origem = viewport.y - inicio;
+      const destino = destinoDoFoco(
+        { y: bloco.y - origem, altura: bloco.height }, { y: entrada.y - origem, altura: entrada.height },
+        inicio, viewport.height - coberto,
+      );
+      if (destino === null || Math.abs(destino - inicio) < 0.5) return true;
+      // No fim da lista, espere o novo layout dar espaço para chegar ao destino.
+      if (coberto > 0 && destino > nativo.scrollHeight - viewport.height) return false;
+      scroll.scrollTo({ y: destino, animated: false });
+      return true;
+    }
+
+    function verificar(tentativas: number) {
+      quadro.current = requestAnimationFrame(() => {
+        quadro.current = null;
+        if (!conferir() && tentativas > 0) verificar(tentativas - 1);
+      });
+    }
+
+    // O autoFocus pode chegar antes de o campo ter uma medição nativa.
+    verificar(2);
   }, []);
 
   useEffect(() => {
     if (Platform.OS === 'web') return;
-    const controle = agendamento.current;
     teclado.current = Keyboard.metrics() ?? null;
-    const mostrar = ({ endCoordinates }: { endCoordinates: KeyboardMetrics }) => {
+    const ios = Platform.OS === 'ios';
+    let recebeuPrevisao = false;
+    const prever = ({ endCoordinates }: KeyboardEvent) => {
+      recebeuPrevisao = true;
       teclado.current = endCoordinates;
       agendar();
     };
-    const esconder = () => {
+    const preverFechamento = () => {
+      recebeuPrevisao = true;
       teclado.current = null;
       agendar();
     };
+    // No iOS, um Did atrasado pode pertencer à transição anterior. Use-o para reler o layout.
+    const concluir = (medidas: KeyboardMetrics | null) => {
+      if (!recebeuPrevisao) teclado.current = medidas;
+      agendar();
+    };
     const listeners = [
-      Keyboard.addListener('keyboardDidShow', mostrar),
-      Keyboard.addListener('keyboardDidHide', esconder),
+      Keyboard.addListener('keyboardDidShow', (evento) => concluir(evento.endCoordinates)),
+      Keyboard.addListener('keyboardDidHide', () => concluir(null)),
     ];
-    if (Platform.OS === 'ios') {
+    if (ios) {
       listeners.push(
-        Keyboard.addListener('keyboardWillChangeFrame', mostrar),
-        Keyboard.addListener('keyboardDidChangeFrame', mostrar),
-        Keyboard.addListener('keyboardWillHide', esconder),
+        Keyboard.addListener('keyboardWillShow', prever),
+        Keyboard.addListener('keyboardWillChangeFrame', prever),
+        Keyboard.addListener('keyboardDidChangeFrame', (evento) => concluir(evento.endCoordinates)),
+        Keyboard.addListener('keyboardWillHide', preverFechamento),
       );
     }
+    agendar();
     return () => {
       listeners.forEach((listener) => listener.remove());
-      ++controle.revisao;
-      if (controle.quadro !== null) cancelAnimationFrame(controle.quadro);
-      controle.quadro = null;
+      if (quadro.current !== null) cancelAnimationFrame(quadro.current);
+      quadro.current = null;
     };
   }, [agendar]);
-
-  useEffect(agendar, [ajuste, agendar]);
 
   const foco = useMemo(() => ({
     focar(alvo: AlvoCampo) {
@@ -123,14 +143,5 @@ export function useTecladoFormulario() {
     },
   }), [agendar]);
 
-  function atualizarAltura(altura: number) {
-    viewport.current.altura = altura;
-    agendar();
-  }
-
-  function atualizarPosicao(inicio: number) {
-    viewport.current.inicio = inicio;
-  }
-
-  return { area, rolagem, ajuste, foco, agendar, atualizarAltura, atualizarPosicao };
+  return { area, rolagem, ajuste, foco, agendar };
 }
