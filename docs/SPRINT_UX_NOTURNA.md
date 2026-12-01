@@ -3,15 +3,15 @@
 - Origem `feat/identidade-visual-grupos` em `925a95c246cc0158e8118b7d2c5e2c9440e56299`.
 - Trabalho em `feat/sprint-ux-polimento-v1`, iniciada no mesmo commit.
 - `main` e `origin/main` em `190c78e75746e3b8691fb14899231628748f691e` após `git fetch origin`. A origem tem um commit a mais que a main, com a identidade da #30. Ambas já incluem o saldo líquido da #27 e o foco da #36.
-- Último conjunto validado na sprint: #31, destinado ao commit `feat(ux): melhora estados vazios e orientações (#31)`.
-- Último checkpoint em 30/11/2026 às 21:40:15 (America/Sao_Paulo).
+- Último commit validado na sprint: `b21d2ce` (#31), confirmado no remoto.
+- Último checkpoint em 30/11/2026 às 21:45:16 (America/Sao_Paulo).
 
 O objetivo é dar próximos passos úteis nos estados vazios, esclarecer o histórico financeiro e facilitar a consulta a acertos e rolês com os dados já existentes.
 
 | Issue | Estado | Próxima verificação |
 | --- | --- | --- |
 | #31 · Estados vazios | TESTADA | Sete cenários novos. Conferir leitura e ações no iPhone. |
-| #26 · Histórico financeiro | NÃO INICIADA | Oito eventos, ícones, textos e valores. |
+| #26 · Histórico financeiro | TESTADA | Oito eventos, ícones, textos e valores. Restam escala de cinza e VoiceOver no iPhone. |
 | #23 · Filtros de Acertos | NÃO INICIADA | Ids locais e subtotal separado do resumo global. |
 | #29 · Visão de rolês | NÃO INICIADA | Avaliar depois das três etapas obrigatórias. |
 | #30 · Identidade de grupos | TESTADA | Entregue na origem. Preservar a cor por ID e a diferença entre formas. |
@@ -32,6 +32,21 @@ O objetivo é dar próximos passos úteis nos estados vazios, esclarecer o hist�
 - Início, Grupos, detalhe, comanda e Histórico usam `ui/estado-vazio.tsx`. O Histórico distingue lista vazia de busca sem correspondência e permite limpar o termo. As ações usam rotas existentes.
 - Código em seis telas, `ui/estado-vazio.tsx` e `tests/estados-vazios.test.mjs`.
 - `node --test tests/estados-vazios.test.mjs tests/avatar-grupo.test.mjs`: 13 passaram. `npm.cmd test`: 337 passaram, 0 falhas, incluindo quitação, declaração pendente com saldo zero e foco em Histórico. `npx.cmd tsc --noEmit` e `npm.cmd run lint`: passaram.
+- Publicado como `b21d2ce509151fabd4a4a43e9672bb1dde4b954a`, confirmado com `git ls-remote`.
+
+## #26 · Início da etapa
+
+- O histórico já lista eventos em ordem inversa de gravação e preserva motivo, data, valor e autoria. A mesma lista hoje aplica o mesmo tratamento visual a todos os eventos.
+- Alterar `components/historico-acertos.tsx`, `features/acertos-apresentacao.ts` e `ui/icone.tsx`. Manter os rótulos de feedback imediato e a ordenação.
+- Validar os oito tipos numa lista mista com pagamento parcial, confirmação, recusa, cancelamento, recibo manual e perdões. Repetir suíte completa, TypeScript e lint.
+
+### #26 · Implementação
+
+- A projeção mantém o tipo original para escolher rótulo, ícone e tom. Cada linha tem estado por escrito, valor próprio, partes, data e autoria. Perdão aceito explicita o abatimento da dívida.
+- Reutilizados símbolos do Expo e cores de texto e fundo já validadas no design system. O rótulo da linha lê seus dados uma vez. O ícone acompanha o texto visual e fica oculto do leitor de tela.
+- Em `app/tests/historico-acertos.test.mjs`, uma trilha de 11 eventos cobre todos os tipos e a quitação. Outro cenário cobre valor e nome longos, e a expansão do histórico.
+- Na primeira validação, 39 testes específicos, tipos e lint passaram. A suíte completa encontrou uma regressão de texto no recebimento direto. Restaurado o rótulo explícito “Recebimento registrado pelo credor”, com indicação separada de registro manual.
+- Reteste: `node --test tests/historico-acertos.test.mjs tests/acertos-telas.test.mjs` teve 39 aprovações. `npm.cmd test` teve 339 aprovações e 0 falhas. Tipos e lint passaram. O teste visual de fonte ampliada e escala de cinza depende do iPhone.
 
 Referências conferidas na abertura: `AGENTS.md`, `app/AGENTS.md`, arquitetura, changelog, handoff visual, PDF da marca v1.0 (SHA-256 iniciado em `b5c3093f`), Issues #23, #26, #29, #30, #31, #34, #36 e referência do Expo SDK 58.
 
@@ -45,14 +60,14 @@ Referências conferidas na abertura: `AGENTS.md`, `app/AGENTS.md`, arquitetura, 
 ### CHECKPOINT DE RETOMADA
 
 - **Branch:** `feat/sprint-ux-polimento-v1`.
-- **Último commit publicado:** a branch de trabalho ainda não existe no remoto. A origem publicada aponta para `925a95c`.
-- **Issue em andamento:** #31, pronta para commit e push.
-- **Estado atual:** TESTADA, validação física pendente.
-- **Última alteração concluída:** estados vazios de #31 e sete cenários de teste.
-- **Arquivos modificados:** seis telas, `app/src/ui/estado-vazio.tsx`, `app/tests/estados-vazios.test.mjs` e este documento.
-- **Testes executados:** 13 específicos, 337 na suíte completa, TypeScript e lint.
+- **Último commit publicado:** `b21d2ce` (#31).
+- **Issue em andamento:** #26.
+- **Estado atual:** TESTADA, pronta para publicar.
+- **Última alteração concluída:** indicadores e hierarquia dos oito tipos de evento.
+- **Arquivos modificados:** `historico-acertos.tsx`, `acertos-apresentacao.ts`, `icone.tsx`, teste do histórico e este documento.
+- **Testes executados:** #26 com 39 específicos, 339 na suíte completa, TypeScript e lint.
 - **Testes pendentes:** validação em iPhone.
 - **Problemas conhecidos:** a versão web do app depende dos dados nativos para os fluxos completos.
-- **Próxima ação exata:** registrar e enviar o commit #31. Após conferir o SHA remoto, iniciar a #26.
-- **Comando ou arquivo para retomar:** `app/src/app/(abas)/acertos.tsx`.
+- **Próxima ação exata:** publicar #26 e, após conferir o SHA remoto, iniciar a #23.
+- **Comando ou arquivo para retomar:** `app/src/components/historico-acertos.tsx`.
 - **Cuidados antes de continuar:** manter saldo global, acesso ao histórico, semântica de pendências e componentes protegidos da #36.

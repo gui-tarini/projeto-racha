@@ -113,7 +113,8 @@ export function historicoFinanceiro(grupo: Grupo, historico: HistoricoAcertos) {
   return Object.freeze([...historico.eventos].reverse().map((evento) => {
     const operacao = operacoes.get(evento.operacaoId)!;
     return Object.freeze({
-      id: evento.id, rotulo: ROTULOS_EVENTOS[evento.tipo], de: nome(operacao.deParticipanteId), para: nome(operacao.paraParticipanteId),
+      id: evento.id, tipo: evento.tipo, rotulo: ROTULOS_EVENTOS[evento.tipo],
+      de: nome(operacao.deParticipanteId), para: nome(operacao.paraParticipanteId),
       autor: nome(evento.autorId), valorCentavos: operacao.valorCentavos, ocorridoEm: evento.ocorridoEm,
       motivo: operacao.tipo === 'ajuste' ? operacao.motivo : undefined,
     });

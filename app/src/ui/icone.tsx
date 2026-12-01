@@ -9,6 +9,12 @@ const ICONES = {
   avancar: { ios: 'chevron.right', android: 'chevron_right', web: 'chevron_right' },
   editar: { ios: 'pencil', android: 'edit', web: 'edit' },
   puxar: { ios: 'arrow.left.and.right', android: 'swap_horiz', web: 'swap_horiz' },
+  aguardar: { ios: 'clock', android: 'schedule', web: 'schedule' },
+  aprovar: { ios: 'checkmark', android: 'check', web: 'check' },
+  recusar: { ios: 'xmark', android: 'close', web: 'close' },
+  cancelar: { ios: 'minus.circle', android: 'remove_circle_outline', web: 'remove_circle_outline' },
+  receber: { ios: 'tray.and.arrow.down', android: 'move_to_inbox', web: 'move_to_inbox' },
+  revisar: { ios: 'hourglass', android: 'hourglass_empty', web: 'hourglass_empty' },
 } satisfies Record<string, SymbolViewProps['name']>;
 
 export type NomeIcone = keyof typeof ICONES;
