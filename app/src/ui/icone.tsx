@@ -7,6 +7,7 @@ const ICONES = {
   acertos: { ios: 'arrow.left.arrow.right', android: 'swap_horiz', web: 'swap_horiz' },
   voltar: { ios: 'chevron.left', android: 'chevron_left', web: 'chevron_left' },
   avancar: { ios: 'chevron.right', android: 'chevron_right', web: 'chevron_right' },
+  expandir: { ios: 'chevron.down', android: 'expand_more', web: 'expand_more' },
   editar: { ios: 'pencil', android: 'edit', web: 'edit' },
   puxar: { ios: 'arrow.left.and.right', android: 'swap_horiz', web: 'swap_horiz' },
   aguardar: { ios: 'clock', android: 'schedule', web: 'schedule' },

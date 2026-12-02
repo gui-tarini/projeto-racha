@@ -3,8 +3,8 @@
 - Origem `feat/identidade-visual-grupos` em `925a95c246cc0158e8118b7d2c5e2c9440e56299`.
 - Trabalho em `feat/sprint-ux-polimento-v1`, iniciada no mesmo commit.
 - `main` e `origin/main` em `190c78e75746e3b8691fb14899231628748f691e` após `git fetch origin`. A origem tem um commit a mais que a main, com a identidade da #30. Ambas já incluem o saldo líquido da #27 e o foco da #36.
-- Último commit de código validado na sprint: `2970c7b` (#29), confirmado no remoto.
-- Último checkpoint em 01/12/2026 às 05:58:56 (America/Sao_Paulo).
+- Última validação de código: estabilização de #29 e #23, registrada abaixo.
+- Último checkpoint em 02/12/2026 às 09:56:00 (America/Sao_Paulo).
 
 O objetivo é dar próximos passos úteis nos estados vazios, esclarecer o histórico financeiro e facilitar a consulta a acertos e rolês com os dados já existentes.
 
@@ -12,8 +12,8 @@ O objetivo é dar próximos passos úteis nos estados vazios, esclarecer o hist�
 | --- | --- | --- |
 | #31 · Estados vazios | TESTADA | Sete cenários novos. Conferir leitura e ações no iPhone. |
 | #26 · Histórico financeiro | TESTADA | Oito eventos, ícones, textos e valores. Restam escala de cinza e VoiceOver no iPhone. |
-| #23 · Filtros de Acertos | TESTADA | 48 interseções, seleção acessível e atualização após pagamentos. Conferir encaixe no iPhone. |
-| #29 · Visão de rolês | TESTADA | Consulta geral e Histórico no mesmo destino. Conferir retorno e teclado no iPhone. |
+| #23 · Filtros de Acertos | TESTADA | Seletores compactos em modal. Conferir fonte ampliada e foco com VoiceOver no iPhone. |
+| #29 · Visão de rolês | TESTADA | Mudanças de grupo na mesma tela cobertas. Conferir retorno e teclado no iPhone. |
 | #30 · Identidade de grupos | TESTADA | Entregue na origem. Preservar a cor por ID e a diferença entre formas. |
 | #34 · Acessibilidade | PENDENTE DE VALIDAÇÃO MANUAL | Contraste, rótulos, seleção e toques conferidos por código. VoiceOver e fonte ampliada ficam para o iPhone. |
 | #36 · Teclado | PENDENTE DE VALIDAÇÃO MANUAL | Preservar a implementação e repetir os testes automatizados existentes. |
@@ -120,6 +120,33 @@ O trabalho começou em `21d01b9`, com a branch local limpa e sincronizada. Na co
 - Os inicializadores de `useState` só eram aplicados na montagem. Quando o Expo Router atualizava `grupoId` sem desmontar a tela, o título mudava, mas o grupo filtrado, a visão e a busca podiam permanecer no contexto anterior.
 - Em `app/src/app/(abas)/grupos/historico.tsx`, a rota passa a identificar o conteúdo pela origem. Uma mudança de grupo refaz o estado inicial em Encerrados, e a consulta geral abre em Todos. A busca é limpa ao trocar de contexto. Com a mesma origem, os filtros manuais e a busca permanecem ao renderizar ou voltar de uma comanda.
 - Em `app/tests/roles-consolidados.test.mjs`, o teste de troca Faculdade → Amigos → consulta geral falhou antes da correção. Depois, `node --test tests/roles-consolidados.test.mjs tests/teclado-formulario.test.mjs` passou com 16 testes, 0 falhas. O retorno e o foco ainda devem ser conferidos no iPhone.
+- Commit `ff87870` · `fix(ux): sincroniza o histórico com o grupo de entrada (#29)`.
+
+### #23 · Seletores compactos em Acertos
+
+- As listas expansíveis ocupavam parte da tela principal e exigiam que o usuário fechasse cada seção após a escolha. Acertos agora mostra os valores selecionados em controles compactos e mantém **Todos / A pagar / A receber** no segmentado.
+- `app/src/components/seletor-filtro.tsx` apresenta cada lista em `Modal` nativo com `pageSheet`, área segura e rolagem. A escolha fecha a folha. Fechar, deslizar para baixo e o gesto de escape do VoiceOver cancelam a interação. O controle expõe o valor ativo, e cada opção indica se está marcada. A opção de pessoa continua mostrando seu grupo.
+- Em `app/src/app/(abas)/acertos.tsx`, **Limpar filtros** fica junto aos controles. `app/src/ui/icone.tsx` fornece a seta do seletor. O filtro de grupo do Histórico mantém sua apresentação anterior. A projeção, o subtotal e o saldo global mantêm a mesma implementação. [Modal do React Native](https://reactnative.dev/docs/modal) · [Área segura no Expo SDK 58](https://docs.expo.dev/versions/v58.0.0/sdk/safe-area-context/).
+- Os testes em `app/tests/filtros-acertos.test.mjs` e o fixture `app/tests/fixtures/componentes.mjs` cobrem abertura sob demanda, fechamento ao escolher, cancelamento, uma lista com 75 opções, homônimos, limpeza e atualização após pagamento.
+- Commit `fix(ux): compacta os seletores de Acertos (#23)`.
+
+### Verificação da estabilização
+
+| Comando em `app/` | Resultado |
+| --- | --- |
+| `node --test tests/filtros-acertos.test.mjs tests/roles-consolidados.test.mjs tests/teclado-formulario.test.mjs` | 21 testes aprovados, 0 falhas. |
+| `npm.cmd test` | 351 testes aprovados, 0 falhas. |
+| `npx.cmd tsc --noEmit` | Aprovado. |
+| `npm.cmd run lint` | Aprovado. |
+
+O diff com `21d01b9` confirmou que domínio, SQLite, projeções financeiras, dependências, `Tela`, `Campo` e os módulos de teclado da #36 estão intactos. A prévia e a exportação registradas na revisão anterior correspondem à entrega anterior à estabilização.
+
+### Roteiro no iPhone · Estabilização
+
+1. Rode `npx.cmd expo start --go` em `app/` e abra no Expo Go. Use Faculdade e Amigos com pelo menos quatro rolês encerrados em cada grupo para exibir o atalho de histórico no detalhe dos dois.
+2. Abra o Histórico de Faculdade pelo detalhe, aplique busca e filtro manual, entre em uma comanda e volte. Confira que os controles mantêm a escolha e que o teclado deixa o campo de busca visível. Abra o Histórico de Amigos e confira o recorte inicial. Em **Grupos → Ver todos os rolês**, confirme a visão geral com os dois grupos.
+3. Em Acertos, use dois participantes de mesmo nome em grupos diferentes. Combine direção, Pessoa e Grupo. Confira o nome do grupo de cada pessoa, o fechamento da folha ao selecionar, o subtotal dos resultados e o saldo global. Use **Limpar filtros** para voltar a Todos.
+4. Com muitas opções, role a folha até o fim. Repita com texto ampliado e VoiceOver. Confira o anúncio do filtro ativo, a opção marcada e o retorno de foco ao fechar pelo botão, pelo gesto de escape ou ao deslizar. Registre o modelo do iPhone, a versão do iOS e o resultado.
 
 ## COMO RETOMAR ESTA SPRINT
 
@@ -131,14 +158,14 @@ O trabalho começou em `21d01b9`, com a branch local limpa e sincronizada. Na co
 ### CHECKPOINT DE RETOMADA
 
 - **Branch:** `feat/sprint-ux-polimento-v1`.
-- **Último commit publicado:** `2970c7b`, último commit de código antes deste registro documental. Para a ponta remota, use `git ls-remote`.
-- **Issue em andamento:** validação manual transversal de #34 e reteste de #36.
-- **Estado atual:** PENDENTE DE VALIDAÇÃO MANUAL. #31, #26, #23 e #29 implementadas e testadas automaticamente.
-- **Última alteração concluída:** consulta geral e consulta por grupo na mesma rota, seguida de revisão e exportação iOS.
-- **Arquivos modificados:** lista e Histórico de Grupos, projeção de rolês, testes e documentação, incluindo o changelog.
-- **Testes executados:** #29 com 26 específicos, 348 na suíte completa, TypeScript, lint e exportação iOS.
-- **Testes pendentes:** roteiro físico no iPhone.
-- **Problemas conhecidos:** a versão web do app depende dos dados nativos para os fluxos completos. A conferência visual foi de componentes estáticos.
-- **Próxima ação exata:** executar o roteiro acima no iPhone e anotar evidências antes de revisar a PR.
-- **Comando ou arquivo para retomar:** em `app/`, `npx.cmd expo start --go`. Usar a seção “Validação no iPhone”.
+- **Último commit validado:** o commit de seletores que inclui este checkpoint. Para a ponta remota, use `git ls-remote`.
+- **Issue em andamento:** validação manual de #29, #23, #34 e reteste de #36.
+- **Estado atual:** PENDENTE DE VALIDAÇÃO MANUAL. As correções da estabilização passaram nos testes automatizados.
+- **Última alteração concluída:** seleção compacta em Acertos e sincronização do Histórico com o grupo de entrada.
+- **Arquivos modificados:** Histórico, Acertos, seletor de filtro, ícones, testes e este documento.
+- **Testes executados:** 21 específicos, 351 na suíte completa, TypeScript e lint.
+- **Testes pendentes:** roteiro físico no iPhone, incluindo rolagem da folha, fontes ampliadas e VoiceOver.
+- **Problemas conhecidos:** a versão web depende dos dados nativos para os fluxos completos, e os testes de componentes verificam os contratos de navegação e acessibilidade.
+- **Próxima ação exata:** executar o roteiro da estabilização no iPhone e anotar os resultados.
+- **Comando ou arquivo para retomar:** em `app/`, `npx.cmd expo start --go`. Usar a seção “Roteiro no iPhone · Estabilização”.
 - **Cuidados antes de continuar:** manter saldo global, registros, estados acessíveis e componentes protegidos da #36. Conferir a branch com `git status -sb`.

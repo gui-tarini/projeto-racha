@@ -62,7 +62,7 @@ export function componentes({ grupos, quemSou, criarId, plataforma = 'ios', para
   };
   const animacao = { duration: () => animacao, easing: () => animacao, reduceMotion: () => animacao };
   const nativo = {
-    View: 'View', Text: 'Text', Pressable: 'Pressable', TextInput: 'TextInput', Image: 'Image',
+    View: 'View', Text: 'Text', Pressable: 'Pressable', TextInput: 'TextInput', Image: 'Image', Modal: 'Modal',
     ScrollView: 'ScrollView', KeyboardAvoidingView: 'KeyboardAvoidingView', ActivityIndicator: 'ActivityIndicator',
     StyleSheet: { create: (v) => v, hairlineWidth: 1 }, Platform: { OS: plataforma, select: (v) => v[plataforma] ?? v.native ?? v.default },
     Keyboard: {
@@ -103,7 +103,7 @@ export function componentes({ grupos, quemSou, criarId, plataforma = 'ios', para
       require: (nome) => {
       if (nome === 'react') return hooks;
       if (nome === 'react-native') return nativo;
-      if (nome === 'react-native-safe-area-context') return { SafeAreaView: 'SafeAreaView' };
+      if (nome === 'react-native-safe-area-context') return { SafeAreaProvider: 'SafeAreaProvider', SafeAreaView: 'SafeAreaView' };
       if (nome === 'expo-router') return { router, useLocalSearchParams: () => parametros };
       if (nome === 'expo-router/react-navigation') return { useHeaderHeight: () => 0 };
       if (nome === 'expo-symbols') return { SymbolView: 'SymbolView' };

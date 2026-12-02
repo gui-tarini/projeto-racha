@@ -3,8 +3,8 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Avatar as AvatarMini } from '@/components/avatar';
-import { FiltroOpcoes } from '@/components/filtro-opcoes';
 import { LinhaPicotada } from '@/components/linha-picotada';
+import { SeletorFiltro } from '@/components/seletor-filtro';
 import { saldoLiquidoPrevisto } from '@/features/acertos-apresentacao';
 import { chaveContraparte, filtrarAcertos, filtrosDisponiveis, opcoesDeAcertos, SEM_FILTROS, temFiltroDeAcertos, type FiltrosAcertos } from '@/features/filtros-acertos';
 import { useGrupos } from '@/features/grupos-contexto';
@@ -97,14 +97,16 @@ function ConsultaAcertos({ acertos, opcoes }: { acertos: readonly MeuAcerto[]; o
     <Folio style={{ color: color.muted }}>COM QUEM</Folio>
     <Meta>Plano atual, em valores exatos. No grupo, você pode comparar outras sugestões de transferência.</Meta>
     <Segmentado opcoes={DIRECOES} valor={atuais.direcao} onChange={(direcao) => setFiltros((f) => ({ ...f, direcao }))} />
-    <FiltroOpcoes titulo="Pessoa" todos="Todas as pessoas" opcoes={opcoes.pessoas}
-      valor={atuais.pessoa} onChange={(pessoa) => setFiltros((f) => ({ ...f, pessoa }))} />
-    <FiltroOpcoes titulo="Grupo" todos="Todos os grupos" opcoes={opcoes.grupos.map((g) => ({
-      id: g.id, nome: g.rotulo, avatar: <AvatarGrupo grupo={g} compacto />,
-    }))} valor={atuais.grupoId} onChange={(grupoId) => setFiltros((f) => ({ ...f, grupoId }))} />
+    <View style={estilos.filtros}>
+      <SeletorFiltro titulo="Pessoa" todos="Todas as pessoas" opcoes={opcoes.pessoas}
+        valor={atuais.pessoa} onChange={(pessoa) => setFiltros((f) => ({ ...f, pessoa }))} />
+      <SeletorFiltro titulo="Grupo" todos="Todos os grupos" opcoes={opcoes.grupos.map((g) => ({
+        id: g.id, nome: g.rotulo, avatar: <AvatarGrupo grupo={g} compacto />,
+      }))} valor={atuais.grupoId} onChange={(grupoId) => setFiltros((f) => ({ ...f, grupoId }))} />
+    </View>
+    {filtrando ? <Link titulo="Limpar filtros" onPress={limpar} /> : null}
     {filtrando && resultados.length === 0 ? <EstadoVazio titulo="Nenhum acerto encontrado"
-      descricao="Experimente mudar os filtros."
-      acao={<Link titulo="Limpar filtros" onPress={limpar} />} /> : null}
+      descricao="Experimente mudar os filtros." /> : null}
     {resultados.map((acerto, i) => <View key={chaveContraparte(acerto.grupoId, acerto.contraparteId)}>
       {i > 0 ? <LinhaPicotada cor={color.border} /> : null}
       <LinhaComQuem acerto={acerto} grupoRotulo={rotulosGrupos.get(acerto.grupoId) ?? acerto.grupo} />
@@ -112,7 +114,6 @@ function ConsultaAcertos({ acertos, opcoes }: { acertos: readonly MeuAcerto[]; o
     {filtrando ? <View style={estilos.subtotal}>
       <Corpo style={estilos.frase}>Saldo dos resultados filtrados</Corpo>
       <DinheiroDestaque centavos={saldoLiquidoPrevisto(totaisDosAcertos(resultados))} comSinal />
-      {resultados.length > 0 ? <Link titulo="Limpar filtros" onPress={limpar} /> : null}
     </View> : null}
   </Bloco>;
 }
@@ -216,6 +217,7 @@ const estilos = StyleSheet.create({
   grupoTexto: { flexShrink: 1, minWidth: 0 },
   frase: { fontWeight: '700', color: color.ink },
   valor: { marginLeft: 'auto', color: color.ink },
+  filtros: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
   subtotal: { gap: space.xs, borderTopWidth: 1, borderColor: color.border, paddingTop: space.md },
   rodape: { marginTop: 'auto' },
 });
