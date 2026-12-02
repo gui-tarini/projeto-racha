@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 import { registrarDespesa } from '../src/domain/despesas.ts';
-import { cadastrarParticipante, criarGrupo } from '../src/domain/grupos.ts';
+import { cadastrarParticipante, criarGrupo, renomearGrupo } from '../src/domain/grupos.ts';
 import { encerrarSessao, iniciarSessao } from '../src/domain/sessoes.ts';
 import { agruparPorMes, rolesConsolidados } from '../src/features/roles.ts';
 import { componentes } from './fixtures/componentes.mjs';
@@ -109,6 +109,53 @@ test('histórico por grupo abre em Encerrados e mantém contexto de origem', () 
   tocar(ui, 'Todos');
   assert.equal(linhas(ui).length, 1);
   assert.match(linhas(ui)[0].props.accessibilityLabel, /Encerrado/);
+});
+
+test('a mesma tela acompanha Faculdade, Amigos e a consulta geral ao mudar o parâmetro de entrada', () => {
+  const faculdade = fechado;
+  const amigos = renomearGrupo(grupo('amigos', '2032-05-01T18:00:00Z', '2032-09-03T20:00:00Z', 'Lia'), 'Amigos');
+  const parametros = { grupoId: faculdade.id };
+  const { ui } = montar([faculdade, amigos], parametros);
+  ui.abrir(HISTORICO);
+  assert.equal(linhas(ui).length, 1);
+  assert.match(linhas(ui)[0].props.accessibilityLabel, /Faculdade/);
+  ui.campo().props.onChangeText('João');
+  ui.renderizar();
+  tocar(ui, 'Todos');
+
+  parametros.grupoId = amigos.id;
+  ui.renderizar();
+  assert.equal(ui.botao('Encerrados').props.accessibilityState.selected, true);
+  assert.equal(ui.campo().props.value, '');
+  assert.equal(linhas(ui).length, 1);
+  assert.match(linhas(ui)[0].props.accessibilityLabel, /Amigos/);
+
+  delete parametros.grupoId;
+  ui.renderizar();
+  assert.match(ui.texto(), /Seus rolês/);
+  assert.equal(ui.botao('Todos').props.accessibilityState.selected, true);
+  assert.equal(linhas(ui).length, 2);
+});
+
+test('busca e filtros manuais sobrevivem a interações e alterações sem troca do grupo de entrada', () => {
+  const parametros = { grupoId: fechado.id };
+  const { ui } = montar([aberto, fechado], parametros);
+  ui.abrir(HISTORICO);
+  tocar(ui, 'Grupo · Faculdade (grupo 2)');
+  tocar(ui, 'Faculdade (grupo 1)');
+  tocar(ui, 'Abertos');
+  ui.campo().props.onChangeText('Encontro');
+  ui.renderizar();
+  assert.equal(linhas(ui).length, 1);
+  linhas(ui)[0].props.onPress();
+  assert.equal(ui.navegacoes.at(-1)[1].params.grupoId, aberto.id);
+
+  parametros.origem = 'retorno';
+  ui.renderizar();
+  assert.equal(ui.botao('Abertos').props.accessibilityState.selected, true);
+  assert.match(ui.texto(), /Grupo · Faculdade \(grupo 1\)/);
+  assert.equal(ui.campo().props.value, 'Encontro');
+  assert.equal(linhas(ui).length, 1);
 });
 
 test('ausência de rolês é distinta de ausência de abertos, carregamento e falha', () => {

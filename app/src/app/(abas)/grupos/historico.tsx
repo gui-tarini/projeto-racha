@@ -57,11 +57,16 @@ function LinhaRole({ role, grupoRotulo }: { role: Role; grupoRotulo: string }) {
 
 /** Um só destino para a consulta geral e o histórico de um grupo. */
 export default function HistoricoScreen() {
-  const { grupoId } = useLocalSearchParams<{ grupoId?: string }>();
+  const { grupoId } = useLocalSearchParams<{ grupoId?: string | string[] }>();
+  const origem = typeof grupoId === 'string' && grupoId ? grupoId : null;
+  return <HistoricoConteudo key={origem ?? ''} origem={origem} />;
+}
+
+function HistoricoConteudo({ origem }: { origem: string | null }) {
   const { grupos, carregando, erro } = useGrupos();
   const [termo, setTermo] = useState('');
-  const [soGalera, setSoGalera] = useState(grupoId ?? null);
-  const [visao, setVisao] = useState<Visao>(grupoId ? 'encerrados' : 'todos');
+  const [soGalera, setSoGalera] = useState(origem);
+  const [visao, setVisao] = useState<Visao>(origem ? 'encerrados' : 'todos');
   if (carregando || erro) return <EstadoDados />;
 
   const rotulados = rotularGrupos(grupos);
@@ -77,7 +82,7 @@ export default function HistoricoScreen() {
 
   return <Tela>
     <Bloco gap={space.md}>
-      <Titulo>{grupoId ? 'Histórico do grupo' : 'Seus rolês'}</Titulo>
+      <Titulo>{origem ? 'Histórico do grupo' : 'Seus rolês'}</Titulo>
       <Campo rotulo="Buscar" placeholder="Rolê, galera ou pessoa" value={termo} onChangeText={setTermo}
         returnKeyType="search" autoCorrect={false} clearButtonMode="while-editing" />
       <Segmentado opcoes={VISOES} valor={visao} onChange={setVisao} />

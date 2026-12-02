@@ -111,6 +111,16 @@ O objetivo é dar próximos passos úteis nos estados vazios, esclarecer o hist�
 
 Referências conferidas na abertura: `AGENTS.md`, `app/AGENTS.md`, arquitetura, changelog, handoff visual, PDF da marca v1.0 (SHA-256 iniciado em `b5c3093f`), Issues #23, #26, #29, #30, #31, #34, #36 e referência do Expo SDK 58.
 
+## Estabilização · 02/12/2026
+
+O trabalho começou em `21d01b9`, com a branch local limpa e sincronizada. Na comparação com a `main` publicada (`bc41f0c`), os cinco commits da sprint partem de `925a95c`; o único commit exclusivo da `main` é o merge da identidade visual, com a mesma árvore de `925a95c`.
+
+### #29 · Parâmetros em tela montada
+
+- Os inicializadores de `useState` só eram aplicados na montagem. Quando o Expo Router atualizava `grupoId` sem desmontar a tela, o título mudava, mas o grupo filtrado, a visão e a busca podiam permanecer no contexto anterior.
+- Em `app/src/app/(abas)/grupos/historico.tsx`, a rota passa a identificar o conteúdo pela origem. Uma mudança de grupo refaz o estado inicial em Encerrados, e a consulta geral abre em Todos. A busca é limpa ao trocar de contexto. Com a mesma origem, os filtros manuais e a busca permanecem ao renderizar ou voltar de uma comanda.
+- Em `app/tests/roles-consolidados.test.mjs`, o teste de troca Faculdade → Amigos → consulta geral falhou antes da correção. Depois, `node --test tests/roles-consolidados.test.mjs tests/teclado-formulario.test.mjs` passou com 16 testes, 0 falhas. O retorno e o foco ainda devem ser conferidos no iPhone.
+
 ## COMO RETOMAR ESTA SPRINT
 
 1. Leia este arquivo e execute `git status -sb`, `git branch --show-current` e `git log -5 --oneline`. Consulte `git ls-remote --heads origin feat/sprint-ux-polimento-v1` para conferir a publicação.
