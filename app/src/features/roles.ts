@@ -42,6 +42,19 @@ function todos(grupos: readonly Grupo[]): Role[] {
   return grupos.flatMap((grupo) => grupo.sessoes.map((sessao) => montarRole(grupo, sessao)));
 }
 
+/** Rolês usam início enquanto abertos e encerramento após fechar a comanda. */
+export function dataDeReferencia(role: Role): string {
+  return role.fimEm ?? role.inicioEm;
+}
+
+export function rolesConsolidados(grupos: readonly Grupo[]): readonly Role[] {
+  const instante = (role: Role) => {
+    const data = Date.parse(dataDeReferencia(role));
+    return Number.isNaN(data) ? Number.MIN_SAFE_INTEGER : data;
+  };
+  return todos(grupos).sort((a, b) => instante(b) - instante(a));
+}
+
 /** Em aberto, do que começou por último para o mais antigo. */
 export function rolesAbertos(grupos: readonly Grupo[]): readonly Role[] {
   return todos(grupos).filter((r) => r.fimEm === null).sort((a, b) => b.inicioEm.localeCompare(a.inicioEm));
@@ -109,12 +122,14 @@ export type GrupoDoMes = Readonly<{ chave: string; titulo: string; roles: readon
 export function agruparPorMes(roles: readonly Role[]): readonly GrupoDoMes[] {
   const grupos: { chave: string; titulo: string; roles: Role[] }[] = [];
   for (const role of roles) {
-    const data = new Date(role.fimEm ?? role.inicioEm);
-    const chave = `${data.getFullYear()}-${doisDigitos(data.getMonth() + 1)}`;
+    const data = new Date(dataDeReferencia(role));
+    const temData = !Number.isNaN(data.getTime());
+    const chave = temData ? `${data.getFullYear()}-${doisDigitos(data.getMonth() + 1)}` : 'sem-data';
     let atual = grupos[grupos.length - 1];
     if (!atual || atual.chave !== chave) {
       const mes = MESES[data.getMonth()];
-      atual = { chave, titulo: `${mes[0].toUpperCase()}${mes.slice(1)} de ${data.getFullYear()}`, roles: [] };
+      const titulo = temData ? `${mes[0].toUpperCase()}${mes.slice(1)} de ${data.getFullYear()}` : 'Sem data registrada';
+      atual = { chave, titulo, roles: [] };
       grupos.push(atual);
     }
     atual.roles.push(role);

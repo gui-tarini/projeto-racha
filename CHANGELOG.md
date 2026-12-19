@@ -5,6 +5,24 @@ commit. Horários apresentados em **America/Sao_Paulo (UTC−03:00)**.
 Este registro começa pela integração do Acerto Flexível; não representa todo o
 histórico anterior do projeto.
 
+## Em revisão — sprint noturna de polimento UX/UI
+
+- **Registro** em 01/12/2026 às 05:58:56 (UTC−03:00).
+- **Autoria** de Codex, assistente de IA, sob solicitação do usuário.
+- **Branch** `feat/sprint-ux-polimento-v1`, a partir de `925a95c`.
+
+| Classe | Commit | Mudança |
+| --- | --- | --- |
+| `feat` | `b21d2ce` · `feat(ux): melhora estados vazios e orientações (#31)` | Mensagens e ações para vazios reais, identidade, falhas e ausência de resultados. |
+| `feat` | `655846b` · `feat(ui): diferencia estados do histórico financeiro (#26)` | Oito tipos de evento com rótulos, ícones e valores em destaque. |
+| `feat` | `fee1e6d` · `feat(ux): adiciona filtros combináveis em Acertos (#23)` | Filtros por direção, pessoa e grupo e saldo dos resultados. |
+| `feat` | `2970c7b` · `feat(ux): cria visão consolidada de rolês (#29)` | Consulta geral e por grupo na rota já existente. |
+| `test` | Incluído nos quatro commits | Novos testes de interface e apresentação, com 348 aprovados no total. |
+| `docs` | Fechamento da sprint | Checkpoint, roteiro físico e descrição de PR. |
+
+TypeScript, lint e exportação iOS passaram. O teste físico está pendente.
+[Memória e roteiro da sprint](docs/SPRINT_UX_NOTURNA.md).
+
 ## Em revisão — identidade visual de grupos e pessoas (#30)
 
 - **Registro** em 30/11/2026 às 21:24:41 (UTC−03:00).

@@ -106,7 +106,7 @@ Referência: [handoff](referencia-visual-redesenho/DESIGN_HANDOFF.md). Três aba
 ```text
 (abas)/index                                    # Início: comanda aberta, 3 grupos, atalho dos acertos
 (abas)/grupos/index                             # Grupos
-(abas)/grupos/historico                         # fechados por mês, busca (?grupoId= filtra)
+(abas)/grupos/historico                         # rolês por mês com busca e filtros; ?grupoId= abre os encerrados do grupo
 (abas)/grupos/[grupoId]                         # grupo: pessoas, +1, renomear, sessões
 (abas)/grupos/[grupoId]/resumo                  # quem paga quem do grupo + compartilhar
 (abas)/grupos/[grupoId]/sessoes/[sessaoId]      # sessão: total, mesa, Despesas/Saldos

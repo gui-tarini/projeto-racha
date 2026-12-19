@@ -14,7 +14,7 @@ export function Segmentado<T extends string>({ opcoes, valor, onChange }: {
       return <Pressable key={opcao.valor} accessibilityRole="tab" accessibilityState={{ selected: ligado }}
         onPress={() => onChange(opcao.valor)} style={[estilos.opcao, ligado && estilos.ligada]}>
         <Text maxFontSizeMultiplier={ESCALA_MAXIMA.titulo}
-          style={[typography.label, { color: ligado ? color.action : color.muted }]}>{opcao.rotulo}</Text>
+          style={[typography.label, estilos.texto, { color: ligado ? color.action : color.muted }]}>{opcao.rotulo}</Text>
       </Pressable>;
     })}
   </View>;
@@ -22,6 +22,10 @@ export function Segmentado<T extends string>({ opcoes, valor, onChange }: {
 
 const estilos = StyleSheet.create({
   trilho: { flexDirection: 'row', padding: space.xs, gap: space.xs, borderRadius: radius.button, backgroundColor: color.selected },
-  opcao: { flex: 1, minHeight: ALVO, alignItems: 'center', justifyContent: 'center', borderRadius: radius.field },
-  ligada: { backgroundColor: color.surface },
+  opcao: {
+    flex: 1, minWidth: ALVO, minHeight: ALVO, alignItems: 'center', justifyContent: 'center',
+    padding: space.xs, borderWidth: 1, borderColor: 'transparent', borderRadius: radius.field,
+  },
+  texto: { textAlign: 'center', flexShrink: 1 },
+  ligada: { backgroundColor: color.surface, borderColor: color.outline },
 });

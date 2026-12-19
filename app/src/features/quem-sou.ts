@@ -96,6 +96,7 @@ export type MeuAcerto = Readonly<{
   grupoId: string;
   grupo: string;
   /** A outra pessoa da transferência. */
+  contraparteId: string;
   nome: string;
   direcao: 'te-deve' | 'voce-deve';
   valorCentavos: number;
@@ -107,9 +108,10 @@ function meusAcertosNoGrupo(grupo: Grupo, eu: string, historico: HistoricoAcerto
     .filter((a) => a.deParticipanteId === eu || a.paraParticipanteId === eu)
     .map((a) => {
       const recebo = a.paraParticipanteId === eu;
+      const contraparteId = recebo ? a.deParticipanteId : a.paraParticipanteId;
       return Object.freeze({
-        grupoId: grupo.id, grupo: grupo.nome, valorCentavos: a.valorCentavos,
-        nome: nome(recebo ? a.deParticipanteId : a.paraParticipanteId),
+        grupoId: grupo.id, grupo: grupo.nome, contraparteId, valorCentavos: a.valorCentavos,
+        nome: nome(contraparteId),
         direcao: recebo ? 'te-deve' as const : 'voce-deve' as const,
       });
     });
@@ -117,7 +119,7 @@ function meusAcertosNoGrupo(grupo: Grupo, eu: string, historico: HistoricoAcerto
 
 export type MeuPainel = Readonly<{
   acertos: readonly MeuAcerto[];
-  /** Somas separadas. Não há saldo líquido: isso compensaria grupos sem autorização. */
+  /** Totais separados. A diferença exibida no resumo é uma projeção. */
   teDevemCentavos: number;
   voceDeveCentavos: number;
   /** Grupos em que você já disse quem é. */
@@ -126,17 +128,20 @@ export type MeuPainel = Readonly<{
   semEscolha: readonly Grupo[];
 }>;
 
+export function totaisDosAcertos(acertos: readonly MeuAcerto[]) {
+  const soma = (direcao: MeuAcerto['direcao']) => acertos.filter((a) => a.direcao === direcao)
+    .reduce((total, a) => somarCentavos(total, a.valorCentavos), 0);
+  return { teDevemCentavos: soma('te-deve'), voceDeveCentavos: soma('voce-deve') };
+}
+
 export function meuPainel(grupos: readonly Grupo[], escolhas: Escolhas, historicos?: HistoricosPorGrupo): MeuPainel {
   const acertos = grupos.flatMap((g) => {
     const eu = euNoGrupo(g, escolhas);
     return eu ? meusAcertosNoGrupo(g, eu.id, historicoDaGalera(g, historicos)) : [];
   });
-  const soma = (direcao: MeuAcerto['direcao']) => acertos.filter((a) => a.direcao === direcao)
-    .reduce((total, a) => somarCentavos(total, a.valorCentavos), 0);
   return Object.freeze({
     acertos: Object.freeze(acertos),
-    teDevemCentavos: soma('te-deve'),
-    voceDeveCentavos: soma('voce-deve'),
+    ...totaisDosAcertos(acertos),
     gruposComEscolha: grupos.filter((g) => euNoGrupo(g, escolhas)).length,
     semEscolha: Object.freeze(grupos.filter((g) => g.despesas.length > 0 && !euNoGrupo(g, escolhas))),
   });

@@ -16,6 +16,7 @@ import { Botao, Link } from '@/ui/acao';
 import { AvatarGrupo } from '@/ui/avatar-grupo';
 import { DinheiroDestaque } from '@/ui/dinheiro';
 import { Divisoria } from '@/ui/entrada';
+import { EstadoVazio } from '@/ui/estado-vazio';
 import { Icone } from '@/ui/icone';
 import { Bloco, EstadoDados, Marca, Tela } from '@/ui/tela';
 import { Apoio, Editorial, Folio, Secao } from '@/ui/texto';
@@ -64,11 +65,10 @@ function LinhaGrupo({ grupo }: { grupo: Grupo }) {
   </Pressable>;
 }
 
-function contexto(abertos: readonly Role[], temGrupos: boolean): string {
+function contexto(abertos: readonly Role[]): string {
   if (abertos.length === 1) return `A conta da ${abertos[0].turma} ainda tá rolando.`;
   if (abertos.length > 1) return `${abertos.length} contas ainda tão rolando.`;
-  return temGrupos ? 'Nenhuma conta rolando agora.'
-    : 'Abra uma comanda quando o rolê começar. Tudo fica salvo neste aparelho.';
+  return 'Comece um rolê para registrar os gastos da galera.';
 }
 
 export default function InicioScreen() {
@@ -86,12 +86,15 @@ export default function InicioScreen() {
       titulo={identidade.nome ? `Você é: ${identidade.nome}` : 'Quem é você?'}>
       <SeletorQuemSou nomes={nomes} />
     </ComandaExpansivel> : null}
-    <Bloco gap={space.xs}>
+    {grupos.length > 0 ? <Bloco gap={space.xs}>
       <Secao>E aí!</Secao>
-      <Apoio>{contexto(abertos, grupos.length > 0)}</Apoio>
-    </Bloco>
+      <Apoio>{contexto(abertos)}</Apoio>
+    </Bloco> : null}
 
-    {abertos.length > 0 ? <Bloco>
+    {grupos.length === 0 ? <EstadoVazio titulo="Nenhum grupo ainda"
+      descricao="Seu primeiro grupo nasce quando você começa um rolê."
+      acao={<Botao titulo="Começar um rolê" onPress={() => router.push('/novo-role')} />} />
+      : abertos.length > 0 ? <Bloco>
       {abertos.map((role) => <ComandaAberta key={`${role.grupoId}/${role.sessaoId}`} role={role} />)}
     </Bloco> : <Botao titulo="Começar um rolê" onPress={() => router.push('/novo-role')} />}
 

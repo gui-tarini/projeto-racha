@@ -10,7 +10,7 @@ export default function GruposLayout() {
   const semMovimento = useReducedMotion();
   return <Stack screenOptions={opcoesDePilha(semMovimento)}>
     <Stack.Screen name="index" options={{ title: 'Grupos', headerShown: false }} />
-    <Stack.Screen name="historico" options={{ title: 'Histórico' }} />
+    <Stack.Screen name="historico" options={{ title: 'Rolês' }} />
     <Stack.Screen name="[grupoId]/index" options={{ title: 'Grupo' }} />
     <Stack.Screen name="[grupoId]/resumo" options={{ title: 'Quem paga quem' }} />
     <Stack.Screen name="[grupoId]/sessoes/[sessaoId]/index" options={{ title: 'Sessão', headerShown: false }} />
